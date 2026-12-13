@@ -57,6 +57,7 @@ label.f textarea{min-height:84px;font-family:inherit}
 .why div{margin-top:2px}
 .case.sent{opacity:.6}
 .msg{padding:10px 12px;border-radius:9px;margin-bottom:12px;font-size:14px}
+.chk{margin-top:8px;font-size:13px;border-radius:8px;padding:8px 10px}.chk-stop{background:var(--badbg);color:#7f1d1d}.chk-warn{background:var(--warnbg);color:#78350f}.chk-info{background:#e0ecff;color:#1e3a8a}.chk ul{margin:4px 0 0 18px;padding:0}.chk .row{margin-top:6px}.chk button{font-size:13px;padding:6px 10px}
 .m-ok{background:var(--okbg);color:#065f46}.m-bad{background:var(--badbg);color:#7f1d1d}.m-warn{background:var(--warnbg);color:#78350f}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:6}
 .bar .row{max-width:960px;margin:0 auto;justify-content:space-between}
@@ -95,7 +96,7 @@ const TOPIC=[["Local presence and capital markets","Lokale Präsenz und Kapitalm
  ["Corporate and leadership news","Unternehmens- und Führungsnachrichten"],["anderes","anderes"]];
 const TONE=[["neutral","neutral"],["positiv","positiv"],["kritisch","kritisch"]];
 const SOURCES=["PMG","Swissdox","Abo oder E-Paper","Website des Mediums","eigene Recherche","andere"];
-const S={sentTk:null,tab:"home",month:"",index:[],status:null,cases:[],media:[],mediaSet:null,loading:true,err:"",flash:"",saving:false,imp:null,
+const S={sentTk:null,tab:"home",month:"",index:[],status:null,cases:[],media:[],mediaSet:null,items:[],prevItems:[],panel:null,loading:true,err:"",flash:"",saving:false,imp:null,
   draft:{d:{},a:[]},sent:{keys:{},at:""}};
 
 // ---------- Hilfsfunktionen
@@ -138,6 +139,7 @@ async function loadAll(){
   try{
     const idx=await gh("index.json");S.index=idx.months||[];
     if(!S.media.length){try{S.media=await gh("media.json");S.mediaSet=new Set(S.media.map(m=>m.toLowerCase()));}catch(e){S.media=[];}}
+    if(!S.panel){try{S.panel=await gh("panel.json");}catch(e){S.panel=null;}}
     const keep=ls(LS.month);S.month=(S.index.find(m=>m.month===keep)||S.index[0]||{}).month||"";
     await loadMonth();
   }catch(e){
@@ -151,6 +153,8 @@ async function loadMonth(){
   if(!S.month)return;
   const [st,cs]=await Promise.all([gh(`${S.month}/status.json`),gh(`${S.month}/cases.json`).catch(()=>({cases:[]}))]);
   S.status=st;S.cases=cs.cases||[];
+  const pm=prevMonth(S.month);
+  [S.items,S.prevItems]=await Promise.all([gh(`${S.month}/items.json`).catch(()=>[]),S.index.some(m=>m.month===pm)?gh(`${pm}/items.json`).catch(()=>[]):Promise.resolve([])]);
   try{S.draft=JSON.parse(ls(LS.draft(S.month))||"null")||{d:{},a:[]};}catch(e){S.draft={d:{},a:[]};}
   try{S.sent=JSON.parse(ls(LS.sent(S.month))||"null")||{keys:{},at:""};}catch(e){S.sent={keys:{},at:""};}
   if(S.sent.at&&st.built_at&&Date.parse(st.built_at)>Date.parse(S.sent.at)+60e3){S.sent={keys:{},at:""};ls(LS.sent(S.month),null);} // neu gebaut: Vermerk erledigt
@@ -214,6 +218,7 @@ function caseCard(c){
      <label class="f">Sprecher (falls zitiert)<input value="${esc(d.sp||"")}" onchange="setD('${k}','sp',this.value)"></label></div>
      <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto;margin:0" ${(d.prom??(p.Prominent==="ja"))?"checked":""} onchange="setD('${k}','prom',this.checked)"> BlackRock steht in Titel oder Vorspann</label>`:"";
   const dubF=dub?`<label class="f">Dublette von (Link des gezählten Beitrags)<input value="${esc(d.dub||"")}" onchange="setD('${k}','dub',this.value)"></label>`:"";
+  const ws=yes?checks(caseEntry(c,d)):[];
   const more=d.z?`${det}${dubF}<div class="two"><label class="f">Geprüft in<select onchange="setD('${k}','src',this.value)">${opts(SOURCES.map(x=>[x,x]),d.src||"","bitte wählen")}</select></label>
      <label class="f">Bemerkung<input value="${esc(d.note||"")}" onchange="setD('${k}','note',this.value)"></label></div>`:"";
   return `<div class="card case${sent?" sent":""}">
@@ -223,9 +228,14 @@ function caseCard(c){
    ${sent?`<p class="note" style="margin-top:8px">Gespeichert ${fWhen(sent)}, wird eingearbeitet.</p>`:`<div class="seg">
      <button class="ja${d.z==="ja"?" on":""}" onclick="setZ('${k}','ja')">Erfassen</button>
      <button class="nein${d.z==="nein"?" on":""}" onclick="setZ('${k}','nein')">Nicht erfassen</button>
-     <button class="dub${d.z==="Dublette"?" on":""}" onclick="setZ('${k}','Dublette')">Dublette</button></div>${more}`}
+     <button class="dub${d.z==="Dublette"?" on":""}" onclick="setZ('${k}','Dublette')">Dublette</button></div>${chkBox(ws,`caseSame('${k}')`,`caseOther('${k}')`)}${more}`}
   </div>`;
 }
+function caseEntry(c,d){const p=c.proposal||{};return {link:c["Link (Pflicht)"],medium:d.medium??c["Medium (wie in Medien/Aliasse)"],date:d.date||c["Datum (TT.MM.JJJJ)"],
+  title:c.Titel,z:d.z,art:d.art||p.Art,sp:d.sp,key:c.item_key,notdup:d.notdup};}
+function caseSame(k){const c=S.cases.find(x=>x.item_key===k),d=S.draft.d[k];if(!c||!d)return;const w=checks(caseEntry(c,d)).find(w=>w.kind==="same");if(!w)return;
+  d.z="Dublette";d.dub=w.item.u||"";saveDraft();render();}
+function caseOther(k){const d=S.draft.d[k];if(!d)return;d.notdup=true;saveDraft();render();}
 function vCases(){
   if(!S.status)return "";
   const list=S.cases;
@@ -251,8 +261,9 @@ function decisionRows(){
     const p=c.proposal||{};
     const r={item_key:k,"Link (Pflicht)":c["Link (Pflicht)"]||"","Medium (wie in Medien/Aliasse)":(d.medium??c["Medium (wie in Medien/Aliasse)"])||"",
       "Datum (TT.MM.JJJJ)":d.date||c["Datum (TT.MM.JJJJ)"]||"","Titel":c.Titel||"","Herkunft":d.src?origin(d.src):(c.Herkunft||"TE-Referenzabgleich"),"Zählt?":d.z};
-    const note=[d.src?"Geprüft in "+d.src:"",d.note||""].filter(Boolean).join(". ");
+    const note=[d.src?"Geprüft in "+d.src:"",d.notdup&&d.z==="ja"?"keine Dublette (in der App geprüft)":"",d.note||""].filter(Boolean).join(". ");
     if(d.z==="ja"){
+      const bl=blocking(checks(caseEntry(c,d)));if(bl.length){bad.push(`${(c.Titel||"").slice(0,40)}: ${bl[0]}`);continue;}
       Object.assign(r,{Art:d.art||p.Art||"",Thema:d.thema||p.Thema||"","Tonalität":d.ton||p["Tonalität"]||"neutral",Prominent:(d.prom??(p.Prominent==="ja"))?"ja":"nein","Sprecher 1":d.sp||""});
       const e=checkYes((c.Titel||"").slice(0,40),r["Datum (TT.MM.JJJJ)"],r["Medium (wie in Medien/Aliasse)"],r.Art,r.Thema,r["Tonalität"]);if(e)bad.push(e);
     }
@@ -262,6 +273,61 @@ function decisionRows(){
   }
   return {rows,bad};
 }
+
+// ---------- Prüfung beim Eintragen (Zählregeln vom 13.12.2026; der Agent prüft beim Paketbau noch einmal)
+const VERSION_RX=/^\s*(?:(?:gesamt-)?roundup(?:\s*\d+)?|update(?:\s*\d+)?|korrektur|wdh|eilmeldung)\s*[:\/]\s*/i;
+const SUFFIX_RX=/\s*[|–-]\s*(DAS INVESTMENT|wallstreetONLINE|ARIVA\.DE|FONDS professionell|boerse\.de|finanzen\.net|Handelsblatt|FAZ|WiWo|WirtschaftsWoche)\s*$/i;
+const TRACK_RX=/^(utm_[a-z]+|fbclid|gclid|mc_cid|mc_eid|wt_mc|wt_zmc|cid|icid|ref|ref_src|xtor|at_medium|at_campaign|at_custom\d|pk_campaign|pk_kwd|ns_source|ns_campaign|ito|itm_[a-z]+|share|sh|igshid|_ga|amp|outputType|seite|page|print)$/i;
+const WIRE_RX=/(^|[-\/_])(eqs|ots|dgap|irw|pressemitteilung|press-release|pressrelease|businesswire|business-wire|globenewswire|pr-newswire|prnewswire|newsfile|accesswire|news-aktuell|presseportal|ad-hoc|adhoc|corporate-news)([-\/_]|$)/i;
+const WIRE_TITLE_RX=/^(EQS|OTS|DGAP|IRW|PRESSEMITTEILUNG|Pressemitteilung|Business Wire|PR Newswire|GlobeNewswire|Original-Research)[\s:\-]/i;
+const PAID_RX=/^\s*[\[(]?(anzeige|werbung)[\])]?\s*[:|\u2013-]|[\[(](anzeige|werbung)[\])]|publireportage|advertorial|\bsponsored\b|partner-?inhalt|paid post|contenu (sponsoris[eé]|partenaire)/i;
+const STATUS_TXT={ja:"erfasst",nein:"nicht erfasst",offen:"offen",Dublette:"Dublette"};
+function prevMonth(m){const [y,mo]=(m||"").split("-").map(Number);if(!y)return "";const d=new Date(Date.UTC(y,mo-2,1));return d.toISOString().slice(0,7);}
+function normTitle(t){t=String(t||"");let p=null;while(p!==t){p=t;t=t.replace(VERSION_RX,"");}
+  return t.replace(SUFFIX_RX,"").normalize("NFKC").toLowerCase().replace(/[^a-z0-9äöüß]+/g," ").trim().slice(0,120);}
+function sameText(a,b,min=40){const ka=normTitle(a),kb=normTitle(b);if(!ka||!kb)return false;if(ka===kb)return ka.length>=12;
+  const [sh,lo]=ka.length<=kb.length?[ka,kb]:[kb,ka];return sh.length>=min&&(" "+lo+" ").includes(" "+sh+" ");}
+function normUrl(u){u=String(u||"").trim();if(!u)return "";if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(u))u="https://"+u;
+  try{const x=new URL(u);const h=x.hostname.toLowerCase().replace(/^www\./,"");const q=[...x.searchParams].filter(([k])=>!TRACK_RX.test(k));
+    let p=(x.pathname||"/").replace(/\/+/g,"/");if(p.length>1&&p.endsWith("/"))p=p.slice(0,-1);
+    return h+p+(q.length?"?"+new URLSearchParams(q).toString():"");}catch(e){return u;}}
+const KEYS=new Map();
+function keyOf(link){const n=normUrl(link);if(!n)return "";if(KEYS.has(n))return KEYS.get(n)||"";KEYS.set(n,"");
+  if(window.crypto&&crypto.subtle)crypto.subtle.digest("SHA-256",new TextEncoder().encode(n)).then(h=>{
+    KEYS.set(n,"U"+[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,16));render();}).catch(()=>{});return "";}
+function medInfo(name){if(!S.panel||!name)return null;const id=S.panel.aliases[String(name).trim().toLowerCase()];return id?Object.assign({id},S.panel.media[id]||{}):null;}
+function days(a,b){return Math.abs(Date.parse(a)-Date.parse(b))/864e5;}
+function itemTxt(r){return `${r.m||""}, ${fDate(r.d)||"ohne Datum"}${r.t?`: „${r.t}“`:""} (${STATUS_TXT[r.s]||r.s}${r.s==="nein"&&r.w?", "+r.w:""})`;}
+// Hinweise zu einem Eintrag. e: {link, medium, date, title, z, art, sp, key (Fall der Prüfliste), notdup}
+function checks(e){
+  const out=[],all=S.items.concat(S.prevItems||[]),mi=medInfo(e.medium),k=keyOf(e.link);
+  const hit=k?all.find(r=>r.k===k&&r.k!==e.key):null;
+  if(hit){
+    if(!e.key&&hit.s==="offen"&&S.cases.some(c=>c.item_key===hit.k))out.push({lvl:"stop",text:"Dieser Artikel steht schon in der Prüfliste. Bitte dort entscheiden."});
+    else out.push({lvl:"warn",text:`Dieser Link steht schon in der Liste: ${itemTxt(hit)}. Dein Eintrag ersetzt die Entscheidung des Agenten.`});
+  }
+  if(mi&&mi.f==="agency")out.push({lvl:"stop",text:"Agenturen zählen nicht selbst. Bitte das Medium eintragen, das die Meldung gebracht hat."});
+  if(mi&&mi.t==="3")out.push({lvl:"warn",text:"Tier 3: wird nicht gezählt."});
+  if(e.date&&S.month&&!e.date.startsWith(S.month))out.push({lvl:e.z==="ja"?"stop":"warn",text:`Das Datum liegt nicht im ${S.status?S.status.month_de:S.month}. Ein Beitrag zählt im Monat, in dem er zuerst erschienen ist.`});
+  let path="";try{path=new URL(/^[a-z]+:\/\//i.test(e.link||"")?e.link:"https://"+(e.link||"x")).pathname;}catch(err){}
+  if(WIRE_RX.test(path)||WIRE_TITLE_RX.test(e.title||""))out.push({lvl:"warn",text:"Sieht aus wie eine Pressemitteilung über einen Verteildienst (ots, EQS, Business Wire): zählt nicht."});
+  if(PAID_RX.test(e.title||""))out.push({lvl:"warn",text:"Sieht aus wie eine Anzeige: zählt nicht."});
+  if(e.z==="ja"&&e.art==="brief"&&!e.sp)out.push({lvl:"info",text:"Nur nebenbei und niemand von BlackRock spricht: wird erfasst, zählt aber nicht im Bericht."});
+  if(mi&&!hit&&e.z!=="nein"&&e.z!=="Dublette"&&!out.some(w=>w.lvl==="stop")){
+    const near=all.filter(r=>r.g===mi.g&&r.s!=="nein"&&r.k!==e.key&&r.t&&(!e.date||!r.d||days(e.date,r.d)<=3));
+    const same=near.filter(r=>sameText(r.t,e.title));
+    if(same.length&&!e.notdup)out.push({lvl:"warn",kind:"same",item:same[0],text:`Möglicherweise derselbe Artikel: ${itemTxt(same[0])}. Gedruckt und online, neue Überschrift oder neue Fassung zählen einmal.`});
+    // other articles of the same medium in these days: only where a print edition can exist (a printed headline often differs)
+    else if(!same.length&&near.length&&!/^website/.test(mi.f||"")&&mi.f!=="agency")out.push({lvl:"info",kind:"near",items:near.slice(0,5),
+      text:`Aus ${mi.n} ${near.length===1?"steht in diesen Tagen schon ein Beitrag":`stehen in diesen Tagen schon ${near.length} Beiträge`} in der Liste. Ist dieser Artikel darunter, etwa mit anderer Überschrift im Heft, ist er eine Dublette:`});
+  }
+  return out;
+}
+function chkBox(list,onSame,onOther){
+  return list.map(w=>`<div class="chk chk-${w.lvl}">${esc(w.text)}${w.kind==="near"?`<ul>${w.items.map(r=>`<li>${esc(itemTxt(r))}</li>`).join("")}</ul>`:""}${w.kind==="same"?
+    `<div class="row"><button class="ghost" onclick="${onSame}">Derselbe Artikel: Dublette</button><button class="ghost" onclick="${onOther}">Anderer Artikel</button></div>`:""}</div>`).join("");
+}
+function blocking(list){return list.filter(w=>w.lvl==="stop"||w.kind==="same").map(w=>w.kind==="same"?"bitte „Derselbe Artikel“ oder „Anderer Artikel“ wählen":w.text);}
 
 // ---------- Nachtrag
 function vAdd(){
@@ -279,14 +345,21 @@ function vAdd(){
    ${a.map((x,i)=>addCard(x,i)).join("")}</div>`:""}
   <datalist id="media">${S.media.map(m=>`<option value="${esc(m)}">`).join("")}</datalist>`;
 }
+function addEntry(x){return {link:x.link,medium:x.medium,date:x.date,title:x.titel,z:x.z,art:x.art,sp:x.sp,notdup:x.notdup};}
+function addSame(i){const x=S.draft.a[i];const w=checks(addEntry(x)).find(w=>w.kind==="same");if(!x||!w)return;
+  x.z="Dublette";x.dub=w.item.u||"";x.dubTxt=itemTxt(w.item);saveDraft();render();}
+function addOther(i){const x=S.draft.a[i];if(!x)return;x.notdup=true;saveDraft();render();}
 function addCard(x,i){
   const yes=x.z==="ja";
+  const ws=checks(addEntry(x));
   return `<div class="card" style="background:#f8fafc">
    <div class="row" style="justify-content:space-between"><b class="small">${esc(x.titel||x.link||"ohne Titel")}</b><button class="ghost" style="padding:4px 10px" onclick="dropAdd(${i})">entfernen</button></div>
    <div class="two"><label class="f">Medium${x.medium&&!mediumKnown(x.medium)?' <span class="pill p-warn">nicht in der Liste</span>':""}<input list="media" value="${esc(x.medium)}" onchange="setA(${i},'medium',this.value)"></label>
    <label class="f">Datum<input type="date" value="${esc(x.date)}" onchange="setA(${i},'date',this.value)"></label></div>
    <label class="f">Link<input value="${esc(x.link)}" onchange="setA(${i},'link',this.value)"></label>
-   <div class="seg"><button class="ja${x.z==="ja"?" on":""}" onclick="setA(${i},'z','ja',1)">Erfassen</button><button class="nein${x.z==="nein"?" on":""}" onclick="setA(${i},'z','nein',1)">Nicht erfassen</button></div>
+   <div class="seg"><button class="ja${x.z==="ja"?" on":""}" onclick="setA(${i},'z','ja',1)">Erfassen</button><button class="nein${x.z==="nein"?" on":""}" onclick="setA(${i},'z','nein',1)">Nicht erfassen</button>${x.z==="Dublette"?`<button class="dub on" onclick="setA(${i},'z','Dublette',1)">Dublette</button>`:""}</div>
+   ${x.z==="Dublette"?`<div class="chk chk-info">Dublette von ${esc(x.dubTxt||x.dub||"")}. Wird nicht neu gezählt.</div>`:""}
+   ${chkBox(ws,`addSame(${i})`,`addOther(${i})`)}
    ${yes?`<div class="two"><label class="f">Art<select onchange="setA(${i},'art',this.value)">${opts(ART,x.art||"","bitte wählen")}</select></label>
    <label class="f">Thema<select onchange="setA(${i},'thema',this.value)">${opts(TOPIC,x.thema||"","bitte wählen")}</select></label>
    <label class="f">Ton<select onchange="setA(${i},'ton',this.value)">${opts(TONE,x.ton||"neutral")}</select></label>
@@ -308,8 +381,10 @@ function additionRows(){
     const where=(x.titel||x.link||`Zeile ${i+1}`).slice(0,40);
     if(!x.z){bad.push(`${where}: erfassen oder nicht erfassen wählen`);return;}
     if(!/^https?:\/\//.test(x.link||"")){bad.push(`${where}: Link fehlt (die Datenbank braucht einen Link je Beitrag)`);return;}
+    const bl=blocking(checks(addEntry(x)).filter(w=>x.z==="ja"||/Prüfliste/.test(w.text)));
+    if(bl.length){bad.push(`${where}: ${bl[0]}`);return;}
     const r={"Link (Pflicht)":x.link,"Medium (wie in Medien/Aliasse)":x.medium||"","Datum (TT.MM.JJJJ)":x.date||"","Titel":x.titel||"","Herkunft":origin(x.src),"Zählt?":x.z,
-      "Bemerkung":[x.src?"Gefunden in "+x.src:"",x.note||""].filter(Boolean).join(". ")};
+      "Bemerkung":[x.z==="Dublette"?x.dub:"",x.src?"Gefunden in "+x.src:"",x.notdup?"keine Dublette (in der App geprüft)":"",x.note||""].filter(Boolean).join(". ")};
     if(x.z==="ja"){Object.assign(r,{Art:x.art||"",Thema:x.thema||"","Tonalität":x.ton||"neutral",Prominent:"nein","Sprecher 1":x.sp||""});
       const e=checkYes(where,r["Datum (TT.MM.JJJJ)"],r["Medium (wie in Medien/Aliasse)"],r.Art,r.Thema,r["Tonalität"]);if(e){bad.push(e);return;}}
     rows.push(r);
