@@ -88,7 +88,7 @@ table.map td,table.map th{border-bottom:1px solid var(--line);padding:4px;text-a
 const OWNER="Dante-sys-arch", REPO="blackrock-monitoring", APP_BRANCH="mi-app", INBOX_BRANCH="monthly-mi/agent-v4";
 const API=`https://api.github.com/repos/${OWNER}/${REPO}`;
 const LS={token:"temon-token",name:"temon-name",month:"temon-month",draft:m=>"temon-draft-"+m,sent:m=>"temon-sent-"+m};
-const ART=[["brief","nur nebenbei (brief): zählt nicht, außer BlackRock spricht"],["significant","eigener Abschnitt (significant): zählt"],["dedicated","Hauptthema (dedicated): zählt"],["Interview oder Gastbeitrag","Interview oder Gastbeitrag: zählt"]];
+const ART=[["brief","nur nebenbei (brief): zählt nicht"],["significant","eigener Abschnitt oder Aussage von BlackRock (significant): zählt"],["dedicated","Hauptthema (dedicated): zählt"],["Interview oder Gastbeitrag","Interview mit oder Gastbeitrag von BlackRock: zählt"]];
 const TOPIC=[["Local presence and capital markets","Lokale Präsenz und Kapitalmarkt"],["Retirement and pensions","Altersvorsorge und Pensionen"],
  ["Sustainability and stewardship","Nachhaltigkeit und Stewardship"],["ETFs, digital wealth, investor education","ETFs, digitales Vermögen, Anlegerbildung"],
  ["Private markets and infrastructure","Private Markets und Infrastruktur"],["Portfolio solutions: active, systematic, income","Portfoliolösungen: aktiv, systematisch, Income"],
@@ -228,7 +228,7 @@ function caseCard(c){
    ${sent?`<p class="note" style="margin-top:8px">Gespeichert ${fWhen(sent)}, wird eingearbeitet.</p>`:`<div class="seg">
      <button class="ja${d.z==="ja"?" on":""}" onclick="setZ('${k}','ja')">Erfassen</button>
      <button class="nein${d.z==="nein"?" on":""}" onclick="setZ('${k}','nein')">Nicht erfassen</button>
-     <button class="dub${d.z==="Dublette"?" on":""}" onclick="setZ('${k}','Dublette')">Dublette</button></div>${chkBox(ws,`caseSame('${k}')`,`caseOther('${k}')`)}${more}`}
+     <button class="dub${d.z==="Dublette"?" on":""}" onclick="setZ('${k}','Dublette')">Dublette</button></div>${chkBox(ws,`caseSame('${k}')`,`caseOther('${k}')`,`caseNear('${k}',`)}${more}`}
   </div>`;
 }
 function caseEntry(c,d){const p=c.proposal||{};return {link:c["Link (Pflicht)"],medium:d.medium??c["Medium (wie in Medien/Aliasse)"],date:d.date||c["Datum (TT.MM.JJJJ)"],
@@ -236,6 +236,8 @@ function caseEntry(c,d){const p=c.proposal||{};return {link:c["Link (Pflicht)"],
 function caseSame(k){const c=S.cases.find(x=>x.item_key===k),d=S.draft.d[k];if(!c||!d)return;const w=checks(caseEntry(c,d)).find(w=>w.kind==="same");if(!w)return;
   d.z="Dublette";d.dub=w.item.u||"";saveDraft();render();}
 function caseOther(k){const d=S.draft.d[k];if(!d)return;d.notdup=true;saveDraft();render();}
+function caseNear(k,j){const c=S.cases.find(x=>x.item_key===k),d=S.draft.d[k];if(!c||!d)return;const w=checks(caseEntry(c,d)).find(w=>w.kind==="near");
+  if(!w||!w.items[j])return;d.z="Dublette";d.dub=w.items[j].u||"";saveDraft();render();}
 function vCases(){
   if(!S.status)return "";
   const list=S.cases;
@@ -312,19 +314,20 @@ function checks(e){
   let path="";try{path=new URL(/^[a-z]+:\/\//i.test(e.link||"")?e.link:"https://"+(e.link||"x")).pathname;}catch(err){}
   if(WIRE_RX.test(path)||WIRE_TITLE_RX.test(e.title||""))out.push({lvl:"warn",text:"Sieht aus wie eine Pressemitteilung über einen Verteildienst (ots, EQS, Business Wire): zählt nicht."});
   if(PAID_RX.test(e.title||""))out.push({lvl:"warn",text:"Sieht aus wie eine Anzeige: zählt nicht."});
-  if(e.z==="ja"&&e.art==="brief"&&!e.sp)out.push({lvl:"info",text:"Nur nebenbei und niemand von BlackRock spricht: wird erfasst, zählt aber nicht im Bericht."});
+  if(e.z==="ja"&&e.art==="brief"&&!e.sp)out.push({lvl:"info",text:"Nur nebenbei: wird erfasst, zählt aber nicht im Bericht."});
+  if(e.z==="ja"&&e.art==="brief"&&e.sp)out.push({lvl:"info",text:"Ein Sprecher von BlackRock ist eingetragen: Eine Aussage von BlackRock gilt als „eigener Abschnitt oder Aussage“ und zählt. Steht nur der Name im Text, den Sprecher bitte löschen."});
   if(mi&&!hit&&e.z!=="nein"&&e.z!=="Dublette"&&!out.some(w=>w.lvl==="stop")){
     const near=all.filter(r=>r.g===mi.g&&r.s!=="nein"&&r.k!==e.key&&r.t&&(!e.date||!r.d||days(e.date,r.d)<=3));
     const same=near.filter(r=>sameText(r.t,e.title));
     if(same.length&&!e.notdup)out.push({lvl:"warn",kind:"same",item:same[0],text:`Möglicherweise derselbe Artikel: ${itemTxt(same[0])}. Gedruckt und online, neue Überschrift oder neue Fassung zählen einmal.`});
     // other articles of the same medium in these days: only where a print edition can exist (a printed headline often differs)
     else if(!same.length&&near.length&&!/^website/.test(mi.f||"")&&mi.f!=="agency")out.push({lvl:"info",kind:"near",items:near.slice(0,5),
-      text:`Aus ${mi.n} ${near.length===1?"steht in diesen Tagen schon ein Beitrag":`stehen in diesen Tagen schon ${near.length} Beiträge`} in der Liste. Ist dieser Artikel darunter, etwa mit anderer Überschrift im Heft, ist er eine Dublette:`});
+      text:`Aus ${mi.n} ${near.length===1?"steht in diesen Tagen schon ein Beitrag":`stehen in diesen Tagen schon ${near.length} Beiträge`} in der Liste. Ist dieser Artikel darunter, etwa mit anderer Überschrift im Heft, ist er eine Dublette: dort „Derselbe Artikel“ wählen.`});
   }
   return out;
 }
-function chkBox(list,onSame,onOther){
-  return list.map(w=>`<div class="chk chk-${w.lvl}">${esc(w.text)}${w.kind==="near"?`<ul>${w.items.map(r=>`<li>${esc(itemTxt(r))}</li>`).join("")}</ul>`:""}${w.kind==="same"?
+function chkBox(list,onSame,onOther,onNear){   // onNear: handler prefix, the index of the listed article is appended
+  return list.map(w=>`<div class="chk chk-${w.lvl}">${esc(w.text)}${w.kind==="near"?`<ul>${w.items.map((r,j)=>`<li>${esc(itemTxt(r))}${onNear?` <button class="ghost" style="padding:2px 8px" onclick="${onNear}${j})">Derselbe Artikel: Dublette</button>`:""}</li>`).join("")}</ul>`:""}${w.kind==="same"?
     `<div class="row"><button class="ghost" onclick="${onSame}">Derselbe Artikel: Dublette</button><button class="ghost" onclick="${onOther}">Anderer Artikel</button></div>`:""}</div>`).join("");
 }
 function blocking(list){return list.filter(w=>w.lvl==="stop"||w.kind==="same").map(w=>w.kind==="same"?"bitte „Derselbe Artikel“ oder „Anderer Artikel“ wählen":w.text);}
@@ -349,6 +352,8 @@ function addEntry(x){return {link:x.link,medium:x.medium,date:x.date,title:x.tit
 function addSame(i){const x=S.draft.a[i];const w=checks(addEntry(x)).find(w=>w.kind==="same");if(!x||!w)return;
   x.z="Dublette";x.dub=w.item.u||"";x.dubTxt=itemTxt(w.item);saveDraft();render();}
 function addOther(i){const x=S.draft.a[i];if(!x)return;x.notdup=true;saveDraft();render();}
+function addNear(i,j){const x=S.draft.a[i];if(!x)return;const w=checks(addEntry(x)).find(w=>w.kind==="near");if(!w||!w.items[j])return;
+  x.z="Dublette";x.dub=w.items[j].u||"";x.dubTxt=itemTxt(w.items[j]);saveDraft();render();}
 function addCard(x,i){
   const yes=x.z==="ja";
   const ws=checks(addEntry(x));
@@ -359,7 +364,7 @@ function addCard(x,i){
    <label class="f">Link<input value="${esc(x.link)}" onchange="setA(${i},'link',this.value)"></label>
    <div class="seg"><button class="ja${x.z==="ja"?" on":""}" onclick="setA(${i},'z','ja',1)">Erfassen</button><button class="nein${x.z==="nein"?" on":""}" onclick="setA(${i},'z','nein',1)">Nicht erfassen</button>${x.z==="Dublette"?`<button class="dub on" onclick="setA(${i},'z','Dublette',1)">Dublette</button>`:""}</div>
    ${x.z==="Dublette"?`<div class="chk chk-info">Dublette von ${esc(x.dubTxt||x.dub||"")}. Wird nicht neu gezählt.</div>`:""}
-   ${chkBox(ws,`addSame(${i})`,`addOther(${i})`)}
+   ${chkBox(ws,`addSame(${i})`,`addOther(${i})`,`addNear(${i},`)}
    ${yes?`<div class="two"><label class="f">Art<select onchange="setA(${i},'art',this.value)">${opts(ART,x.art||"","bitte wählen")}</select></label>
    <label class="f">Thema<select onchange="setA(${i},'thema',this.value)">${opts(TOPIC,x.thema||"","bitte wählen")}</select></label>
    <label class="f">Ton<select onchange="setA(${i},'ton',this.value)">${opts(TONE,x.ton||"neutral")}</select></label>
