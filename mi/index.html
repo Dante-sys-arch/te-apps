@@ -21,6 +21,7 @@ select.month{background:#24406f;color:#fff;border:0;border-radius:8px;padding:7p
 nav{display:flex;gap:2px;max-width:960px;margin:8px auto 0;overflow-x:auto;-webkit-overflow-scrolling:touch}
 nav button{flex:0 0 auto;background:none;border:0;color:#cbd5e1;font-size:14px;padding:9px 9px;border-bottom:3px solid transparent;cursor:pointer}
 nav button.on{color:#fff;border-bottom-color:#60a5fa;font-weight:600}
+nav .cnt.al{background:#dc2626;color:#fff}
 nav .cnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:#f59e0b;color:#111;font-size:11px;font-weight:700;text-align:center}
 main{max-width:960px;margin:0 auto;padding:14px 12px 110px}
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
@@ -137,7 +138,7 @@ async function putInbox(name,obj,message){
 async function loadAll(){
   S.loading=true;S.err="";render();
   try{
-    const idx=await gh("index.json");S.index=idx.months||[];
+    const idx=await gh("index.json");S.index=idx.months||[];S.alerts=idx.guthaben||[];
     if(!S.media.length){try{S.media=await gh("media.json");S.mediaSet=new Set(S.media.map(m=>m.toLowerCase()));}catch(e){S.media=[];}}
     if(!S.panel){try{S.panel=await gh("panel.json");}catch(e){S.panel=null;}}
     const keep=ls(LS.month);S.month=(S.index.find(m=>m.month===keep)||S.index[0]||{}).month||"";
@@ -169,8 +170,8 @@ function render(){
   m.innerHTML=S.index.map(x=>`<option value="${esc(x.month)}"${x.month===S.month?" selected":""}>${esc(x.month_de||x.month)}</option>`).join("")||`<option>–</option>`;
   document.getElementById("sub").textContent=S.status?`BlackRock DACH · ${S.status.month_de}`:"Monitoring";
   const open=S.cases.filter(c=>!S.sent.keys[c.item_key]).length;
-  const tabs=[["home","Start"],["cases","Prüfliste",open],["add","Nachtrag",S.draft.a.length],["report","Bericht"],["access","Zugang"]];
-  document.getElementById("nav").innerHTML=tabs.map(([k,l,n])=>`<button class="${S.tab===k?"on":""}" onclick="go('${k}')">${l}${n?`<span class="cnt">${n}</span>`:""}</button>`).join("");
+  const tabs=[["home","Start",allAlerts().length?"!":0],["cases","Prüfliste",open],["add","Nachtrag",S.draft.a.length],["report","Bericht"],["access","Zugang"]];
+  document.getElementById("nav").innerHTML=tabs.map(([k,l,n])=>`<button class="${S.tab===k?"on":""}" onclick="go('${k}')">${l}${n?`<span class="cnt${n==="!"?" al":""}">${n}</span>`:""}</button>`).join("");
   const el=document.getElementById("main");
   let h=S.flash?`<div class="msg m-ok">${S.flash}</div>`:"";
   if(S.err)h+=`<div class="msg m-bad">${esc(S.err)}</div>`;
@@ -182,7 +183,7 @@ function go(t){S.tab=t;S.flash="";render();window.scrollTo(0,0);}
 
 function vHome(){
   if(!token())return `<div class="card"><h2>Willkommen</h2><p>Für den Start einmal im Tab <b>Zugang</b> Name und Schlüssel eintragen.</p><div class="row" style="margin-top:10px"><button class="btn" onclick="go('access')">Zum Zugang</button></div></div>`;
-  const s=S.status;if(!s)return "";
+  const s=S.status;if(!s)return vAlerts();
   const open=S.cases.filter(c=>!S.sent.keys[c.item_key]).length;
   const st=(cls,sym,title,text,btn)=>`<div class="step"><div class="dot ${cls}">${sym}</div><div style="flex:1"><b>${title}</b><span class="note">${text}</span>${btn||""}</div></div>`;
   const reviewDone=!s.ungeprueft;
@@ -193,7 +194,7 @@ function vHome(){
   else if(s.bericht_status!=="zur Abnahme")next="Bericht lesen, Takeaway bei Bedarf anpassen und zur Abnahme geben.";
   else next="Der Bericht liegt beim Berater zur Abnahme.";
   const pend=Object.keys(S.sent.keys).length;
-  return `<div class="card"><h2>Nächster Schritt</h2><p>${esc(next)}</p>${pend?`<p class="note" style="margin-top:6px">${pend} gespeicherte Eingaben werden gerade eingearbeitet (etwa 10 Minuten). Danach „Neu laden“.</p>`:""}</div>
+  return `${vAlerts()}<div class="card"><h2>Nächster Schritt</h2><p>${esc(next)}</p>${pend?`<p class="note" style="margin-top:6px">${pend} gespeicherte Eingaben werden gerade eingearbeitet (etwa 10 Minuten). Danach „Neu laden“.</p>`:""}</div>
   <div class="card"><h2>Stand ${esc(s.month_de)}</h2>
    ${st("ok","✓","Monatslauf",` Paket vom ${fWhen(s.built_at)} Uhr`)}
    ${st(reviewDone?"ok":"warn",reviewDone?"✓":"2","Inhaltliche Prüfung",reviewDone?" fertig":` ${s.ungeprueft} Treffer noch ungeprüft`)}
@@ -288,6 +289,19 @@ const BRAND_RX=/black\s?rock|ishares|aladdin|\bBII\b|global infrastructure partn
 const WIRE_TITLE_RX=/^(EQS|OTS|DGAP|IRW|PRESSEMITTEILUNG|Pressemitteilung|Business Wire|PR Newswire|GlobeNewswire|Original-Research)[\s:\-]/i;
 const PAID_RX=/^\s*[\[(]?(anzeige|werbung)[\])]?\s*[:|\u2013-]|[\[(](anzeige|werbung)[\])]|publireportage|advertorial|\bsponsored\b|partner-?inhalt|paid post|contenu (sponsoris[eé]|partenaire)/i;
 const STATUS_TXT={ja:"erfasst",nein:"nicht erfasst",offen:"offen",Dublette:"Dublette"};
+const MON_DE=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+function allAlerts(){
+  const out=(S.alerts||[]).slice(),now=new Date(),exp=prevMonth(now.toISOString().slice(0,7));
+  if(now.getDate()>=3&&S.index.length&&!S.index.some(m=>m.month===exp)){const [y,mo]=exp.split("-").map(Number);
+    out.push({titel:`Monatslauf ${MON_DE[mo-1]} ${y} fehlt`,seit:"",folge:`Am 2. sollte das Paket für ${MON_DE[mo-1]} entstehen. Es ist nicht da. Mögliche Gründe: Der Zeitplan ist nicht aktiv, oder das Budget für GitHub Actions ist aufgebraucht.`,
+      tun:"Im GitHub-Konto unter Billing das Budget prüfen. Dann den Lauf von Hand starten: Actions, MI monthly cycle, Run workflow."});}
+  return out;
+}
+function vAlerts(){
+  const a=allAlerts();if(!a.length)return "";
+  return `<div class="card" style="border:2px solid #dc2626"><h2 style="color:#b91c1c">Meldung: Handlungsbedarf</h2><p class="note">Bitte an den Berater oder an die Person geben, die das Konto verwaltet.</p>
+   ${a.map(x=>`<div class="msg m-bad" style="margin-top:8px"><b>${esc(x.titel)}</b>${x.seit?` (seit ${fDate(x.seit)})`:""}<br>${esc(x.folge)}<br><b>Was tun:</b> ${esc(x.tun)}</div>`).join("")}</div>`;
+}
 function prevMonth(m){const [y,mo]=(m||"").split("-").map(Number);if(!y)return "";const d=new Date(Date.UTC(y,mo-2,1));return d.toISOString().slice(0,7);}
 function normTitle(t){t=String(t||"");let p=null;while(p!==t){p=t;t=t.replace(VERSION_RX,"");}
   return t.replace(SUFFIX_RX,"").normalize("NFKC").toLowerCase().replace(/[^a-z0-9äöüß]+/g," ").trim().slice(0,120);}
