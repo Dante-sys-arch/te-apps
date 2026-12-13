@@ -281,6 +281,8 @@ const VERSION_RX=/^\s*(?:(?:gesamt-)?roundup(?:\s*\d+)?|update(?:\s*\d+)?|korrek
 const SUFFIX_RX=/\s*[|–-]\s*(DAS INVESTMENT|wallstreetONLINE|ARIVA\.DE|FONDS professionell|boerse\.de|finanzen\.net|Handelsblatt|FAZ|WiWo|WirtschaftsWoche)\s*$/i;
 const TRACK_RX=/^(utm_[a-z]+|fbclid|gclid|mc_cid|mc_eid|wt_mc|wt_zmc|cid|icid|ref|ref_src|xtor|at_medium|at_campaign|at_custom\d|pk_campaign|pk_kwd|ns_source|ns_campaign|ito|itm_[a-z]+|share|sh|igshid|_ga|amp|outputType|seite|page|print)$/i;
 const WIRE_RX=/(^|[-\/_])(eqs|ots|dgap|irw|pressemitteilung|press-release|pressrelease|businesswire|business-wire|globenewswire|pr-newswire|prnewswire|newsfile|accesswire|news-aktuell|presseportal|ad-hoc|adhoc|corporate-news)([-\/_]|$)/i;
+// BlackRock and its brands (Methodik 3.5, Regel 4): in the title, the addition is "prominent" unless TE unticks it
+const BRAND_RX=/black\s?rock|ishares|aladdin|\bBII\b|global infrastructure partners|\bGIP\b|\bHPS\b|preqin|\befront\b/i;
 const WIRE_TITLE_RX=/^(EQS|OTS|DGAP|IRW|PRESSEMITTEILUNG|Pressemitteilung|Business Wire|PR Newswire|GlobeNewswire|Original-Research)[\s:\-]/i;
 const PAID_RX=/^\s*[\[(]?(anzeige|werbung)[\])]?\s*[:|\u2013-]|[\[(](anzeige|werbung)[\])]|publireportage|advertorial|\bsponsored\b|partner-?inhalt|paid post|contenu (sponsoris[eé]|partenaire)/i;
 const STATUS_TXT={ja:"erfasst",nein:"nicht erfasst",offen:"offen",Dublette:"Dublette"};
@@ -368,7 +370,8 @@ function addCard(x,i){
    ${yes?`<div class="two"><label class="f">Art<select onchange="setA(${i},'art',this.value)">${opts(ART,x.art||"","bitte wählen")}</select></label>
    <label class="f">Thema<select onchange="setA(${i},'thema',this.value)">${opts(TOPIC,x.thema||"","bitte wählen")}</select></label>
    <label class="f">Ton<select onchange="setA(${i},'ton',this.value)">${opts(TONE,x.ton||"neutral")}</select></label>
-   <label class="f">Sprecher (falls zitiert)<input value="${esc(x.sp||"")}" onchange="setA(${i},'sp',this.value)"></label></div>`:""}
+   <label class="f">Sprecher (falls zitiert)<input value="${esc(x.sp||"")}" onchange="setA(${i},'sp',this.value)"></label></div>
+   <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto;margin:0" ${(x.prom??BRAND_RX.test(x.titel||""))?"checked":""} onchange="setA(${i},'prom',this.checked)"> BlackRock steht in Titel oder Vorspann</label>`:""}
    <label class="f">Bemerkung<input value="${esc(x.note||"")}" onchange="setA(${i},'note',this.value)"></label></div>`;
 }
 function addOne(){
@@ -390,7 +393,7 @@ function additionRows(){
     if(bl.length){bad.push(`${where}: ${bl[0]}`);return;}
     const r={"Link (Pflicht)":x.link,"Medium (wie in Medien/Aliasse)":x.medium||"","Datum (TT.MM.JJJJ)":x.date||"","Titel":x.titel||"","Herkunft":origin(x.src),"Zählt?":x.z,
       "Bemerkung":[x.z==="Dublette"?x.dub:"",x.src?"Gefunden in "+x.src:"",x.notdup?"keine Dublette (in der App geprüft)":"",x.note||""].filter(Boolean).join(". ")};
-    if(x.z==="ja"){Object.assign(r,{Art:x.art||"",Thema:x.thema||"","Tonalität":x.ton||"neutral",Prominent:"nein","Sprecher 1":x.sp||""});
+    if(x.z==="ja"){Object.assign(r,{Art:x.art||"",Thema:x.thema||"","Tonalität":x.ton||"neutral",Prominent:(x.prom??BRAND_RX.test(x.titel||""))?"ja":"nein","Sprecher 1":x.sp||""});
       const e=checkYes(where,r["Datum (TT.MM.JJJJ)"],r["Medium (wie in Medien/Aliasse)"],r.Art,r.Thema,r["Tonalität"]);if(e){bad.push(e);return;}}
     rows.push(r);
   });
