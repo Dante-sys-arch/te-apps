@@ -187,7 +187,8 @@ function vHome(){
   const st=(cls,sym,title,text,btn)=>`<div class="step"><div class="dot ${cls}">${sym}</div><div style="flex:1"><b>${title}</b><span class="note">${text}</span>${btn||""}</div></div>`;
   const reviewDone=!s.ungeprueft;
   let next;
-  if(!reviewDone)next="Warten: Die inhaltliche Prüfung der Treffer läuft noch. Danach wird das Paket neu gebaut.";
+  if(s.versandt_am)next=`Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Dieser Monat ist abgeschlossen.`;
+  else if(!reviewDone)next="Warten: Die inhaltliche Prüfung der Treffer läuft noch. Danach wird das Paket neu gebaut.";
   else if(open)next=`Prüfliste bearbeiten: ${open} offene Fälle.`;
   else if(s.bericht_status!=="zur Abnahme")next="Bericht lesen, Takeaway bei Bedarf anpassen und zur Abnahme geben.";
   else next="Der Bericht liegt beim Berater zur Abnahme.";
@@ -240,6 +241,7 @@ function caseNear(k,j){const c=S.cases.find(x=>x.item_key===k),d=S.draft.d[k];if
   if(!w||!w.items[j])return;d.z="Dublette";d.dub=w.items[j].u||"";saveDraft();render();}
 function vCases(){
   if(!S.status)return "";
+  if(S.status.versandt_am){const s=S.status;return `<div class="card"><h2>Prüfliste</h2><p>Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Versandte Zahlen bleiben, deshalb nimmt die App für diesen Monat keine Eingaben mehr an. Funde, die erst jetzt auftauchen, zählen nicht mehr.</p></div>`;}
   const list=S.cases;
   if(!list.length)return `<div class="card"><h2>Prüfliste</h2><p>Keine offenen Fälle in diesem Monat.</p></div>`;
   const te=list.filter(c=>c["Zuständig"]!=="Berater"),be=list.filter(c=>c["Zuständig"]==="Berater");
@@ -337,6 +339,7 @@ function blocking(list){return list.filter(w=>w.lvl==="stop"||w.kind==="same").m
 // ---------- Nachtrag
 function vAdd(){
   if(!S.status)return "";
+  if(S.status.versandt_am){const s=S.status;return `<div class="card"><h2>Artikel nachtragen</h2><p>Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Versandte Zahlen bleiben, deshalb nimmt die App für diesen Monat keine Eingaben mehr an. Funde, die erst jetzt auftauchen, zählen nicht mehr.</p></div>`;}
   const a=S.draft.a;
   return `<div class="card"><h2>Artikel nachtragen</h2><p class="note">Für Beiträge, die der Agent nicht gefunden hat, etwa aus PMG, Swissdox, einem Abo oder eigener Recherche.</p>
    <div class="two"><label class="f">Link (falls vorhanden)<input id="aLink" placeholder="https://…"></label><label class="f">Medium<input id="aMed" list="media"></label>
@@ -461,13 +464,13 @@ function vReport(){
    ${can?"":`<div class="msg m-warn" style="margin-top:10px">Die inhaltliche Prüfung ist noch nicht fertig (${s.ungeprueft} Treffer). Der Bericht ist bis dahin nur ein Vorentwurf.</div>`}
    <div class="row" style="margin-top:10px">${f.bericht_pdf?`<button class="btn" onclick="dl('bericht_pdf')">Bericht (PDF)</button>`:""}${f.bericht_pptx?`<button class="ghost" onclick="dl('bericht_pptx')">PowerPoint</button>`:""}
    ${f.datenbank?`<button class="ghost" onclick="dl('datenbank')">Datenbank (Excel)</button>`:""}${f.pruefliste?`<button class="ghost" onclick="dl('pruefliste')">Prüfliste (Excel)</button>`:""}</div></div>
-  <div class="card"><h2>Takeaway</h2><p class="note">Ein bis zwei Sätze auf Englisch, höchstens 300 Zeichen (so passt er auf Seite 1). Leer lassen, dann gilt der Entwurf des Agenten.</p>
+  ${s.versandt_am?"":`<div class="card"><h2>Takeaway</h2><p class="note">Ein bis zwei Sätze auf Englisch, höchstens 300 Zeichen (so passt er auf Seite 1). Leer lassen, dann gilt der Entwurf des Agenten.</p>
    <label class="f">Takeaway im Bericht${s.takeaway_von?` (zuletzt von ${esc(s.takeaway_von)})`:""}<textarea id="tk" maxlength="300" oninput="document.getElementById('tkn').textContent=this.value.length+' von 300 Zeichen'">${esc(S.sentTk!==null?S.sentTk:(s.takeaway_von?s.takeaway:""))}</textarea></label><p class="note" id="tkn">${(S.sentTk!==null?S.sentTk:(s.takeaway_von?s.takeaway:"")).length} von 300 Zeichen</p>${S.sentTk!==null?`<p class="note">Gespeichert, erscheint nach dem Neubau im Bericht.</p>`:""}
    <p class="note" style="margin-top:6px"><b>Entwurf des Agenten:</b> ${esc(s.takeaway_regel||s.takeaway)}</p>
-   <div class="row" style="margin-top:10px"><button class="btn" ${S.saving?"disabled":""} onclick="sendReport({takeaway:document.getElementById('tk').value.trim()})">Takeaway speichern</button></div></div>
+   <div class="row" style="margin-top:10px"><button class="btn" ${S.saving?"disabled":""} onclick="sendReport({takeaway:document.getElementById('tk').value.trim()})">Takeaway speichern</button></div></div>`}
   <div class="card"><h2>Prioritäten im Bericht</h2>${(s.prioritaeten||[]).map(p=>`<div class="act">${esc(typeof p==="string"?p:JSON.stringify(p))}</div>`).join("")||`<p class="note">keine</p>`}
    <p class="note" style="margin-top:6px">Änderungen an den Prioritäten bitte im PowerPoint.</p></div>
-  <div class="card"><h2>Abgabe</h2>${s.bericht_status==="zur Abnahme"?`<p>Der Bericht liegt beim Berater zur Abnahme.</p><div class="row" style="margin-top:10px"><button class="ghost" onclick="sendReport({status:'Arbeitsstand'})">Zurück auf Arbeitsstand</button></div>`:
+  <div class="card"><h2>Abgabe</h2>${s.versandt_am?`<p>Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Versandte Zahlen bleiben, deshalb nimmt die App für diesen Monat keine Eingaben mehr an. Funde, die erst jetzt auftauchen, zählen nicht mehr.</p>`:s.bericht_status==="zur Abnahme"?`<p>Der Bericht liegt beim Berater zur Abnahme.</p><div class="row" style="margin-top:10px"><button class="ghost" onclick="sendReport({status:'Arbeitsstand'})">Zurück auf Arbeitsstand</button><button class="btn" ${S.saving?"disabled":""} onclick="markSent()">An BlackRock versandt</button></div><p class="note" style="margin-top:6px">Erst wählen, wenn der Bericht verschickt ist. Danach nimmt die App für diesen Monat keine Eingaben mehr an.</p>`:
    `<p class="note">Wenn Prüfliste und Takeaway erledigt sind.${open?` Noch ${open} Fälle offen.`:""}</p><div class="row" style="margin-top:10px"><button class="btn" ${can&&!S.saving?"":"disabled"} onclick="giveUp(${open})">Zur Abnahme geben</button></div>`}</div>`;
 }
 async function dl(key){
@@ -477,6 +480,7 @@ async function dl(key){
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nice;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
   }catch(e){S.err="Datei nicht abrufbar: "+e.message;render();}
 }
+function markSent(){if(!confirm("Ist der Bericht an BlackRock verschickt? Danach nimmt die App für diesen Monat keine Eingaben mehr an."))return;sendReport({versandt:true});}
 function giveUp(open){if(open&&!confirm(`Es sind noch ${open} Fälle offen. Trotzdem zur Abnahme geben?`))return;sendReport({status:"zur Abnahme"});}
 
 // ---------- Speichern
@@ -504,7 +508,7 @@ async function saveAdditions(){
   if(await send("nachtraege",rows)){S.draft.a=[];saveDraft();S.flash=`${rows.length} Nachträge gespeichert. Sie erscheinen nach dem Neubau in etwa 10 Minuten in Datenbank und Bericht.`;render();}
 }
 async function sendReport(x){
-  if(await send("bericht",null,x)){if("takeaway" in x)S.sentTk=x.takeaway;S.flash=x.status==="zur Abnahme"?"Gespeichert: Der Bericht geht zur Abnahme an den Berater. Der neue Stand ist sichtbar, sobald der Agent die Dateien neu gebaut hat.":
+  if(await send("bericht",null,x)){if("takeaway" in x)S.sentTk=x.takeaway;S.flash=x.versandt?"Gespeichert: Der Bericht ist als versandt markiert. Die App nimmt für diesen Monat keine Eingaben mehr an.":x.status==="zur Abnahme"?"Gespeichert: Der Bericht geht zur Abnahme an den Berater. Der neue Stand ist sichtbar, sobald der Agent die Dateien neu gebaut hat.":
     x.status?"Gespeichert: Bericht wieder Arbeitsstand.":"Takeaway gespeichert. Der Bericht wird in etwa 10 Minuten neu gebaut.";render();}
 }
 function renderBar(){
