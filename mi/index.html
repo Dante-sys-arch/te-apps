@@ -87,7 +87,7 @@ table.map td,table.map th{border-bottom:1px solid var(--line);padding:4px;text-a
 const OWNER="Dante-sys-arch", REPO="blackrock-monitoring", APP_BRANCH="mi-app", INBOX_BRANCH="monthly-mi/agent-v4";
 const API=`https://api.github.com/repos/${OWNER}/${REPO}`;
 const LS={token:"temon-token",name:"temon-name",month:"temon-month",draft:m=>"temon-draft-"+m,sent:m=>"temon-sent-"+m};
-const ART=[["brief","kurze Erwähnung (brief)"],["significant","eigener Abschnitt (significant)"],["dedicated","Hauptthema (dedicated)"],["Interview oder Gastbeitrag","Interview oder Gastbeitrag"]];
+const ART=[["brief","nur nebenbei (brief): zählt nicht, außer BlackRock spricht"],["significant","eigener Abschnitt (significant): zählt"],["dedicated","Hauptthema (dedicated): zählt"],["Interview oder Gastbeitrag","Interview oder Gastbeitrag: zählt"]];
 const TOPIC=[["Local presence and capital markets","Lokale Präsenz und Kapitalmarkt"],["Retirement and pensions","Altersvorsorge und Pensionen"],
  ["Sustainability and stewardship","Nachhaltigkeit und Stewardship"],["ETFs, digital wealth, investor education","ETFs, digitales Vermögen, Anlegerbildung"],
  ["Private markets and infrastructure","Private Markets und Infrastruktur"],["Portfolio solutions: active, systematic, income","Portfoliolösungen: aktiv, systematisch, Income"],
@@ -195,8 +195,8 @@ function vHome(){
    ${st(open?"warn":"ok",open?"3":"✓","Prüfliste",open?` ${open} Fälle offen`:" erledigt",open?`<div style="margin-top:6px"><button class="ghost" onclick="go('cases')">Zur Prüfliste</button></div>`:"")}
    ${st(s.bericht_status==="zur Abnahme"?"ok":"wait",s.bericht_status==="zur Abnahme"?"✓":"4","Bericht",` ${esc(s.bericht_status)}${s.bericht_status_von?" ("+esc(s.bericht_status_von)+", "+fWhen(s.bericht_status_am)+")":""}`,`<div style="margin-top:6px"><button class="ghost" onclick="go('report')">Zum Bericht</button></div>`)}
   </div>
-  <div class="grid"><div class="card"><div class="note">Kernbeiträge im Bericht</div><div class="kpi">${s.kernbeitraege??"–"}</div></div>
-   <div class="card"><div class="note">Gezählte Beiträge gesamt</div><div class="kpi">${s.gezaehlt??"–"}</div></div></div>
+  <div class="grid"><div class="card"><div class="note">Zählen im Bericht</div><div class="kpi">${s.kernbeitraege??"–"}</div></div>
+   <div class="card"><div class="note">Erfasst in der Datenbank</div><div class="kpi">${s.gezaehlt??"–"}</div></div></div>
   <div class="card"><h2>Letzte Aktivitäten</h2>${(s.aktivitaet||[]).slice(0,12).map(a=>`<div class="act"><span>${fWhen(a.at)} · ${esc(a.von)}:</span> ${esc(a.was)}</div>`).join("")||`<p class="note">Noch keine Eingaben über die App.</p>`}
    <div class="row" style="margin-top:10px"><button class="ghost" onclick="loadAll()">Neu laden</button></div></div>`;
 }
@@ -221,8 +221,8 @@ function caseCard(c){
    <div class="meta">${esc(c["Medium (Anzeige)"]||c["Medium (wie in Medien/Aliasse)"]||"")} · ${fDate(c["Datum (TT.MM.JJJJ)"])||"ohne Datum"}${c["Zuständig"]==="Berater"?' · <span class="pill p-warn">Berater</span>':""}${c.Priorität==="A"?' · <span class="pill p-mut">zuerst</span>':""}</div>
    <div class="why"><div><b>Warum offen:</b> ${esc(c["Warum offen"])}</div><div><b>Was prüfen:</b> ${esc(c["Was prüfen"])}</div><div><b>Wo:</b> ${esc(c["Wo prüfen"])}</div>${c.proposal_text?`<div><b>Vorschlag:</b> ${esc(c.proposal_text)}</div>`:""}</div>
    ${sent?`<p class="note" style="margin-top:8px">Gespeichert ${fWhen(sent)}, wird eingearbeitet.</p>`:`<div class="seg">
-     <button class="ja${d.z==="ja"?" on":""}" onclick="setZ('${k}','ja')">Zählt</button>
-     <button class="nein${d.z==="nein"?" on":""}" onclick="setZ('${k}','nein')">Zählt nicht</button>
+     <button class="ja${d.z==="ja"?" on":""}" onclick="setZ('${k}','ja')">Erfassen</button>
+     <button class="nein${d.z==="nein"?" on":""}" onclick="setZ('${k}','nein')">Nicht erfassen</button>
      <button class="dub${d.z==="Dublette"?" on":""}" onclick="setZ('${k}','Dublette')">Dublette</button></div>${more}`}
   </div>`;
 }
@@ -274,8 +274,8 @@ function vAdd(){
    <div class="row" style="margin-top:10px"><button class="btn" onclick="addOne()">Zur Liste</button></div></div>
   <div class="card"><h2>Aus Datei übernehmen</h2><p class="note">Excel- oder CSV-Export, etwa aus PMG oder Swissdox. Die App liest die Datei hier im Browser und übernimmt Link, Medium, Datum und Titel.</p>
    <label class="f">Datei<input type="file" id="aFile" accept=".xlsx,.xls,.csv,.txt" onchange="readFile(this.files[0])"></label>${S.imp?vImport():""}</div>
-  ${a.length?`<div class="card"><h2>Zu speichern: ${a.length}</h2><p class="note">Je Artikel entscheiden: zählt oder zählt nicht. Bei „zählt“ Art, Thema und Ton wählen.</p>
-   <div class="row" style="margin:8px 0"><span class="small">Für alle ohne Entscheidung:</span><button class="ghost" onclick="bulk('ja')">zählt</button><button class="ghost" onclick="bulk('nein')">zählt nicht</button></div>
+  ${a.length?`<div class="card"><h2>Zu speichern: ${a.length}</h2><p class="note">Je Artikel entscheiden: erfassen, wenn BlackRock als Unternehmen, Stimme oder Akteur vorkommt, sonst nicht erfassen. Beim Erfassen Art, Thema und Ton wählen; die Art entscheidet, ob der Beitrag im Bericht zählt.</p>
+   <div class="row" style="margin:8px 0"><span class="small">Für alle ohne Entscheidung:</span><button class="ghost" onclick="bulk('ja')">erfassen</button><button class="ghost" onclick="bulk('nein')">nicht erfassen</button></div>
    ${a.map((x,i)=>addCard(x,i)).join("")}</div>`:""}
   <datalist id="media">${S.media.map(m=>`<option value="${esc(m)}">`).join("")}</datalist>`;
 }
@@ -286,7 +286,7 @@ function addCard(x,i){
    <div class="two"><label class="f">Medium${x.medium&&!mediumKnown(x.medium)?' <span class="pill p-warn">nicht in der Liste</span>':""}<input list="media" value="${esc(x.medium)}" onchange="setA(${i},'medium',this.value)"></label>
    <label class="f">Datum<input type="date" value="${esc(x.date)}" onchange="setA(${i},'date',this.value)"></label></div>
    <label class="f">Link<input value="${esc(x.link)}" onchange="setA(${i},'link',this.value)"></label>
-   <div class="seg"><button class="ja${x.z==="ja"?" on":""}" onclick="setA(${i},'z','ja',1)">Zählt</button><button class="nein${x.z==="nein"?" on":""}" onclick="setA(${i},'z','nein',1)">Zählt nicht</button></div>
+   <div class="seg"><button class="ja${x.z==="ja"?" on":""}" onclick="setA(${i},'z','ja',1)">Erfassen</button><button class="nein${x.z==="nein"?" on":""}" onclick="setA(${i},'z','nein',1)">Nicht erfassen</button></div>
    ${yes?`<div class="two"><label class="f">Art<select onchange="setA(${i},'art',this.value)">${opts(ART,x.art||"","bitte wählen")}</select></label>
    <label class="f">Thema<select onchange="setA(${i},'thema',this.value)">${opts(TOPIC,x.thema||"","bitte wählen")}</select></label>
    <label class="f">Ton<select onchange="setA(${i},'ton',this.value)">${opts(TONE,x.ton||"neutral")}</select></label>
@@ -306,7 +306,7 @@ function additionRows(){
   const rows=[],bad=[];
   S.draft.a.forEach((x,i)=>{
     const where=(x.titel||x.link||`Zeile ${i+1}`).slice(0,40);
-    if(!x.z){bad.push(`${where}: zählt oder zählt nicht wählen`);return;}
+    if(!x.z){bad.push(`${where}: erfassen oder nicht erfassen wählen`);return;}
     if(!/^https?:\/\//.test(x.link||"")){bad.push(`${where}: Link fehlt (die Datenbank braucht einen Link je Beitrag)`);return;}
     const r={"Link (Pflicht)":x.link,"Medium (wie in Medien/Aliasse)":x.medium||"","Datum (TT.MM.JJJJ)":x.date||"","Titel":x.titel||"","Herkunft":origin(x.src),"Zählt?":x.z,
       "Bemerkung":[x.src?"Gefunden in "+x.src:"",x.note||""].filter(Boolean).join(". ")};
