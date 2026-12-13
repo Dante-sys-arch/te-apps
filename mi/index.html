@@ -189,8 +189,8 @@ function vHome(){
   let next;
   if(!reviewDone)next="Warten: Die inhaltliche Prüfung der Treffer läuft noch. Danach wird das Paket neu gebaut.";
   else if(open)next=`Prüfliste bearbeiten: ${open} offene Fälle.`;
-  else if(s.bericht_status!=="zur Abnahme")next="Bericht lesen, Takeaway bei Bedarf anpassen und an Samir zur Abnahme geben.";
-  else next="Der Bericht liegt bei Samir zur Abnahme.";
+  else if(s.bericht_status!=="zur Abnahme")next="Bericht lesen, Takeaway bei Bedarf anpassen und zur Abnahme geben.";
+  else next="Der Bericht liegt beim Berater zur Abnahme.";
   const pend=Object.keys(S.sent.keys).length;
   return `<div class="card"><h2>Nächster Schritt</h2><p>${esc(next)}</p>${pend?`<p class="note" style="margin-top:6px">${pend} gespeicherte Eingaben werden gerade eingearbeitet (etwa 10 Minuten). Danach „Neu laden“.</p>`:""}</div>
   <div class="card"><h2>Stand ${esc(s.month_de)}</h2>
@@ -467,8 +467,8 @@ function vReport(){
    <div class="row" style="margin-top:10px"><button class="btn" ${S.saving?"disabled":""} onclick="sendReport({takeaway:document.getElementById('tk').value.trim()})">Takeaway speichern</button></div></div>
   <div class="card"><h2>Prioritäten im Bericht</h2>${(s.prioritaeten||[]).map(p=>`<div class="act">${esc(typeof p==="string"?p:JSON.stringify(p))}</div>`).join("")||`<p class="note">keine</p>`}
    <p class="note" style="margin-top:6px">Änderungen an den Prioritäten bitte im PowerPoint.</p></div>
-  <div class="card"><h2>Abgabe</h2>${s.bericht_status==="zur Abnahme"?`<p>Der Bericht liegt bei Samir zur Abnahme.</p><div class="row" style="margin-top:10px"><button class="ghost" onclick="sendReport({status:'Arbeitsstand'})">Zurück auf Arbeitsstand</button></div>`:
-   `<p class="note">Wenn Prüfliste und Takeaway erledigt sind.${open?` Noch ${open} Fälle offen.`:""}</p><div class="row" style="margin-top:10px"><button class="btn" ${can&&!S.saving?"":"disabled"} onclick="giveUp(${open})">An Samir zur Abnahme geben</button></div>`}</div>`;
+  <div class="card"><h2>Abgabe</h2>${s.bericht_status==="zur Abnahme"?`<p>Der Bericht liegt beim Berater zur Abnahme.</p><div class="row" style="margin-top:10px"><button class="ghost" onclick="sendReport({status:'Arbeitsstand'})">Zurück auf Arbeitsstand</button></div>`:
+   `<p class="note">Wenn Prüfliste und Takeaway erledigt sind.${open?` Noch ${open} Fälle offen.`:""}</p><div class="row" style="margin-top:10px"><button class="btn" ${can&&!S.saving?"":"disabled"} onclick="giveUp(${open})">Zur Abnahme geben</button></div>`}</div>`;
 }
 async function dl(key){
   const name=(S.status.files||{})[key];if(!name)return;
@@ -477,7 +477,7 @@ async function dl(key){
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nice;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
   }catch(e){S.err="Datei nicht abrufbar: "+e.message;render();}
 }
-function giveUp(open){if(open&&!confirm(`Es sind noch ${open} Fälle offen. Trotzdem an Samir zur Abnahme geben?`))return;sendReport({status:"zur Abnahme"});}
+function giveUp(open){if(open&&!confirm(`Es sind noch ${open} Fälle offen. Trotzdem zur Abnahme geben?`))return;sendReport({status:"zur Abnahme"});}
 
 // ---------- Speichern
 async function send(typ,eintraege,extra){
@@ -504,7 +504,7 @@ async function saveAdditions(){
   if(await send("nachtraege",rows)){S.draft.a=[];saveDraft();S.flash=`${rows.length} Nachträge gespeichert. Sie erscheinen nach dem Neubau in etwa 10 Minuten in Datenbank und Bericht.`;render();}
 }
 async function sendReport(x){
-  if(await send("bericht",null,x)){if("takeaway" in x)S.sentTk=x.takeaway;S.flash=x.status==="zur Abnahme"?"Gespeichert: Der Bericht geht an Samir zur Abnahme. Der Stand ist nach dem Neubau sichtbar.":
+  if(await send("bericht",null,x)){if("takeaway" in x)S.sentTk=x.takeaway;S.flash=x.status==="zur Abnahme"?"Gespeichert: Der Bericht geht zur Abnahme an den Berater. Der neue Stand ist sichtbar, sobald der Agent die Dateien neu gebaut hat.":
     x.status?"Gespeichert: Bericht wieder Arbeitsstand.":"Takeaway gespeichert. Der Bericht wird in etwa 10 Minuten neu gebaut.";render();}
 }
 function renderBar(){
@@ -521,14 +521,14 @@ function vAccess(){
   const t=token();
   return `<div class="card"><h2>Zugang auf diesem Gerät</h2>
    <p>Status: ${t?'<span class="pill p-ok">eingerichtet</span>':'<span class="pill p-bad">nicht eingerichtet</span>'}</p>
-   <label class="f">Dein Name (erscheint bei deinen Eingaben)<input id="nm" value="${esc(myName())}" maxlength="40" placeholder="z. B. Jule"></label>
+   <label class="f">Dein Name (erscheint bei deinen Eingaben)<input id="nm" value="${esc(myName())}" maxlength="40" placeholder="Vorname"></label>
    <label class="f">Schlüssel<input id="tok" type="password" autocomplete="off" placeholder="${t?"eingetragen; nur zum Ersetzen ausfüllen":"github_pat_…"}"></label>
    <div class="row" style="margin-top:10px"><button class="btn" onclick="saveAccess()">Speichern und prüfen</button>${t?`<button class="ghost" onclick="dropAccess()">Schlüssel entfernen</button>`:""}</div>
    <div id="am" style="margin-top:8px"></div></div>
   <div class="card"><h2>Als App auf dem Gerät</h2><p class="note">iPad und iPhone: in Safari auf Teilen tippen, dann „Zum Home-Bildschirm“. Danach die App über das neue Symbol öffnen und hier einmal Name und Schlüssel eintragen. Laptop: Seite als Lesezeichen speichern.</p></div>
-  <div class="card"><h2>Schlüssel für eine Person anlegen (nur Samir)</h2>
-   <p class="note">Jede Person bekommt einen eigenen Schlüssel. Er gilt nur für dieses eine Projekt und lässt sich einzeln sperren. Samir legt ihn an, während er bei GitHub angemeldet ist.</p>
-   <label class="f">Für wen?<input id="kn" maxlength="24" placeholder="z. B. Jule"></label>
+  <div class="card"><h2>Schlüssel für eine Person anlegen (nur der Berater)</h2>
+   <p class="note">Jede Person bekommt einen eigenen Schlüssel. Er gilt nur für dieses eine Projekt und lässt sich einzeln sperren. Der Berater legt ihn an, während er bei GitHub angemeldet ist.</p>
+   <label class="f">Für wen?<input id="kn" maxlength="24" placeholder="Vorname"></label>
    <div class="row" style="margin-top:10px"><button class="btn" onclick="newKey()">Schlüssel bei GitHub anlegen</button></div>
    <ol class="note" style="margin:10px 0 0 18px"><li>Auf der GitHub-Seite sind Name, Laufzeit (ein Jahr) und das Recht „Contents: Read and write“ schon eingetragen.</li>
    <li>Bei <b>Repository access</b> „Only select repositories“ wählen und <b>${REPO}</b> auswählen.</li>
