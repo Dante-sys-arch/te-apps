@@ -548,8 +548,9 @@ function vAccess(){
    <p class="note">Jede Person bekommt einen eigenen Schlüssel. Er gilt nur für dieses eine Projekt und lässt sich einzeln sperren. Der Berater legt ihn an, während er bei GitHub angemeldet ist.</p>
    <label class="f">Für wen?<input id="kn" maxlength="24" placeholder="Vorname"></label>
    <div class="row" style="margin-top:10px"><button class="btn" onclick="newKey()">Schlüssel bei GitHub anlegen</button></div>
+   <div id="km" style="margin-top:8px"></div>
    <ol class="note" style="margin:10px 0 0 18px"><li>Auf der GitHub-Seite sind Name, Laufzeit (ein Jahr) und das Recht „Contents: Read and write“ schon eingetragen.</li>
-   <li>Bei <b>Repository access</b> „Only select repositories“ wählen und <b>${REPO}</b> auswählen.</li>
+   <li>Bei <b>Repository access</b> „Only select repositories“ wählen (nicht „All repositories“) und <b>${REPO}</b> auswählen.</li>
    <li>Unten auf <b>Generate token</b> tippen und den Schlüssel kopieren. Er erscheint nur einmal.</li>
    <li>Den Schlüssel der Person persönlich geben, nicht in einen Gruppenchat. Sie trägt ihn hier oben ein.</li>
    <li>Sperren: GitHub, Settings, Developer settings, Fine-grained tokens, Schlüssel der Person löschen.</li></ol></div>`;
@@ -569,9 +570,11 @@ async function saveAccess(){
 }
 function dropAccess(){if(confirm("Schlüssel von diesem Gerät entfernen?")){ls(LS.token,null);S.flash="Schlüssel entfernt.";render();}}
 function newKey(){
-  const who=(document.getElementById("kn").value.trim()||"Person").slice(0,24);
+  const who=document.getElementById("kn").value.trim().slice(0,24),km=document.getElementById("km");
+  if(!who){km.innerHTML=`<div class="msg m-bad">Bitte bei „Für wen?“ den Vornamen eintragen.</div>`;return;}
+  km.innerHTML="";
   const q=new URLSearchParams({name:("TE Monitoring "+who).slice(0,40),description:`Monitoring-App für ${who}: nur Projekt ${REPO}, Inhalte lesen und schreiben.`,
-    target_name:OWNER,expires_in:"366",contents:"write"});
+    target_name:OWNER,expires_in:"365",contents:"write"});   // GitHub allows at most 365 days for this account
   window.open("https://github.com/settings/personal-access-tokens/new?"+q.toString(),"_blank","noopener");
 }
 
