@@ -141,7 +141,8 @@ async function loadAll(){
     const idx=await gh("index.json");S.index=idx.months||[];S.alerts=idx.guthaben||[];
     if(!S.media.length){try{S.media=await gh("media.json");S.mediaSet=new Set(S.media.map(m=>m.toLowerCase()));}catch(e){S.media=[];}}
     if(!S.panel){try{S.panel=await gh("panel.json");}catch(e){S.panel=null;}}
-    const keep=ls(LS.month);S.month=(S.index.find(m=>m.month===keep)||S.index[0]||{}).month||"";
+    const keep=ls(LS.month);   // without a saved choice: the oldest month not yet sent, i.e. the report in review (14.12.2026)
+    S.month=(S.index.find(m=>m.month===keep)||[...S.index].reverse().find(m=>!m.versandt_am)||S.index[0]||{}).month||"";
     await loadMonth();
   }catch(e){
     S.err=e.code==="notoken"?"":e.code==="auth"?"Der Schlüssel ist ungültig oder abgelaufen. Bitte im Tab Zugang einen neuen eintragen.":
