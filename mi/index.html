@@ -245,7 +245,7 @@ function vCases(){
   if(!S.status)return "";
   if(S.status.versandt_am){const s=S.status;return `<div class="card"><h2>Prüfliste</h2><p>Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Versandte Zahlen bleiben, deshalb nimmt die App für diesen Monat keine Eingaben mehr an. Funde, die erst jetzt auftauchen, zählen nicht mehr.</p></div>`;}
   const list=S.cases;
-  if(!list.length)return `<div class="card"><h2>Prüfliste</h2><p>Keine offenen Fälle in diesem Monat.</p></div>`;
+  if(!list.length)return `<div class="card"><h2>Prüfliste</h2><p>Keine Fälle in der Prüfliste. Weitere offene Treffer ohne Hinweis auf BlackRock im lesbaren Teil stehen in der Excel-Datei im Blatt Restlücken; hinter einer Bezahlschranke klärt nur PMG oder Swissdox, ob einer davon zählt.</p></div>`;
   const te=list.filter(c=>c["Zuständig"]!=="Berater"),be=list.filter(c=>c["Zuständig"]==="Berater");
   return `<div class="card"><h2>Prüfliste ${esc(S.status.month_de)}</h2><p class="note">${list.length} Fälle, die den Bericht ändern können${S.status.offen_gesamt?` (von ${S.status.offen_gesamt} offenen)`:""}. Artikel öffnen, prüfen, dann tippen. Gespeichert wird gesammelt über die Leiste unten.</p></div>`
    +te.map(caseCard).join("")+(be.length?`<h3>Grenzfälle für den Berater</h3>`+be.map(caseCard).join(""):"")
