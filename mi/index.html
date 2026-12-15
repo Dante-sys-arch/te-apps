@@ -475,7 +475,7 @@ function vReport(){
   const f=s.files||{},tp=s.takeaway_pruefung||{},tkBad=(tp.issues||[]).length,gw=((s.gegenprobe||{}).hinweise)||[],can=!s.ungeprueft;
   const open=S.cases.filter(c=>!S.sent.keys[c.item_key]).length;
   const badge=s.bericht_status==="zur Abnahme"?"p-ok":s.bericht_status==="zur Prüfung"?"p-warn":"p-mut";
-  return `<div class="card"><h2>Bericht ${esc(s.month_de)}</h2><p>Status: <span class="pill ${badge}">${esc(s.bericht_status)}</span>${s.bericht_status_von?` <span class="note">${esc(s.bericht_status_von)}, ${fWhen(s.bericht_status_am)}</span>`:""}</p>
+  return `<div class="card"><h2>Bericht ${esc(s.month_de)}</h2><p>Status: <span class="pill ${badge}">${esc(s.bericht_status)}</span>${s.bericht_status_von?` <span class="note">${esc(s.bericht_status_von)}, ${fWhen(s.bericht_status_am)}</span>`:""}</p>${s.bericht_status_hinweis?`<p class="note">${esc(s.bericht_status_hinweis)}</p>`:""}
    ${s.ungeprueft?`<div class="msg m-warn" style="margin-top:10px">Die inhaltliche Prüfung ist noch nicht fertig (${s.ungeprueft} Treffer). Der Bericht ist bis dahin nur ein Vorentwurf.</div>`:""}
    ${tkBad?`<div class="msg m-warn" style="margin-top:10px"><b>Takeaway: ${tkBad===1?"eine Aussage stimmt":tkBad+" Aussagen stimmen"} nicht mit den Zahlen überein.</b> Bitte unten korrigieren und speichern. Trifft ein Befund nicht zu, kurz im Original prüfen; die Entscheidung liegt bei TE.<ul>${(tp.issues||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
    ${!tkBad&&s.takeaway_von&&tp.checked===false?`<p class="note" style="margin-top:8px">Takeaway noch nicht faktengeprüft${tp.note?` (${esc(tp.note)})`:""}.</p>`:""}
