@@ -481,7 +481,7 @@ function vReport(){
    ${!tkBad&&s.takeaway_von&&tp.checked===false?`<p class="note" style="margin-top:8px">Takeaway noch nicht faktengeprüft${tp.note?` (${esc(tp.note)})`:""}.</p>`:""}
    ${gw.length?`<div class="msg m-warn" style="margin-top:10px">Gegenprobe des Berichts: ${gw.map(esc).join("; ")}</div>`:""}
    <div class="row" style="margin-top:10px">${f.bericht_pdf?`<button class="btn" onclick="dl('bericht_pdf')">Bericht (PDF)</button>`:""}${f.bericht_pptx?`<button class="ghost" onclick="dl('bericht_pptx')">PowerPoint</button>`:""}
-   ${f.datenbank?`<button class="ghost" onclick="dl('datenbank')">Datenbank (Excel)</button>`:""}${f.pruefliste?`<button class="ghost" onclick="dl('pruefliste')">Prüfliste (Excel)</button>`:""}</div></div>
+   ${f.datenbank?`<button class="ghost" onclick="dl('datenbank')">Datenbank (Excel)</button>`:""}${f.pruefliste?`<button class="ghost" onclick="dl('pruefliste')">Prüfliste (Excel)</button>`:""}${f.archivabgleich?`<button class="ghost" onclick="dl('archivabgleich')">Archivabgleich (Excel)</button>`:""}</div></div>
   ${s.versandt_am?"":`<div class="card"><h2>Takeaway</h2><p class="note">Den Takeaway schreibt Claude aus den Beiträgen und Zahlen des Monats: je ein Satz zu Deutschland und Österreich, zur Schweiz und zu den kommerziellen Schwerpunkten, inhaltlich und mit Zahlen. Nur ändern, wenn etwas nicht stimmt oder fehlt: Englisch, höchstens 500 Zeichen. Leer lassen, dann gilt der Entwurf.</p>
    <label class="f">Takeaway im Bericht${s.takeaway_von?` (zuletzt von ${esc(s.takeaway_von)})`:""}<textarea id="tk" maxlength="500" oninput="document.getElementById('tkn').textContent=this.value.length+' von 500 Zeichen'">${esc(S.sentTk!==null?S.sentTk:(s.takeaway_von?s.takeaway:""))}</textarea></label><p class="note" id="tkn">${(S.sentTk!==null?S.sentTk:(s.takeaway_von?s.takeaway:"")).length} von 500 Zeichen</p>${S.sentTk!==null?`<p class="note">Gespeichert, erscheint nach dem Neubau im Bericht.</p>`:""}
    <p class="note" style="margin-top:6px"><b>${s.takeaway_quelle==="Claude"?"Entwurf von Claude":"Entwurf des Agenten"}:</b> ${esc(s.takeaway_regel||s.takeaway)}</p>
@@ -494,7 +494,7 @@ function vReport(){
 async function dl(key){
   const name=(S.status.files||{})[key];if(!name)return;
   try{const blob=await gh(`${S.month}/${name}`,APP_BRANCH,"blob");
-    const nice={bericht_pdf:`BlackRock_DACH_Monthly_Report_${S.month}.pdf`,bericht_pptx:`BlackRock_DACH_Monthly_Report_${S.month}.pptx`,datenbank:`BlackRock_Datenbank_${S.month}.xlsx`,pruefliste:`BlackRock_Pruefliste_${S.month}.xlsx`}[key]||name;
+    const nice={bericht_pdf:`BlackRock_DACH_Monthly_Report_${S.month}.pdf`,bericht_pptx:`BlackRock_DACH_Monthly_Report_${S.month}.pptx`,datenbank:`BlackRock_Datenbank_${S.month}.xlsx`,pruefliste:`BlackRock_Pruefliste_${S.month}.xlsx`,archivabgleich:`BlackRock_Archivabgleich_${S.month}.xlsx`}[key]||name;
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nice;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
   }catch(e){S.err="Datei nicht abrufbar: "+e.message;render();}
 }
