@@ -57,6 +57,10 @@ label.f textarea{min-height:84px;font-family:inherit}
 .why{margin-top:8px;font-size:13px;background:#f8fafc;border-radius:8px;padding:8px 10px}
 .why div{margin-top:2px}
 .case.sent{opacity:.6}
+.archive{border-top:1px solid var(--line);margin:8px 0;overflow-wrap:anywhere}
+.archive summary{cursor:pointer;padding:9px 0;color:var(--blue);font-weight:600}
+.archive article{border-top:1px solid var(--line);padding:10px 0}
+.archive article p{margin-top:4px;font-size:14px}
 .msg{padding:10px 12px;border-radius:9px;margin-bottom:12px;font-size:14px}
 .chk{margin-top:8px;font-size:13px;border-radius:8px;padding:8px 10px}.chk-stop{background:var(--badbg);color:#7f1d1d}.chk-warn{background:var(--warnbg);color:#78350f}.chk-info{background:#e0ecff;color:#1e3a8a}.chk ul{margin:4px 0 0 18px;padding:0}.chk .row{margin-top:6px}.chk button{font-size:13px;padding:6px 10px}
 .m-ok{background:var(--okbg);color:#065f46}.m-bad{background:var(--badbg);color:#7f1d1d}.m-warn{background:var(--warnbg);color:#78350f}
@@ -135,8 +139,11 @@ async function putInbox(name,obj,message){
 }
 
 // ---------- Laden
+function beginLoad(){
+  S.loading=true;S.err="";S.status=null;S.counts=null;S.cases=[];S.archive=[];S.agent=[];S.itemError="";render();
+}
 async function loadAll(){
-  S.loading=true;S.err="";render();
+  beginLoad();
   try{
     const idx=await gh("index.json");S.index=idx.months||[];S.alerts=idx.guthaben||[];
     if(!S.media.length){try{S.media=await gh("media.json");S.mediaSet=new Set(S.media.map(m=>m.toLowerCase()));}catch(e){S.media=[];}}
@@ -146,28 +153,74 @@ async function loadAll(){
     await loadMonth();
   }catch(e){
     S.err=e.code==="notoken"?"":e.code==="auth"?"Der Schlüssel ist ungültig oder abgelaufen. Bitte im Tab Zugang einen neuen eintragen.":
-      e.code==="404"?"Noch keine Monatsdaten vorhanden. Sie erscheinen nach dem nächsten Monatslauf.":"Laden fehlgeschlagen: "+e.message;
+      e.code==="404"&&!S.month?"Noch keine Monatsdaten vorhanden. Sie erscheinen nach dem nächsten Monatslauf.":"Laden fehlgeschlagen: "+e.message;
     if(e.code==="notoken"||e.code==="auth")S.tab="access";
   }
   S.loading=false;render();
 }
+function checkedCounts(st,cs){
+  const count=n=>Number.isSafeInteger(n)&&n>=0;
+  const check=ok=>{if(!ok)throw new Error("Monatsstand und Prüfliste sind unvollständig oder widersprüchlich. Bitte neu laden.");};
+  check(st?.month===S.month&&cs?.month===S.month&&Array.isArray(cs.cases));
+  check(!cs.run_url||cs.run_url===st.run_url);
+  check(cs.search_hits==null||count(cs.search_hits));
+  check(cs.print_hints==null||Array.isArray(cs.print_hints)&&cs.print_hints.every(x=>x&&typeof x==="object"));
+  const n=cs.cases.length,total=cs.open_all??st.offen_gesamt,f=cs.open_figures;
+  check(n===st.pruefliste_faelle&&cs.cases.every(c=>c?.item_key)&&new Set(cs.cases.map(c=>c.item_key)).size===n);
+  check((!cs.stand||!st.stand||cs.stand===st.stand)&&(total==null||count(total)&&total>=n));
+  check(st.offen_gesamt==null||st.offen_gesamt===total);
+  // Ältere Monatspakete haben keine Aufteilung. Eine Differenz ist kein belegter Archivbestand.
+  if(!f){check(cs.archive==null&&cs.agent==null);return {n,total};}
+  const {im_archivabgleich:archive,uebrige_einzelfaelle:other,heftverweise:links,heftauftraege:issues}=f;
+  check(f.faelle===n&&count(other)&&count(archive)&&archive<=other&&total===n+other);
+  check(count(f.faelle_auch_einzelfall)&&f.faelle_auch_einzelfall<=n&&count(f.einzelfaelle));
+  // Zurückgestellte Prüfaufträge können zusätzliche Kennungen außerhalb der Restlücken sein.
+  const extra=other+f.faelle_auch_einzelfall-f.einzelfaelle;
+  check(extra>=0&&extra<=(f.agent||0)&&(f.agent_ohne_einzelfall==null||extra===f.agent_ohne_einzelfall));
+  check(links==null||count(links)&&links<=archive);
+  check(issues==null||count(issues)&&count(links)&&issues<=links&&Boolean(links)===Boolean(issues));
+  if(cs.agent!=null||f.agent!=null){
+    check(count(f.agent)&&f.agent===other-archive&&Array.isArray(cs.agent)&&cs.agent.length===f.agent);
+    check(cs.agent.every(r=>typeof r?.item_key==="string"&&r.item_key));
+    check(Array.isArray(cs.archive));
+  }
+  if(cs.archive!=null){
+    check(Array.isArray(cs.archive)&&cs.archive.length===archive&&cs.archive.every(r=>typeof r?.item_key==="string"&&r.item_key));
+    check(new Set([...cs.cases,...cs.archive,...(cs.agent||[])].map(c=>c.item_key)).size===n+archive+(f.agent||0));
+    const groups=cs.archive.map(c=>c.issue).filter(Boolean);
+    check((links==null||groups.length===links)&&(issues==null||new Set(groups).size===issues));
+  }
+  return {n,total,archive,links,issues,rest:other-archive,agent:f.agent};
+}
+async function loadItems(month,expected){
+  try{
+    const items=await gh(`${month}/items.json`);
+    if(Array.isArray(items)&&(!expected||items.length)&&items.every(r=>typeof r?.k==="string"&&r.k))return items;
+  }catch{}
+  return null;
+}
 async function loadMonth(){
   if(!S.month)return;
-  const [st,cs]=await Promise.all([gh(`${S.month}/status.json`),gh(`${S.month}/cases.json`).catch(()=>({cases:[]}))]);
-  S.status=st;S.cases=cs.cases||[];
-  const pm=prevMonth(S.month);
-  [S.items,S.prevItems]=await Promise.all([gh(`${S.month}/items.json`).catch(()=>[]),S.index.some(m=>m.month===pm)?gh(`${pm}/items.json`).catch(()=>[]):Promise.resolve([])]);
+  const [st,cs]=await Promise.all([gh(`${S.month}/status.json`),gh(`${S.month}/cases.json`)]);
+  const counts=checkedCounts(st,cs);
+  const pm=prevMonth(S.month),prior=S.index.find(m=>m.month===pm);
+  [S.items,S.prevItems]=await Promise.all([loadItems(S.month,st.kernbeitraege),prior?loadItems(pm,prior.kernbeitraege):[]]);
+  const missing=[!S.items&&S.month,!S.prevItems&&pm].filter(Boolean);
+  if(missing.length)S.itemError=`Dublettenprüfung nicht möglich. Die Vergleichsdaten für ${missing.join(" und ")} fehlen. Entscheidungen und Nachträge bleiben bis zum erneuten Laden als Entwürfe auf diesem Gerät.`;
   try{S.draft=JSON.parse(ls(LS.draft(S.month))||"null")||{d:{},a:[]};}catch(e){S.draft={d:{},a:[]};}
   try{S.sent=JSON.parse(ls(LS.sent(S.month))||"null")||{keys:{},at:""};}catch(e){S.sent={keys:{},at:""};}
   if(S.sent.at&&st.built_at&&Date.parse(st.built_at)>Date.parse(S.sent.at)+60e3){S.sent={keys:{},at:""};ls(LS.sent(S.month),null);} // neu gebaut: Vermerk erledigt
+  S.status=st;S.cases=cs.cases;S.counts=counts;S.archive=cs.archive||[];S.agent=cs.agent||[];
+  S.printHints=cs.print_hints||[];S.searchHits=cs.search_hits;
 }
-async function pickMonth(m){S.sentTk=null;S.month=m;ls(LS.month,m);S.loading=true;render();try{await loadMonth();}catch(e){S.err="Laden fehlgeschlagen: "+e.message;}S.loading=false;render();}
+async function pickMonth(m){S.flash="";S.sentTk=null;S.month=m;ls(LS.month,m);beginLoad();try{await loadMonth();}catch(e){S.err="Laden fehlgeschlagen: "+e.message;}S.loading=false;render();}
 function saveDraft(){ls(LS.draft(S.month),JSON.stringify(S.draft));}
 function nDraft(){return Object.keys(S.draft.d).length+S.draft.a.length;}
 
 // ---------- Darstellung
 function render(){
   const m=document.getElementById("month");
+  m.disabled=S.loading;
   m.innerHTML=S.index.map(x=>`<option value="${esc(x.month)}"${x.month===S.month?" selected":""}>${esc(x.month_de||x.month)}</option>`).join("")||`<option>–</option>`;
   document.getElementById("sub").textContent=S.status?`BlackRock DACH · ${S.status.month_de}`:"Monitoring";
   const open=S.cases.filter(c=>!S.sent.keys[c.item_key]).length;
@@ -176,11 +229,71 @@ function render(){
   const el=document.getElementById("main");
   let h=S.flash?`<div class="msg m-ok">${S.flash}</div>`:"";
   if(S.err)h+=`<div class="msg m-bad">${esc(S.err)}</div>`;
+  if(S.itemError&&S.tab!=="access")h+=`<div class="msg m-bad">${esc(S.itemError)} <button class="ghost" onclick="loadAll()">Neu laden</button></div>`;
   if(S.loading)h+=`<div class="card note">Lade …</div>`;
+  else if(!S.status&&S.tab!=="access"&&token())h+='<div class="card"><button class="ghost" onclick="loadAll()">Neu laden</button></div>';
   else h+=({home:vHome,cases:vCases,add:vAdd,report:vReport,access:vAccess}[S.tab]||vHome)();
   el.innerHTML=h;renderBar();
 }
 function go(t){S.tab=t;S.flash="";render();window.scrollTo(0,0);}
+
+function archiveRow(x,technical=false){
+  let url="";
+  try{const u=new URL(x.url);if(/^https?:$/.test(u.protocol)&&!u.username&&!u.password)url=u.href;}catch{}
+  const title=esc(x.title||(x.issue?"Heft öffnen":"Original öffnen"));
+  const meta=[x.medium||"Medium offen",fDate(x.date)||"ohne Datum",x.archive,x.issue?"Heftverweis":x.priority];
+  return `<article${technical?' class="technical"':""}><div class="note">${meta.filter(Boolean).map(esc).join(" · ")}</div>
+    ${url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${title}</a>`:esc(x.title||"Kein Link verfügbar")}
+    ${x.reason?`<p class="note">${esc(x.reason)}</p>`:""}
+    ${x.check?`<p>${esc(x.check)}</p>`:""}</article>`;
+}
+function filterArchive(query){
+  const q=query.trim().toLowerCase(),rows=document.getElementById("archiveRows").children;
+  let hits=0;
+  for(const row of rows){row.hidden=!row.textContent.toLowerCase().includes(q);if(!row.hidden)hits+=Number(row.dataset.links||1);}
+  document.getElementById("archiveHits").textContent=q?`${hits} von ${S.archive.length} Hinweisen angezeigt`:"";
+}
+function vArchive(){
+  if(S.tab!=="cases"||!S.archive.length)return "";
+  const groups=new Map();
+  for(const item of S.archive){
+    const id=item.issue?"issue:"+item.issue:item.item_key;
+    if(!groups.has(id))groups.set(id,[]);
+    groups.get(id).push(item);
+  }
+  const rows=Array.from(groups.values(),g=>g.length===1?archiveRow(g[0]):
+    `<section data-links="${g.length}"><h3>Eine Ausgabe · ${g.length} Heftverweise</h3>${g.map(r=>archiveRow(r)).join("")}</section>`);
+  return `<details class="archive"><summary>Archivliste ansehen</summary>
+    <p class="note">Bestätigte Funde lassen sich unter „Nachtrag“ ergänzen. Links zur selben Ausgabe stehen zusammen.</p>
+    <label class="f">Archiv filtern<input type="search" placeholder="Medium, Titel, Datum oder Prüffrage" oninput="filterArchive(this.value)"></label>
+    <p class="note" id="archiveHits" aria-live="polite"></p>
+    <div id="archiveRows">${rows.join("")}</div></details>`;
+}
+function vResearch(){
+  if(S.tab!=="cases"||(!S.printHints.length&&S.searchHits==null))return "";
+  return `<details class="archive"><summary>Suchtreffer und Print-Hinweise außerhalb der Gesamtsumme</summary>
+    <p class="note">Nur zur Recherche. Daraus entstehen keine zusätzlichen Prüfaufträge für TE.</p>
+    ${S.searchHits==null?"":`<div class="act"><b>${S.searchHits}</b> Suchtreffer</div>`}
+    <div class="act"><b>${S.printHints.length}</b> ${S.printHints.length===1?"Print-Hinweis":"Print-Hinweise"}</div>
+    ${S.printHints.map(x=>`<div class="act"><b>${esc(x.medium)}</b> · ${esc(x.edition)}<p>${esc(x.check)}</p></div>`).join("")}</details>`;
+}
+function vOpen(){
+  const {n,total,archive,links,issues,rest,agent}=S.counts;
+  const pending=S.cases.filter(c=>S.sent.keys[c.item_key]).length;
+  return `<div class="card"><h2>Offene Hinweise${total==null?"":" · "+total+" insgesamt"}</h2>
+    <div class="act"><b>${n}</b> in der Prüfliste für TE${pending?` · davon ${pending} in Verarbeitung`:""}</div>
+    ${archive==null?'<p class="note">Für diesen Stand liegt keine Aufteilung des Archivs vor.</p>':
+      `<div class="act"><b>${archive}</b> im Archivabgleich
+        ${!links?"":`<p class="note">Davon ${archive-links} Artikel und ${links} ${links===1?"Heftverweis":"Heftverweise"}${issues?" auf "+issues+(issues===1?" Ausgabe":" Ausgaben"):""}.</p>`}
+        ${archive?'<p class="note">Diese Recherchehinweise dienen zur Orientierung. Für TE sind nur die Fälle in der Prüfliste vorgesehen.</p>':""}</div>
+       ${agent!=null?`<div class="act"><b>${agent}</b> beim Agenten${agent?'<p class="note">Die Nachrecherche steht noch aus. TE braucht hier nichts zu tun.</p>':""}</div>`:
+         rest?`<div class="act"><b>${rest}</b> weitere Hinweise außerhalb beider Listen</div>`:""}`}
+    ${vArchive()}
+    ${S.tab==="cases"&&S.agent.length?`<details class="archive"><summary>Nachrecherche des Agenten</summary>${S.agent.map(x=>archiveRow(x,true)).join("")}</details>`:""}
+    ${vResearch()}
+    ${S.status.files?.archivabgleich?`<button class="ghost" onclick="dl('archivabgleich')">Archivabgleich (Excel)</button>`:""}
+  </div>`;
+}
 
 function vHome(){
   if(!token())return `<div class="card"><h2>Willkommen</h2><p>Für den Start einmal im Tab <b>Zugang</b> Name und Schlüssel eintragen.</p><div class="row" style="margin-top:10px"><button class="btn" onclick="go('access')">Zum Zugang</button></div></div>`;
@@ -192,16 +305,19 @@ function vHome(){
   if(s.versandt_am)next=`Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Dieser Monat ist abgeschlossen.`;
   else if(!reviewDone)next="Warten: Die inhaltliche Prüfung der Treffer läuft noch. Danach wird das Paket neu gebaut.";
   else if(open)next=`Prüfliste bearbeiten: ${open} offene Fälle.`;
+  else if(S.cases.length)next="Die gespeicherten Entscheidungen werden eingearbeitet. Danach bitte neu laden.";
+  else if(S.counts.agent)next="Für TE ist kein Fall offen. Die Nachrecherche liegt beim Agenten.";
   else if(s.bericht_status!=="zur Abnahme")next="Bericht lesen, Takeaway bei Bedarf anpassen und zur Abnahme geben.";
   else next="Der Bericht liegt beim Berater zur Abnahme.";
   const pend=Object.keys(S.sent.keys).length;
   return `${vAlerts()}<div class="card"><h2>Nächster Schritt</h2><p>${esc(next)}</p>${pend?`<p class="note" style="margin-top:6px">${pend} gespeicherte Eingaben werden gerade eingearbeitet (etwa 10 Minuten). Danach „Neu laden“.</p>`:""}</div>
   <div class="card"><h2>Stand ${esc(s.month_de)}</h2>
    ${st("ok","✓","Monatslauf",` Paket vom ${fWhen(s.built_at)} Uhr`)}
-   ${st(reviewDone?"ok":"warn",reviewDone?"✓":"2","Inhaltliche Prüfung",reviewDone?" fertig":` ${s.ungeprueft} Treffer noch ungeprüft`)}
-   ${st(open?"warn":"ok",open?"3":"✓","Prüfliste",open?` ${open} Fälle offen`:" erledigt",open?`<div style="margin-top:6px"><button class="ghost" onclick="go('cases')">Zur Prüfliste</button></div>`:"")}
+   ${st(reviewDone&&!S.counts.agent?"ok":"warn",reviewDone&&!S.counts.agent?"✓":"2","Erstprüfung durch den Agenten",reviewDone?(S.counts.agent?" Nachrecherche offen":" keine unbewerteten Treffer"):` ${s.ungeprueft} Treffer noch ungeprüft`)}
+   ${st(S.cases.length?"warn":"ok",S.cases.length?"3":"✓","Prüfliste",open?` ${open} Fälle offen`:S.cases.length?" in Verarbeitung":" keine offenen Fälle",open?`<div style="margin-top:6px"><button class="ghost" onclick="go('cases')">Zur Prüfliste</button></div>`:"")}
    ${st(s.bericht_status==="zur Abnahme"?"ok":"wait",s.bericht_status==="zur Abnahme"?"✓":"4","Bericht",` ${esc(s.bericht_status)}${s.bericht_status_von?" ("+esc(s.bericht_status_von)+", "+fWhen(s.bericht_status_am)+")":""}`,`<div style="margin-top:6px"><button class="ghost" onclick="go('report')">Zum Bericht</button></div>`)}
   </div>
+  ${s.versandt_am?"":vOpen()}
   <div class="grid"><div class="card"><div class="note">Zählen im Bericht</div><div class="kpi">${s.kernbeitraege??"–"}</div></div>
    <div class="card"><div class="note">Erfasst in der Datenbank</div><div class="kpi">${s.gezaehlt??"–"}</div></div></div>
   <div class="card"><h2>Letzte Aktivitäten</h2>${(s.aktivitaet||[]).slice(0,12).map(a=>`<div class="act"><span>${fWhen(a.at)} · ${esc(a.von)}:</span> ${esc(a.was)}</div>`).join("")||`<p class="note">Noch keine Eingaben über die App.</p>`}
@@ -245,9 +361,9 @@ function vCases(){
   if(!S.status)return "";
   if(S.status.versandt_am){const s=S.status;return `<div class="card"><h2>Prüfliste</h2><p>Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Versandte Zahlen bleiben, deshalb nimmt die App für diesen Monat keine Eingaben mehr an. Funde, die erst jetzt auftauchen, zählen nicht mehr.</p></div>`;}
   const list=S.cases;
-  if(!list.length)return `<div class="card"><h2>Prüfliste</h2><p>Keine Fälle in der Prüfliste. Weitere offene Treffer ohne Hinweis auf BlackRock im lesbaren Teil stehen in der Excel-Datei im Blatt Restlücken; hinter einer Bezahlschranke klärt nur PMG oder Swissdox, ob einer davon zählt.</p></div>`;
+  if(!list.length)return vOpen();
   const te=list.filter(c=>c["Zuständig"]!=="Berater"),be=list.filter(c=>c["Zuständig"]==="Berater");
-  return `<div class="card"><h2>Prüfliste ${esc(S.status.month_de)}</h2><p class="note">${list.length} Fälle, die den Bericht ändern können. ${S.status.offen_text?esc(S.status.offen_text)+" ":""}Artikel öffnen, prüfen, dann tippen. Gespeichert wird gesammelt über die Leiste unten.</p></div>`
+  return vOpen()+`<div class="card"><h2>Prüfliste ${esc(S.status.month_de)}</h2><p class="note">Artikel öffnen, prüfen und entscheiden. Gespeichert wird gesammelt über die Leiste unten.</p></div>`
    +te.map(caseCard).join("")+(be.length?`<h3>Grenzfälle für den Berater</h3>`+be.map(caseCard).join(""):"")
    +`<datalist id="media">${S.media.map(m=>`<option value="${esc(m)}">`).join("")}</datalist>`;
 }
@@ -285,8 +401,8 @@ const VERSION_RX=/^\s*(?:(?:gesamt-)?roundup(?:\s*\d+)?|update(?:\s*\d+)?|korrek
 const SUFFIX_RX=/\s*[|–-]\s*(DAS INVESTMENT|wallstreetONLINE|ARIVA\.DE|FONDS professionell|boerse\.de|finanzen\.net|Handelsblatt|FAZ|WiWo|WirtschaftsWoche)\s*$/i;
 const TRACK_RX=/^(utm_[a-z]+|fbclid|gclid|mc_cid|mc_eid|wt_mc|wt_zmc|cid|icid|ref|ref_src|xtor|at_medium|at_campaign|at_custom\d|pk_campaign|pk_kwd|ns_source|ns_campaign|ito|itm_[a-z]+|share|sh|igshid|_ga|amp|outputType|seite|page|print)$/i;
 const WIRE_RX=/(^|[-\/_])(eqs|ots|dgap|irw|pressemitteilung|press-release|pressrelease|businesswire|business-wire|globenewswire|pr-newswire|prnewswire|newsfile|accesswire|news-aktuell|presseportal|ad-hoc|adhoc|corporate-news)([-\/_]|$)/i;
-// BlackRock and its brands (Methodik 3.5, Regel 4): in the title, the addition is "prominent" unless TE unticks it
-const BRAND_RX=/black\s?rock|ishares|aladdin|\bBII\b|global infrastructure partners|\bGIP\b|\bHPS\b|preqin|\befront\b/i;
+// Zählregeln vom 16.12.2026: Für die Vorauswahl zählen nur diese drei Marken im Titel.
+const BRAND_RX=/\b(?:black\s?rocks?|ishares|aladdins?)\b/i;
 const WIRE_TITLE_RX=/^(EQS|OTS|DGAP|IRW|PRESSEMITTEILUNG|Pressemitteilung|Business Wire|PR Newswire|GlobeNewswire|Original-Research)[\s:\-]/i;
 const PAID_RX=/^\s*[\[(]?(anzeige|werbung)[\])]?\s*[:|\u2013-]|[\[(](anzeige|werbung)[\])]|publireportage|advertorial|\bsponsored\b|partner-?inhalt|paid post|contenu (sponsoris[eé]|partenaire)/i;
 const STATUS_TXT={ja:"erfasst",nein:"nicht erfasst",offen:"offen",Dublette:"Dublette"};
@@ -321,7 +437,8 @@ function days(a,b){return Math.abs(Date.parse(a)-Date.parse(b))/864e5;}
 function itemTxt(r){return `${r.m||""}, ${fDate(r.d)||"ohne Datum"}${r.t?`: „${r.t}“`:""} (${STATUS_TXT[r.s]||r.s}${r.s==="nein"&&r.w?", "+r.w:""})`;}
 // Hinweise zu einem Eintrag. e: {link, medium, date, title, z, art, sp, key (Fall der Prüfliste), notdup}
 function checks(e){
-  const out=[],all=S.items.concat(S.prevItems||[]),mi=medInfo(e.medium),k=keyOf(e.link);
+  if(S.itemError)return [{lvl:"stop",text:"Dublettenprüfung nicht möglich. Bitte neu laden."}];
+  const out=[],all=S.items.concat(S.prevItems),mi=medInfo(e.medium),k=keyOf(e.link);
   const hit=k?all.find(r=>r.k===k&&r.k!==e.key):null;
   if(hit){
     if(!e.key&&hit.s==="offen"&&S.cases.some(c=>c.item_key===hit.k))out.push({lvl:"stop",text:"Dieser Artikel steht schon in der Prüfliste. Bitte dort entscheiden."});
@@ -503,6 +620,7 @@ function giveUp(open){if(open&&!confirm(`Es sind noch ${open} Fälle offen. Trot
 
 // ---------- Speichern
 async function send(typ,eintraege,extra){
+  if(!S.status||S.status.versandt_am||(S.itemError&&typ!=="bericht"))return false;
   if(!myName()){S.tab="access";S.err="Bitte zuerst im Tab Zugang deinen Namen eintragen.";render();return false;}
   S.saving=true;S.err="";renderBar();
   try{
@@ -531,6 +649,8 @@ async function sendReport(x){
 }
 function renderBar(){
   const b=document.getElementById("bar");let h="";
+  if(!S.status||S.status.versandt_am){b.innerHTML="";b.classList.add("hide");return;}
+  if(S.itemError){b.innerHTML="";b.classList.add("hide");return;}
   if(S.tab==="cases"&&Object.keys(S.draft.d).length){const n=Object.keys(S.draft.d).length;
     h=`<div class="row"><span>${n} Entscheidung${n>1?"en":""} noch nicht gespeichert</span><button class="btn" ${S.saving?"disabled":""} onclick="saveDecisions()">${S.saving?"Speichere …":"Speichern"}</button></div>`;}
   else if(S.tab==="add"&&S.draft.a.length){const n=S.draft.a.length;
