@@ -111,6 +111,18 @@ table.map td,table.map th{border-bottom:1px solid var(--line);padding:4px;text-a
 .case .archive summary{font-size:13px;padding:7px 0}
 .mine{margin:6px 0}
 .oneSave{margin-top:12px}
+.case .seg button,.oneSave button{min-height:44px}
+.decisionForm{margin-top:10px;padding:12px;border-radius:10px;background:#f6f8fb}
+.decisionForm .two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.decisionForm .f,.decisionForm select,.decisionForm input{min-width:0;max-width:100%}
+.decisionForm label.f{color:#40516c;font-size:13px}
+.decisionForm label.f select,.decisionForm label.f input:not([type=checkbox]){min-height:44px;font-size:16px}
+.decisionForm .guide{font-size:14px;color:#164679;font-weight:600}
+.decisionForm .fieldIssue{display:block;color:#a11b1b;font-size:14px;font-weight:600;margin-top:4px}
+.decisionForm [aria-invalid=true]{border-color:#b91c1c;box-shadow:0 0 0 1px #b91c1c}
+.decisionForm .chk summary{cursor:pointer;font-weight:600}
+.decisionForm .chk button{min-height:36px}
+@media(max-width:580px){.decisionForm .two{grid-template-columns:minmax(0,1fr);gap:0}.decisionForm{padding:10px}}
 #backTop{display:block;margin:10px auto 16px}
 #bar .row{gap:4px 12px}
 #bar .textAction{font-weight:500}
@@ -451,7 +463,11 @@ function resetList(){S.filters=cleanFilters();render();window.scrollTo(0,0);}
 function jumpCase(i){
   S.filters=cleanFilters();go("cases");focusEntry("decision-"+i);
 }
-function showDrafts(){S.filters={...cleanFilters(),draft:true};go("cases");}
+function showDrafts(){
+  S.filters={...cleanFilters(),draft:true};go("cases");
+  const pending=pendingDrafts();
+  if(pending.length===1)revealDecision(pending[0].item_key);
+}
 function reviewHeader(){
   const f=S.filters,n=countOpen(),pending=S.cases.filter(c=>S.sent.keys[c.item_key]).length;
   const priorities=["1","2","3","none"].filter(p=>S.cases.some(c=>(c.priority||"none")===p));
@@ -467,7 +483,7 @@ function reviewHeader(){
        <div class="row reviewTools"><label><input id="reviewDraft" type="checkbox" ${f.draft?"checked":""} onchange="applyFilter('draft',this.checked)"> Nur Entwürfe</label>
        ${S.counts.unified?`<button class="textAction" onclick="dl('pruefliste')">Prüfliste als Excel</button>`:""}
        <button class="textAction" onclick="go('add');focusEntry('importSection')">Archivexport abgleichen</button></div>
-       <p class="note">Die Überschrift öffnet das Original. Mit einem Beleg direkt am Fall entscheiden. Ohne Beleg bleibt der Fall offen.${S.cases.some(c=>c.agent)?" Wo der Agent noch recherchiert, ist keine manuelle Prüfung nötig.":""}</p>
+       <p class="note">Die Überschrift öffnet das Original. Nach der Prüfung eine Entscheidung wählen, die Pflichtfelder ausfüllen und den Fall speichern.${S.cases.some(c=>c.agent)?" Wo der Agent noch recherchiert, ist keine manuelle Prüfung nötig.":""}</p>
        ${pending?`<div class="msg m-ok">${pending} in Verarbeitung. Die Gesamtzahl ändert sich nach dem nächsten Datenabgleich. <button class="ghost" onclick="loadAll()">Neu laden</button></div>`:""}`:
        '<p>Für diesen Monat gibt es keine offenen Fälle.</p>'}
     </section>
@@ -514,22 +530,33 @@ function vHome(){
    <div class="row" style="margin-top:10px"><button class="ghost" onclick="loadAll()">Neu laden</button></div></div>`;
 }
 
+function decisionChecks(k,ws){
+  const show=list=>chkBox(list,`caseSame('${k}')`,`caseOther('${k}')`,`caseNear('${k}',`);
+  return ws.map(w=>w.kind==="near"?
+    `<details class="chk chk-info"><summary>Weitere Beiträge im selben Medium auf Dubletten prüfen (${w.items.length})</summary>${show([w])}</details>`:show([w])).join("");
+}
+function decisionForm(c,d){
+  const k=c.item_key,p=c.proposal||{},yes=d.z==="ja",dub=d.z==="Dublette";
+  const det=yes?`<div class="two">
+     <label class="f">Art des Beitrags *<select name="art" required onchange="setD('${k}','art',this.value)">${opts(ART,d.art??p.Art??"","Bitte wählen")}</select></label>
+     <label class="f">Thema *<select name="thema" required onchange="setD('${k}','thema',this.value)">${opts(TOPIC,d.thema??p.Thema??"","Bitte wählen")}</select></label>
+     <label class="f">Datum *<input name="date" type="date" required value="${esc(d.date??c.date??"")}" oninput="setD('${k}','date',this.value)"></label>
+     <label class="f">Medium *<input name="medium" required list="media" value="${esc(d.medium??c.medium??"")}" oninput="setD('${k}','medium',this.value)"></label>
+     <label class="f">Ton *<select name="ton" required onchange="setD('${k}','ton',this.value)">${opts(TONE,d.ton||p["Tonalität"]||"neutral")}</select></label>
+     <label class="f">Sprecher (falls zitiert)<input name="sp" value="${esc(d.sp||"")}" oninput="setD('${k}','sp',this.value)"></label></div>
+     <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto;margin:0" ${(d.prom??(p.Prominent==="ja"))?"checked":""} onchange="setD('${k}','prom',this.checked)"> BlackRock steht in Titel oder Vorspann</label>`:"";
+  const dubF=dub?`<label class="f">Link zum bereits gezählten Beitrag *<input name="dub" required value="${esc(d.dub||"")}" oninput="setD('${k}','dub',this.value)"></label>`:"";
+  return `<div class="decisionForm" id="form-${k}" role="group" aria-label="Entscheidung für ${esc(c.medium)}">
+    <p class="guide">${yes?"Art und Thema auswählen, Angaben prüfen und speichern.":dub?"Den bereits gezählten Beitrag verlinken und speichern.":"Den Ausschluss kurz begründen und speichern."} <span class="note">* Pflichtfeld</span></p>
+    ${det}${dubF}<div class="two">
+      <label class="f">Geprüft in${c.agent?" *":""}<select name="src" ${c.agent?"required":""} onchange="setD('${k}','src',this.value)">${opts(SOURCES.map(x=>[x,x]),d.src||"","Bitte wählen")}</select></label>
+      <label class="f">${d.z==="nein"?"Kurzer Grund für den Ausschluss *":"Bemerkung"}<input name="note" ${d.z==="nein"?"required":""} value="${esc(d.note||"")}" oninput="setD('${k}','note',this.value)"></label></div>
+    <div class="decisionChecks">${yes?decisionChecks(k,checks(caseEntry(c,d))):""}</div>
+    <div class="oneSave"><button class="textAction" onclick="setZ('${k}','')">Auswahl aufheben</button><button class="btn" ${S.itemError||S.saving?"disabled":""} onclick="saveDecisions('${k}')">Diesen Fall speichern</button></div>
+  </div>`;
+}
 function caseCard(c){
   const k=c.item_key, d=S.draft.d[k]||{}, sent=S.sent.keys[k];
-  const p=c.proposal||{};
-  const yes=d.z==="ja", dub=d.z==="Dublette";
-  const det=yes?`<div class="two">
-     <label class="f">Datum<input type="date" value="${esc(d.date||c["Datum (TT.MM.JJJJ)"]||"")}" oninput="setD('${k}','date',this.value)"></label>
-     <label class="f">Medium<input list="media" value="${esc(d.medium??c["Medium (wie in Medien/Aliasse)"]??"")}" oninput="setD('${k}','medium',this.value)"></label>
-     <label class="f">Art<select onchange="setD('${k}','art',this.value)">${opts(ART,d.art||p.Art||"","bitte wählen")}</select></label>
-     <label class="f">Thema<select onchange="setD('${k}','thema',this.value)">${opts(TOPIC,d.thema||p.Thema||"","bitte wählen")}</select></label>
-     <label class="f">Ton<select onchange="setD('${k}','ton',this.value)">${opts(TONE,d.ton||p["Tonalität"]||"neutral")}</select></label>
-     <label class="f">Sprecher (falls zitiert)<input value="${esc(d.sp||"")}" oninput="setD('${k}','sp',this.value)"></label></div>
-     <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto;margin:0" ${(d.prom??(p.Prominent==="ja"))?"checked":""} onchange="setD('${k}','prom',this.checked)"> BlackRock steht in Titel oder Vorspann</label>`:"";
-  const dubF=dub?`<label class="f">Dublette von (Link des gezählten Beitrags)<input value="${esc(d.dub||"")}" oninput="setD('${k}','dub',this.value)"></label>`:"";
-  const ws=yes?checks(caseEntry(c,d)):[];
-  const more=d.z?`${det}${dubF}<div class="two"><label class="f">Geprüft in<select onchange="setD('${k}','src',this.value)">${opts(SOURCES.map(x=>[x,x]),d.src||"","bitte wählen")}</select></label>
-     <label class="f">${d.z==="nein"?"Kurzer Grund für den Ausschluss":"Bemerkung"}<input value="${esc(d.note||"")}" oninput="setD('${k}','note',this.value)"></label></div>`:"";
   const idx=S.cases.indexOf(c);
   const title=c.title||"Artikel öffnen";
   const article=safeUrl(c.url)?`<a href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener noreferrer">${esc(title)} <span aria-hidden="true">↗</span></a>`:esc(title);
@@ -551,12 +578,11 @@ function caseCard(c){
      <button class="ja${d.z==="ja"?" on":""}" aria-pressed="${d.z==="ja"}" onclick="setZ('${k}','ja')">Erfassen</button>
      <button class="nein${d.z==="nein"?" on":""}" aria-pressed="${d.z==="nein"}" onclick="setZ('${k}','nein')">Nicht erfassen</button>
      <button class="dub${d.z==="Dublette"?" on":""}" aria-pressed="${d.z==="Dublette"}" onclick="setZ('${k}','Dublette')">Dublette</button></div>
-     ${chkBox(ws,`caseSame('${k}')`,`caseOther('${k}')`,`caseNear('${k}',`)}${more}
-     ${d.z?`<div class="oneSave"><button class="textAction" onclick="setZ('${k}','${d.z}')">Auswahl aufheben</button><button class="btn" ${S.itemError||S.saving?"disabled":""} onclick="saveDecisions('${k}')">Diesen Fall speichern</button></div>`:""}`}
+     ${d.z?decisionForm(c,d):""}`}
   </article>`;
 }
-function caseEntry(c,d){const p=c.proposal||{};return {link:c["Link (Pflicht)"],medium:d.medium??c["Medium (wie in Medien/Aliasse)"],date:d.date||c["Datum (TT.MM.JJJJ)"],
-  title:c.Titel,z:d.z,art:d.art||p.Art,sp:d.sp,key:c.item_key,notdup:d.notdup};}
+function caseEntry(c,d){const p=c.proposal||{};return {link:c["Link (Pflicht)"],medium:d.medium??c["Medium (wie in Medien/Aliasse)"],date:d.date??c["Datum (TT.MM.JJJJ)"],
+  title:c.Titel,z:d.z,art:d.art??p.Art,sp:d.sp,key:c.item_key,notdup:d.notdup};}
 function caseSame(k){const c=S.cases.find(x=>x.item_key===k),d=S.draft.d[k];if(!c||!d)return;const w=checks(caseEntry(c,d)).find(w=>w.kind==="same");if(!w)return;
   d.z="Dublette";d.dub=w.item.u||"";saveDraft();refreshDecision(k);}
 function caseOther(k){const d=S.draft.d[k];if(!d)return;d.notdup=true;saveDraft();refreshDecision(k);}
@@ -578,11 +604,63 @@ function refreshDecision(k){
   document.getElementById("reviewHit").textContent=listCount();
   document.getElementById("noHits").hidden=S.cases.some(matchCase);
   renderBar();
+  if(S.draft.d[k]?.z)revealDecision(k);
+}
+// Anchor the opened editor between the sticky navigation and the fixed save bar.
+// A second tap on the same decision must preserve the draft, even after a reload.
+function revealDecision(k,issue){
+  const form=document.getElementById("form-"+k);
+  if(!form?.closest)return;
+  const card=form.closest(".case"),seg=card.querySelector(".seg");
+  if(card.hidden)return;
+  let target=seg.querySelector(".on");
+  if(issue){
+    clearIssue(form);
+    const field=issue.field&&form.querySelector('[name="'+issue.field+'"]');
+    const message=document.createElement("span");
+    message.id="error-"+k;message.className="fieldIssue";message.setAttribute("role","alert");
+    message.textContent=issue.text;
+    if(field){
+      field.setAttribute("aria-invalid","true");
+      field.setAttribute("aria-describedby",message.id);
+      field.after(message);target=field;
+    }else{
+      form.querySelector(".oneSave").before(message);message.tabIndex=-1;target=message;
+    }
+  }
+  target?.focus({preventScroll:true});
+  const align=()=>{
+    if(!form.isConnected||card.hidden)return;
+    const viewport=window.visualViewport;
+    const top=Math.max(document.querySelector("header").getBoundingClientRect().bottom,viewport?.offsetTop||0)+12;
+    const bar=document.getElementById("bar").getBoundingClientRect();
+    const bottom=Math.min(bar.height?bar.top:innerHeight,viewport?viewport.offsetTop+viewport.height:innerHeight)-14;
+    const start=seg.getBoundingClientRect().top,end=form.getBoundingClientRect().bottom;
+    const anchor=(target?.closest("label")||target||form).getBoundingClientRect();
+    const room=bottom-top;
+    if(room<=0)return;
+    let delta=0;
+    if(end-start<=room){
+      if(start<top)delta=start-top;
+      else if(end>bottom)delta=end-bottom;
+    }else if(issue){
+      delta=anchor.top-top-Math.max(0,(room-anchor.height)/2);
+    }else delta=start-top;
+    if(Math.abs(delta)>1)window.scrollBy(0,delta);
+  };
+  align();
+  requestAnimationFrame(align);
+}
+function clearIssue(form){
+  form.querySelector(".fieldIssue")?.remove();
+  const field=form.querySelector("[aria-invalid]");
+  field?.removeAttribute("aria-invalid");field?.removeAttribute("aria-describedby");
 }
 function setZ(k,z){
   if(S.saving||S.sent.keys[k]||S.status?.versandt_am||!S.cases.some(c=>c.item_key===k&&!c.index))return;
   const d=S.draft.d[k]||{};
-  if(d.z===z)delete S.draft.d[k];else{d.z=z;S.draft.d[k]=d;}
+  if(z&&d.z===z){revealDecision(k);return;}
+  if(!z)delete S.draft.d[k];else{d.z=z;S.draft.d[k]=d;}
   saveDraft();refreshDecision(k);
 }
 function setD(k,f,v){
@@ -590,37 +668,54 @@ function setD(k,f,v){
   const d=S.draft.d[k]||(S.draft.d[k]={});d[f]=v;
   if(f==="date"||f==="medium")delete d.notdup;
   saveDraft();renderBar();
+  const form=document.getElementById("form-"+k);
+  if(!form?.querySelector)return;
+  const invalid=form.querySelector("[aria-invalid]");
+  if(!invalid||invalid.name===f)clearIssue(form);
+  if(d.z==="ja"&&["art","sp","date","medium"].includes(f)){
+    const c=S.cases.find(x=>x.item_key===k);
+    const box=form.querySelector(".decisionChecks");
+    const html=decisionChecks(k,checks(caseEntry(c,d)));
+    if(box.innerHTML!==html)box.innerHTML=html;
+  }
 }
 
 function origin(src){return ["PMG","Swissdox"].includes(src)?"TE-Referenzabgleich":src==="eigene Recherche"?"unabhängige Recherche":"manueller Nachtrag";}
-function checkYes(where,date,medium,art,thema,ton){
-  if(!date||!date.startsWith(S.month))return `${where}: Datum muss im ${S.status.month_de} liegen`;
-  if(!mediumKnown(medium))return `${where}: Medium aus der Liste wählen`;
-  if(!art)return `${where}: Art fehlt`;if(!thema)return `${where}: Thema fehlt`;if(!ton)return `${where}: Ton fehlt`;return "";
+function yesIssue(date,medium,art,thema,ton){
+  if(!art)return {field:"art",text:"Bitte die Art des Beitrags auswählen."};
+  if(!thema)return {field:"thema",text:"Bitte ein Thema auswählen."};
+  if(!date||!date.startsWith(S.month))return {field:"date",text:`Bitte ein Datum im Monat ${S.status.month_de} eintragen.`};
+  if(!mediumKnown(medium))return {field:"medium",text:"Bitte ein Medium aus der Liste auswählen."};
+  if(!ton)return {field:"ton",text:"Bitte den Ton auswählen."};
+  return null;
+}
+function checkYes(where,...values){
+  const issue=yesIssue(...values);return issue?where+" · "+issue.text:"";
 }
 function decisionRows(only){
-  const rows=[],bad=[];
+  const rows=[],bad=[],issues=[];
   for(const [k,d] of Object.entries(S.draft.d)){
     if(only&&only!==k)continue;
     const c=S.cases.find(x=>x.item_key===k);if(!c||!d.z||S.sent.keys[k]||c.index)continue;
-    if(d.z==="nein"&&!d.note?.trim()){bad.push(c.medium+" · Bitte einen kurzen Grund für den Ausschluss angeben.");continue;}
-    if(c.agent&&!d.src){bad.push(c.medium+" · Für eine eigene Entscheidung bitte die geprüfte Quelle angeben.");continue;}
-    if(d.z==="Dublette"&&(!safeUrl(d.dub)||normUrl(d.dub)===normUrl(c.url))){bad.push(c.medium+" · Bitte auf den bereits erfassten anderen Beitrag verlinken.");continue;}
-    if(S.draft.a.some(x=>x.archiveKey===k&&x.z)){bad.push(c.medium+" · Auch als Nachtrag vorgemerkt. Bitte den doppelten Entwurf entfernen.");continue;}
+    const reject=(field,text)=>{bad.push(c.medium+" · "+text);issues.push({k,field,text});};
+    if(d.z==="nein"&&!d.note?.trim()){reject("note","Bitte einen kurzen Grund für den Ausschluss angeben.");continue;}
+    if(d.z==="Dublette"&&(!safeUrl(d.dub)||normUrl(d.dub)===normUrl(c.url))){reject("dub","Bitte auf den bereits erfassten anderen Beitrag verlinken.");continue;}
+    if(S.draft.a.some(x=>x.archiveKey===k&&x.z)){reject("","Auch als Nachtrag vorgemerkt. Bitte den doppelten Entwurf entfernen.");continue;}
     const p=c.proposal||{};
-    const r={item_key:k,"Link (Pflicht)":c["Link (Pflicht)"]||"","Medium (wie in Medien/Aliasse)":(d.medium??c["Medium (wie in Medien/Aliasse)"])||"",
-      "Datum (TT.MM.JJJJ)":d.date||c["Datum (TT.MM.JJJJ)"]||"","Titel":c.Titel||"","Herkunft":d.src?origin(d.src):(c.Herkunft||"TE-Referenzabgleich"),"Zählt?":d.z};
+    const r={item_key:k,"Link (Pflicht)":c.url||"","Medium (wie in Medien/Aliasse)":d.medium??c.medium??"",
+      "Datum (TT.MM.JJJJ)":d.date??c.date??"","Titel":c.Titel||"","Herkunft":d.src?origin(d.src):(c.Herkunft||"TE-Referenzabgleich"),"Zählt?":d.z};
     const note=[d.src?"Geprüft in "+d.src:"",d.notdup&&d.z==="ja"?"keine Dublette (in der App geprüft)":"",d.note||""].filter(Boolean).join(". ");
     if(d.z==="ja"){
-      const bl=blocking(checks(caseEntry(c,d)));if(bl.length){bad.push(`${(c.Titel||"").slice(0,40)}: ${bl[0]}`);continue;}
-      Object.assign(r,{Art:d.art||p.Art||"",Thema:d.thema||p.Thema||"","Tonalität":d.ton||p["Tonalität"]||"neutral",Prominent:(d.prom??(p.Prominent==="ja"))?"ja":"nein","Sprecher 1":d.sp||""});
-      const e=checkYes((c.Titel||"").slice(0,40),r["Datum (TT.MM.JJJJ)"],r["Medium (wie in Medien/Aliasse)"],r.Art,r.Thema,r["Tonalität"]);if(e)bad.push(e);
+      Object.assign(r,{Art:d.art??p.Art??"",Thema:d.thema??p.Thema??"","Tonalität":d.ton||p["Tonalität"]||"neutral",Prominent:(d.prom??(p.Prominent==="ja"))?"ja":"nein","Sprecher 1":d.sp||""});
+      const issue=yesIssue(r["Datum (TT.MM.JJJJ)"],r["Medium (wie in Medien/Aliasse)"],r.Art,r.Thema,r["Tonalität"]);
+      if(issue){reject(issue.field,issue.text);continue;}
+      const bl=blocking(checks(caseEntry(c,d)));if(bl.length){reject("",bl[0]);continue;}
     }
-    if(d.z==="Dublette"){if(!d.dub)bad.push(`${(c.Titel||"").slice(0,40)}: Link des gezählten Beitrags fehlt`);r.Bemerkung=d.dub+(note?". "+note:"");}
-    else r.Bemerkung=note;
+    if(c.agent&&!d.src){reject("src","Bitte die geprüfte Quelle auswählen.");continue;}
+    r.Bemerkung=d.z==="Dublette"?d.dub+(note?". "+note:""):note;
     rows.push(r);
   }
-  return {rows,bad};
+  return {rows,bad,issues};
 }
 
 // ---------- Prüfung beim Eintragen (Zählregeln vom 13.12.2026; der Agent prüft beim Paketbau noch einmal)
@@ -909,8 +1004,14 @@ async function send(typ,eintraege,extra){
 async function saveDecisions(only){
   if(S.saving)return;
   if(!only&&pendingDrafts().some(c=>!matchCase(c))){showDrafts();S.flash="Alle Entwürfe sind jetzt sichtbar. Bitte vor dem gemeinsamen Speichern prüfen.";render();return;}
-  const {rows,bad}=decisionRows(only);
-  if(bad.length){S.err=bad.join(" · ");S.flash="";render();window.scrollTo(0,0);return;}
+  const {rows,issues}=decisionRows(only);
+  if(issues.length){
+    const first=issues[0];
+    const c=S.cases.find(x=>x.item_key===first.k);
+    if(!matchCase(c)){S.filters=cleanFilters();render();}
+    revealDecision(first.k,first);
+    return;
+  }
   if(!rows.length)return;
   if(await send("entscheidungen",rows)){
     const now=new Date().toISOString();
