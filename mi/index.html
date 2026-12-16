@@ -304,9 +304,10 @@ function vHome(){
   let next;
   if(s.versandt_am)next=`Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Dieser Monat ist abgeschlossen.`;
   else if(!reviewDone)next="Warten: Die inhaltliche Prüfung der Treffer läuft noch. Danach wird das Paket neu gebaut.";
-  else if(open)next=`Prüfliste bearbeiten: ${open} offene Fälle.`;
+  else if(open)next=`Für TE sind ${open} ${open===1?"Fall":"Fälle"} zu prüfen. Die übrigen Hinweise sind unten getrennt ausgewiesen.`;
   else if(S.cases.length)next="Die gespeicherten Entscheidungen werden eingearbeitet. Danach bitte neu laden.";
   else if(S.counts.agent)next="Für TE ist kein Fall offen. Die Nachrecherche liegt beim Agenten.";
+  else if(S.counts.archive)next="Für TE ist kein Fall offen. Der Archivabgleich ist noch nicht abgeschlossen.";
   else if(s.bericht_status!=="zur Abnahme")next="Bericht lesen, Takeaway bei Bedarf anpassen und zur Abnahme geben.";
   else next="Der Bericht liegt beim Berater zur Abnahme.";
   const pend=Object.keys(S.sent.keys).length;
@@ -587,12 +588,20 @@ function takeImport(){
 }
 
 // ---------- Bericht
+function openStatus(){
+  const c=S.counts;
+  if(!c||!c.total)return "";
+  return `${c.total} offene Hinweise insgesamt. Davon ${c.n} in der Prüfliste für TE`+
+    (c.agent!=null?`, ${c.agent} beim Agenten und ${c.archive} im Archivabgleich.`:".")+
+    " Weitere Funde können die Zahlen ändern.";
+}
 function vReport(){
   const s=S.status;if(!s)return "";
   const f=s.files||{},tp=s.takeaway_pruefung||{},tkBad=(tp.issues||[]).length,gw=((s.gegenprobe||{}).hinweise)||[],can=!s.ungeprueft;
   const open=S.cases.filter(c=>!S.sent.keys[c.item_key]).length;
   const badge=s.bericht_status==="zur Abnahme"?"p-ok":s.bericht_status==="zur Prüfung"?"p-warn":"p-mut";
   return `<div class="card"><h2>Bericht ${esc(s.month_de)}</h2><p>Status: <span class="pill ${badge}">${esc(s.bericht_status)}</span>${s.bericht_status_von?` <span class="note">${esc(s.bericht_status_von)}, ${fWhen(s.bericht_status_am)}</span>`:""}</p>
+   ${!s.versandt_am&&openStatus()?`<div class="msg m-warn" style="margin-top:10px">${esc(openStatus())}</div>`:""}
    ${s.ungeprueft?`<div class="msg m-warn" style="margin-top:10px">Die inhaltliche Prüfung ist noch nicht fertig (${s.ungeprueft} Treffer). Der Bericht ist bis dahin nur ein Vorentwurf.</div>`:""}
    ${tkBad?`<div class="msg m-warn" style="margin-top:10px"><b>Takeaway: ${tkBad===1?"eine Aussage stimmt":tkBad+" Aussagen stimmen"} nicht mit den Zahlen überein.</b> Bitte unten korrigieren und speichern. Trifft ein Befund nicht zu, kurz im Original prüfen; die Entscheidung liegt bei TE.<ul>${(tp.issues||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
    ${!tkBad&&s.takeaway_von&&tp.checked===false?`<p class="note" style="margin-top:8px">Takeaway noch nicht faktengeprüft${tp.note?` (${esc(tp.note)})`:""}.</p>`:""}
@@ -606,7 +615,7 @@ function vReport(){
   <div class="card"><h2>Prioritäten im Bericht</h2>${(s.prioritaeten||[]).map(p=>`<div class="act">${esc(typeof p==="string"?p:JSON.stringify(p))}</div>`).join("")||`<p class="note">keine</p>`}
    <p class="note" style="margin-top:6px">Änderungen an den Prioritäten bitte im PowerPoint.</p></div>
   <div class="card"><h2>Abgabe</h2>${s.versandt_am?`<p>Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Versandte Zahlen bleiben, deshalb nimmt die App für diesen Monat keine Eingaben mehr an. Funde, die erst jetzt auftauchen, zählen nicht mehr.</p>`:s.bericht_status==="zur Abnahme"?`<p>Der Bericht liegt beim Berater zur Abnahme.</p><div class="row" style="margin-top:10px"><button class="ghost" onclick="sendReport({status:'Arbeitsstand'})">Zurück auf Arbeitsstand</button><button class="btn" ${S.saving?"disabled":""} onclick="markSent()">An BlackRock versandt</button></div><p class="note" style="margin-top:6px">Erst wählen, wenn der Bericht verschickt ist. Danach nimmt die App für diesen Monat keine Eingaben mehr an.</p>`:
-   `<p class="note">Wenn Prüfliste und Takeaway erledigt sind.${open?` Noch ${open} Fälle offen.`:""}</p><div class="row" style="margin-top:10px"><button class="btn" ${can&&!S.saving?"":"disabled"} onclick="giveUp(${open})">Zur Abnahme geben</button></div>`}</div>`;
+   `<p class="note">Vor der Abnahme den Stand der Recherche und den Takeaway prüfen.${open?` Noch ${open} in der Prüfliste für TE.`:""}</p><div class="row" style="margin-top:10px"><button class="btn" ${can&&!S.saving?"":"disabled"} onclick="giveUp(${open})">Zur Abnahme geben</button></div>`}</div>`;
 }
 async function dl(key){
   const name=(S.status.files||{})[key];if(!name)return;
@@ -616,7 +625,7 @@ async function dl(key){
   }catch(e){S.err="Datei nicht abrufbar: "+e.message;render();}
 }
 function markSent(){if(!confirm("Ist der Bericht an BlackRock verschickt? Danach nimmt die App für diesen Monat keine Eingaben mehr an."))return;sendReport({versandt:true});}
-function giveUp(open){if(open&&!confirm(`Es sind noch ${open} Fälle offen. Trotzdem zur Abnahme geben?`))return;sendReport({status:"zur Abnahme"});}
+function giveUp(open){if((openStatus()||open)&&!confirm(`${openStatus()||("Offene Prüfaufträge für TE: "+open+".")} Trotzdem zur Abnahme geben?`))return;sendReport({status:"zur Abnahme"});}
 
 // ---------- Speichern
 async function send(typ,eintraege,extra){
