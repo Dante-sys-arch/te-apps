@@ -76,12 +76,63 @@ table.map td,table.map th{border-bottom:1px solid var(--line);padding:4px;text-a
 .hide{display:none}
 .proof{padding:8px 10px 12px;color:var(--ink);font-size:14px;line-height:1.55;background:#f8fafc;border-radius:8px}
 .proof p{margin:5px 0}.proof ul{padding:0 0 8px 18px}.proof a{font-size:13px}
-.trace,.bundle{border-top:1px solid var(--line);margin:7px 0}.bundle article{margin-left:10px}
-.trace>summary{font-size:14px;color:var(--navy)}.trace .pill{margin-right:6px}
-#archiveRows [hidden],#traceRows [hidden]{display:none}
-.case,[id^="addition-"],#journal,#importSection{scroll-margin-top:135px}
-.assigned{border-top:1px solid var(--line);padding:10px 0}.assigned b{font-size:19px;color:var(--navy)}
-.assigned .note{margin-top:3px}.case{overflow-wrap:anywhere}
+.trace{border-top:1px solid var(--line);margin:7px 0}
+.trace>summary{font-size:14px;color:var(--navy)}
+[id^="addition-"],#importSection{scroll-margin-top:135px}
+.case[hidden],#noHits[hidden]{display:none}
+.case,.listHead,.summaryOne{padding:18px 20px}
+.case{scroll-margin:134px;overflow-wrap:anywhere}
+.leadRow,.summaryOne,.oneSave{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.summaryOne strong{font-size:25px;line-height:1.2;color:var(--navy)}
+.summaryOne h2{color:#53627c;font-size:14px;margin-bottom:3px}
+.leadRow h2{margin-bottom:0;font-size:19px;color:var(--navy)}
+#reviewHit{color:#075f56;font-size:15px}
+.filters{display:grid;grid-template-columns:2fr 1fr 1.15fr auto;align-items:end;gap:10px;margin:6px 0}
+.filters select,.filters input,.filters label{min-width:0}
+.filters button,.filters input,.filters select{min-height:42px}
+.reviewTools{margin:11px 0 7px;gap:8px 18px;font-size:14px;color:#455470}
+.reviewTools label{margin-right:auto;cursor:pointer}
+.reviewTools input{vertical-align:middle;width:16px;height:16px;margin-right:4px;accent-color:var(--blue)}
+.textAction{background:none;color:#154cb4;border:0;cursor:pointer;font-size:14px;font-weight:600;padding:6px 0}
+.textAction:hover,.case h4 a:hover{text-decoration:underline}
+.ref,.rank{color:#526079;font-weight:500;font-size:13px}
+.ref{margin-right:8px;font-variant-numeric:tabular-nums}
+.route{font-size:12px;font-weight:650;color:#13564e;background:#e6f4f0;border-radius:5px;padding:4px 8px}
+.pub{font-size:15px;font-weight:700;color:var(--navy)}
+.pub>span:not(.ref){font-size:14px;font-weight:400;color:#526079}
+.case h4{font-size:19px;line-height:1.38;margin:9px 0 12px}
+.case h4 a{color:#164ca4}
+.case h4 span{font-size:15px}
+.facts{display:grid;grid-template-columns:148px 1fr;gap:9px 14px;padding:12px 14px;background:#f6f8fb;border-radius:8px;font-size:14px;line-height:1.47}
+.facts dt{color:#435675;font-weight:600}
+.facts dd{min-width:0}
+.facts strong{font-weight:600;color:#14284b}
+.case .archive{margin:6px 0 0;border:0}
+.case .archive summary{font-size:13px;padding:7px 0}
+.mine{margin:6px 0}
+.oneSave{margin-top:12px}
+#backTop{display:block;margin:10px auto 16px}
+#bar .row{gap:4px 12px}
+#bar .textAction{font-weight:500}
+@media(max-width:720px){
+ .case,.listHead,.summaryOne{padding:14px}
+ .filters{grid-template-columns:1fr 1fr;gap:4px 10px}
+ .filters label:first-child{grid-column:1/-1}
+ .filters button{grid-column:1/-1;min-height:34px;padding:6px;margin-top:8px}
+ .filters input,.filters select,.case input,.case select{font-size:16px!important}
+ .reviewTools{gap:3px 14px}
+ .facts{grid-template-columns:1fr;gap:2px;padding:11px}
+ .facts dt{font-size:13px}
+ .facts dt:not(:first-child){margin-top:7px}
+ .case h4{font-size:17px}
+ .case .seg{flex-wrap:nowrap;gap:5px}
+ .case .seg button{min-width:0;flex:1;padding:10px 3px;font-size:13px}
+ .case .seg .nein{flex:1.5}
+ .summaryOne .btn{width:100%;margin-top:3px}
+ #bar .row{font-size:13px}
+ #bar button{font-size:13px}
+ main{padding-bottom:155px}
+}
 </style>
 </head>
 <body>
@@ -109,7 +160,7 @@ const TOPIC=[["Local presence and capital markets","Lokale Präsenz und Kapitalm
  ["Corporate and leadership news","Unternehmens- und Führungsnachrichten"],["anderes","anderes"]];
 const TONE=[["neutral","neutral"],["positiv","positiv"],["kritisch","kritisch"]];
 const SOURCES=["PMG","Swissdox","Abo oder E-Paper","Website des Mediums","eigene Recherche","andere"];
-const S={research:[],byKey:new Map(),sentTk:null,tab:"home",month:"",index:[],status:null,cases:[],media:[],mediaSet:null,items:[],prevItems:[],panel:null,loading:true,err:"",flash:"",saving:false,imp:null,
+const S={filters:{q:"",priority:"",route:"",draft:false},research:[],byKey:new Map(),sentTk:null,tab:"home",month:"",index:[],status:null,cases:[],media:[],mediaSet:null,items:[],prevItems:[],panel:null,loading:true,err:"",flash:"",saving:false,imp:null,
   draft:{d:{},a:[]},sent:{keys:{},at:""}};
 
 // ---------- Hilfsfunktionen
@@ -148,9 +199,10 @@ async function putInbox(name,obj,message){
 
 // ---------- Laden
 function beginLoad(){
-  S.loading=true;S.err="";S.status=null;S.counts=null;S.cases=[];S.archive=[];S.agent=[];S.research=[];S.byKey=new Map();S.imp=null;S.itemError="";render();
+  S.loading=true;S.err="";S.status=null;S.counts=null;S.cases=[];S.filters=cleanFilters();S.research=[];S.byKey=new Map();S.imp=null;S.itemError="";render();
 }
 async function loadAll(){
+  if(S.saving)return;
   beginLoad();
   try{
     const idx=await gh("index.json");S.index=idx.months||[];S.alerts=idx.guthaben||[];
@@ -167,6 +219,7 @@ async function loadAll(){
   S.loading=false;render();
 }
 function checkedCounts(st,cs){
+  if(cs?.review_version||st?.review_version)return checkUnified(st,cs);
   const count=n=>Number.isSafeInteger(n)&&n>=0;
   const check=ok=>{if(!ok)throw new Error("Monatsstand und Prüfliste sind unvollständig oder widersprüchlich. Bitte neu laden.");};
   check(st?.month===S.month&&cs?.month===S.month&&Array.isArray(cs.cases));
@@ -233,26 +286,28 @@ async function loadMonth(){
   try{S.draft=JSON.parse(ls(LS.draft(S.month))||"null")||{d:{},a:[]};}catch(e){S.draft={d:{},a:[]};}
   try{S.sent=JSON.parse(ls(LS.sent(S.month))||"null")||{keys:{},at:""};}catch(e){S.sent={keys:{},at:""};}
   if(S.sent.at&&st.built_at&&Date.parse(st.built_at)>Date.parse(S.sent.at)+60e3){S.sent={keys:{},at:""};ls(LS.sent(S.month),null);} // neu gebaut: Vermerk erledigt
-  S.status=st;S.cases=cs.cases;S.counts=counts;S.archive=cs.archive||[];S.agent=cs.agent||[];
+  S.status=st;S.counts=counts;
   S.research=[...(cs.research||[])].sort((a,b)=>a.n-b.n);
   S.byKey=new Map(S.research.map(x=>[x.key,x]));
+  S.cases=normalizeCases(cs);
+  if(S.cases.some(c=>!/^[A-Za-z0-9_-]+$/.test(c.item_key)))throw new Error("Ungültige Fallkennung.");
+  migrateDrafts();
   S.printHints=cs.print_hints||[];S.searchHits=cs.search_hits;
 }
-async function pickMonth(m){S.flash="";S.sentTk=null;S.month=m;ls(LS.month,m);beginLoad();try{await loadMonth();}catch(e){S.err="Laden fehlgeschlagen: "+e.message;}S.loading=false;render();}
+async function pickMonth(m){if(S.saving)return;S.flash="";S.sentTk=null;S.month=m;ls(LS.month,m);beginLoad();try{await loadMonth();}catch(e){S.err="Laden fehlgeschlagen: "+e.message;}S.loading=false;render();}
 function saveDraft(){ls(LS.draft(S.month),JSON.stringify(S.draft));}
 function nDraft(){return Object.keys(S.draft.d).length+S.draft.a.length;}
 
 // ---------- Darstellung
 function render(){
   const m=document.getElementById("month");
-  m.disabled=S.loading;
+  m.disabled=S.loading||S.saving;
   m.innerHTML=S.index.map(x=>`<option value="${esc(x.month)}"${x.month===S.month?" selected":""}>${esc(x.month_de||x.month)}</option>`).join("")||`<option>–</option>`;
   document.getElementById("sub").textContent=S.status?`BlackRock DACH · ${S.status.month_de}`:"Monitoring";
-  const open=S.cases.filter(c=>!S.sent.keys[c.item_key]).length;
-  const tabs=[["home","Start",allAlerts().length?"!":0],["cases","Prüfung",S.counts?.total??open],["add","Nachtrag",S.draft.a.length],["report","Bericht"],["access","Zugang"]];
+  const tabs=[["home","Start",allAlerts().length?"!":0],["cases","Prüfliste",S.status?.versandt_am?0:countOpen()],["add","Nachtrag",S.draft.a.length],["report","Bericht"],["access","Zugang"]];
   document.getElementById("nav").innerHTML=tabs.map(([k,l,n])=>`<button class="${S.tab===k?"on":""}" onclick="go('${k}')">${l}${n?`<span class="cnt${n==="!"?" al":""}">${n}</span>`:""}</button>`).join("");
   const el=document.getElementById("main");
-  let h=S.flash?`<div class="msg m-ok">${S.flash}</div>`:"";
+  let h=S.flash?`<div class="msg m-ok">${esc(S.flash)}</div>`:"";
   if(S.err)h+=`<div class="msg m-bad">${esc(S.err)}</div>`;
   if(S.itemError&&S.tab!=="access")h+=`<div class="msg m-bad">${esc(S.itemError)} <button class="ghost" onclick="loadAll()">Neu laden</button></div>`;
   if(S.loading)h+=`<div class="card note">Lade …</div>`;
@@ -260,9 +315,9 @@ function render(){
   else h+=({home:vHome,cases:vCases,add:vAdd,report:vReport,access:vAccess}[S.tab]||vHome)();
   el.innerHTML=h;renderBar();
 }
-function go(t){S.tab=t;S.flash="";render();window.scrollTo(0,0);}
+function go(t){if(S.saving)return;S.tab=t;S.flash="";render();window.scrollTo(0,0);}
 
-const LIVE={manual:"Einzelprüfung TE",archive:"Archivabgleich",agent:"Nachrecherche beim Agenten",lead:"Recherchehinweis",resolved:"Entschieden"};
+const LIVE={open:"Offen",manual:"Einzelprüfung TE",archive:"Archivabgleich",agent:"Nachrecherche beim Agenten",lead:"Recherchehinweis",resolved:"Entschieden"};
 function safeUrl(value){
   try{const u=new URL(value);if(/^https?:$/.test(u.protocol)&&!u.username&&!u.password)return u.href;}catch{}
   return "";
@@ -292,128 +347,143 @@ function traceBody(x){
 }
 function traceFor(key){
   const x=S.byKey.get(key);
-  return x?`<details class="archive"><summary>Prüfprotokoll Nr. ${x.n} · Begründung und Quellen</summary>${traceBody(x)}</details>`:"";
+  return x?`<details class="archive"><summary>Zählregel, Recherchewege und Quellen</summary>${traceBody({...x,finding:"",missing:""})}</details>`:"";
 }
 function focusEntry(id){
   document.getElementById(id)?.scrollIntoView?.({block:"start"});
 }
-function prepareAddition(index){
-  const a=S.archive[index];
-  if(!a||a.issue||!safeUrl(a.url)||S.status.versandt_am||S.saving)return;
-  let i=S.draft.a.findIndex(x=>normUrl(x.link)===normUrl(a.url));
-  if(i<0){
-    // Leave the decision and the source open. A link is not evidence that TE read the original.
-    i=S.draft.a.push({link:a.url,medium:a.medium||"",date:isoDate(a.date),src:"",titel:a.title||"",
-                      z:"",ton:"neutral",archiveKey:a.item_key})-1;
-    saveDraft();
+const cleanFilters=()=>({q:"",priority:"",route:"",draft:false});
+const countLabel=n=>n===1?"1 offener Fall":n+" offene Fälle";
+function countOpen(){return S.counts?.total??S.cases.length;}
+function checkUnified(st,cs){
+  const check=ok=>{if(!ok)throw new Error("Monatsstand und Prüfliste sind unvollständig oder widersprüchlich. Bitte neu laden.");};
+  check(cs.review_version===2&&st.review_version===2&&st.month===S.month&&cs.month===S.month);
+  check((!cs.run_url||cs.run_url===st.run_url)&&(!cs.stand||!st.stand||cs.stand===st.stand));
+  check(Array.isArray(cs.cases)&&cs.cases.length===cs.open_all&&cs.open_all===st.offen_gesamt&&st.pruefliste_faelle===cs.open_all);
+  check(!cs.archive&&!cs.agent&&Array.isArray(cs.research));
+  check(cs.search_hits==null||Number.isSafeInteger(cs.search_hits)&&cs.search_hits>=0);
+  check(cs.print_hints==null||Array.isArray(cs.print_hints)&&cs.print_hints.every(x=>x&&typeof x==="object"));
+  const seen=new Map(),history=new Set(),numbers=new Set();
+  for(const c of cs.cases){
+    check(typeof c?.item_key==="string"&&/^[a-zA-Z0-9_-]+$/.test(c.item_key)&&!seen.has(c.item_key));
+    check(["finding","reason","check","where","route"].every(k=>typeof c[k]==="string"&&c[k].trim()));
+    check(["1","2","3",""].includes(c.priority)&&typeof c.agent==="boolean");
+    seen.set(c.item_key,c.agent?"agent":"open");
   }
-  go("add");focusEntry("addition-"+i);
-}
-function archiveAction(x){
-  if(S.status.versandt_am||x.issue||!safeUrl(x.url))return "";
-  const i=S.archive.indexOf(x);
-  return i<0?"":`<button class="ghost" style="margin-top:7px" onclick="prepareAddition(${i})">Mit Beleg zum Nachtrag</button>`;
-}
-function filterJournal(){
-  const q=document.getElementById("traceQuery").value.toLowerCase().trim(),status=document.getElementById("traceState").value;
-  let hits=0;
-  for(const row of document.getElementById("traceRows").children){
-    const x=S.research[Number(row.dataset.index)];
-    row.hidden=!!((status&&status!==x.live)||(q&&!row.textContent.toLowerCase().includes(q)&&!x.sources.some(u=>u.toLowerCase().includes(q))));
-    if(!row.hidden)hits++;
+  for(const r of cs.research){
+    check(r&&r.key&&!history.has(r.key)&&!numbers.has(r.n)&&Number.isSafeInteger(r.n)&&r.n>0);
+    check(["open","agent","lead","resolved"].includes(r.live)&&Array.isArray(r.routes)&&Array.isArray(r.sources));
+    check(seen.get(r.key)===(["lead","resolved"].includes(r.live)?undefined:r.live));
+    history.add(r.key);numbers.add(r.n);
   }
-  document.getElementById("traceHits").textContent=hits+" von "+S.research.length+" Fundstellen";
+  return {total:cs.open_all,agent:cs.cases.filter(c=>c.agent).length,unified:true};
 }
-function vJournal(){
-  if(!S.research.length||S.tab!=="cases")return "";
-  const states=Object.entries(LIVE).map(([v,l])=>[v,l,S.research.filter(x=>x.live===v).length]).filter(x=>x[2]);
-  return `<details class="archive" id="journal"><summary>Einzelprüfung · ${S.research.length} dokumentierte Fundstellen</summary>
-    <p class="note">Der aktuelle Status steht bei jedem Eintrag. Das Protokoll enthält auch bereits entschiedene Fälle und reine Recherchehinweise.</p>
-    <div class="two"><label class="f">Suche<input type="search" id="traceQuery" oninput="filterJournal()" placeholder="Titel, Nr., Medium, Quelle oder Befund"></label>
-    <label class="f">Bearbeitung<select id="traceState" onchange="filterJournal()">${opts(states.map(([v,l,n])=>[v,l+" ("+n+")"]),"","Alle")}</select></label></div>
-    <p class="note" id="traceHits" aria-live="polite"></p>
-    <div id="traceRows">${S.research.map((x,i)=>{
-      const te=S.cases.findIndex(c=>c.item_key===x.key),a=S.archive.find(c=>c.item_key===x.key);
-      return `<details class="trace" data-index="${i}"><summary><span class="pill ${x.live==="resolved"?"p-ok":x.live==="manual"?"p-warn":"p-mut"}">${esc(liveStatus(x))}</span>
-        Nr. ${x.n} · ${esc(x.medium)} · ${esc(fDate(x.day)||"Datum offen")}<br>${esc(x.title||"Fundstelle")}</summary>${traceBody(x)}
-        ${te>=0&&!S.status.versandt_am?`<button class="ghost" onclick="focusEntry('decision-${te}')">Zur Einzelprüfung</button>`:a?archiveAction(a):""}</details>`;
-    }).join("")}</div></details>`;
-}
-function archiveRow(x,technical=false){
-  const meta=[x.medium||"Medium offen",fDate(x.date)||"ohne Datum",x.archive,x.issue?"Heftverweis":x.priority];
-  return `<article${technical?' class="technical"':""}><div class="note">${meta.filter(Boolean).map(esc).join(" · ")}</div>
-    ${sourceLink(x.url,x.title||(x.issue?"Heft öffnen":"Original öffnen"))}
-    ${x.reason?`<p class="note">${esc(x.reason)}</p>`:""}
-    ${x.check?`<p>${esc(x.check)}</p>`:""}${traceFor(x.item_key)}
-    ${technical?"":archiveAction(x)}</article>`;
-}
-function filterArchive(query){
-  const q=query.trim().toLowerCase(),rows=document.getElementById("archiveRows").children;
-  let hits=0;
-  for(const row of rows){
-    const entries=row.matches?.(".bundle")?row.querySelectorAll("article"):[row];
-    let found=0;
-    for(const entry of entries){
-      entry.hidden=!entry.textContent.toLowerCase().includes(q);
-      if(!entry.hidden)found+=Number(entry.dataset.links||1);
-    }
-    if(entries[0]!==row){row.hidden=!found;row.open=!!(q&&found);}
-    hits+=found;
-  }
-  document.getElementById("archiveHits").textContent=q?`${hits} von ${S.archive.length} Hinweisen angezeigt`:"";
-}
-function vArchive(){
-  if(S.tab!=="cases"||!S.archive.length)return "";
-  const groups=new Map();
-  for(const item of S.archive){
-    const id=item.issue?"issue:"+item.issue:"source:"+(item.archive||"Archiv");
-    if(!groups.has(id))groups.set(id,[]);
-    groups.get(id).push(item);
-  }
-  const rows=Array.from(groups.values(),g=>{
-    if(g[0].issue)return g.length===1?archiveRow(g[0]):`<section data-links="${g.length}"><h3>Eine Ausgabe · ${g.length} Heftverweise</h3>${g.map(r=>archiveRow(r)).join("")}</section>`;
-    return `<details class="bundle"><summary>${esc(g[0].archive||"Archiv")} · ${g.length} Artikel</summary>${g.map(r=>archiveRow(r)).join("")}</details>`;
+// Read still-cached monthly packages without requiring a second screen or a second form.
+function normalizeCases(cs){
+  const current=cs.review_version===2;
+  const input=current?cs.cases:[...cs.cases,...(cs.archive||[]),...(cs.agent||[]).map(x=>({...x,agent:true}))];
+  const list=input.map(c=>{
+    const a=S.byKey.get(c.item_key),agent=!!c.agent;
+    const where=c.where||c["Wo prüfen"]||c.archive||(agent?"Weitere Verlagsfassungen":"Original beim Verlag");
+    const route=c.route||(agent?"Agent":/Swissdox/i.test(where)?"Swissdox":/PMG/i.test(where)?"PMG":"Original");
+    const p=(c.priority||c["Prüfen"]||c["Priorität"]||"").slice(0,1);
+    const priority=({A:"1",B:"2",C:"3"})[p]||(/^[123]$/.test(p)?p:"");
+    const medium=c.medium||c["Medium (wie in Medien/Aliasse)"]||"";
+    const title=c.title||c.Titel||"";
+    const url=c.url||c["Link (Pflicht)"]||"";
+    const date=isoDate(c.date||c["Datum (TT.MM.JJJJ)"]||"");
+    const finding=c.finding||a?.finding||c["Warum offen"]||c.reason||c.check||"Die Quelle wird geprüft.";
+    const reason=current?c.reason:(a?.blocker||(agent?"Die Nachrecherche läuft.":"Die vorliegenden Belege reichen für eine Entscheidung noch nicht aus."));
+    return {...c,agent,route,priority,where,medium,title,url,date,finding,reason,nr:c.nr||a?.n||"",
+      check:c.check||c["Was prüfen"]||a?.missing||"Den Bezug zu BlackRock am Original prüfen.",
+      "Medium (wie in Medien/Aliasse)":medium,"Medium (Anzeige)":c.display||c["Medium (Anzeige)"]||medium,
+      "Datum (TT.MM.JJJJ)":date,"Link (Pflicht)":url,Titel:title,Herkunft:c.origin||c.Herkunft||"",index:c.index||!!c.issue};
   });
-  return `<details class="archive"><summary>Archivliste ansehen · Sammelabgleich</summary>
-    <p class="note">Nach Archiv gebündelt. Mit dem Original oder einem belegten Archivtreffer lässt sich direkt ein Nachtrag vorbereiten.</p>
-    <button class="ghost" onclick="go('add');focusEntry('importSection')">Mit Archivexport abgleichen</button>
-    <label class="f">Archiv filtern<input type="search" placeholder="Medium, Titel, Datum oder Prüffrage" oninput="filterArchive(this.value)"></label>
-    <p class="note" id="archiveHits" aria-live="polite"></p>
-    <div id="archiveRows">${rows.join("")}</div></details>`;
+  if(!current)list.sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")||a.medium.localeCompare(b.medium,"de")||a.title.localeCompare(b.title,"de"));
+  return list;
 }
-function vResearch(){
-  const leads=S.research.filter(x=>x.live==="lead");
-  if(S.tab!=="cases"||(!S.printHints.length&&S.searchHits==null&&!leads.length))return "";
-  return `<details class="archive"><summary>Recherchehinweise außerhalb der Gesamtsumme</summary>
-    <p class="note">Diese Hinweise dienen der Suche. In die Zählung gelangt nur ein eigenständig belegter Beitrag.</p>
-    ${leads.length?`<h3>${leads.length} Hinweise aus der Einzelprüfung</h3>`:""}
-    ${leads.map(x=>`<div class="act"><b>${x.kind==="issue"?"Heftübersicht":"Seitenumfeld"}</b> · ${esc(x.medium)} · ${sourceLink(x.url,x.title||"Fundstelle")}${traceFor(x.key)}</div>`).join("")}
-    ${S.searchHits==null?"":`<div class="act"><b>${S.searchHits}</b> Suchtreffer · Rohfunde, teils mehrfach</div>`}
-    <div class="act"><b>${S.printHints.length}</b> ${S.printHints.length===1?"Print-Hinweis":"Print-Hinweise"}</div>
-    ${S.printHints.map(x=>`<div class="act"><b>${esc(x.medium)}</b> · ${esc(x.edition)}<p>${esc(x.check)}</p></div>`).join("")}</details>`;
+function migrateDrafts(){
+  const ids=new Map(S.cases.map(c=>[c.item_key,c]));
+  let changed=false;
+  S.draft.a=S.draft.a.filter(x=>{
+    if(!x.archiveKey)return true;
+    const c=ids.get(x.archiveKey);
+    if(!c||S.draft.d[x.archiveKey]||c.index||S.sent.keys[x.archiveKey]||normUrl(x.link)!==normUrl(c.url))return true;
+    const {link,archiveKey,titel,...entry}=x;
+    changed=true;
+    if(entry.z||entry.note||entry.src||entry.art)S.draft.d[archiveKey]=entry;
+    return false;
+  });
+  if(changed)saveDraft();
+}
+function pendingDrafts(){
+  return S.cases.filter(c=>!c.index&&!S.sent.keys[c.item_key]&&S.draft.d[c.item_key]?.z);
+}
+function searchable(c){
+  return [c.nr,c.item_key,c.medium,c.display,c.title,c.date,fDate(c.date),c.url,c.where,c.check,c.finding,c.reason].join(" ").toLocaleLowerCase("de");
+}
+function matchCase(c){
+  const f=S.filters;
+  if(f.priority&&(c.priority||"none")!==f.priority)return false;
+  if(f.route&&c.route!==f.route)return false;
+  if(f.draft&&(!S.draft.d[c.item_key]?.z||S.sent.keys[c.item_key]))return false;
+  const q=f.q.toLocaleLowerCase("de").trim();
+  if(/^#\d+$/.test(q))return String(c.nr)===q.slice(1);
+  return !q||q.split(/\s+/).every(t=>searchable(c).includes(t));
+}
+function listCount(){
+  const n=S.cases.filter(matchCase).length;
+  return n===countOpen()?countLabel(n):n+" von "+countOpen()+" Fällen angezeigt";
+}
+function applyFilter(k,v){
+  S.filters[k]=v;
+  let shown=0;
+  S.cases.forEach((c,i)=>{
+    const card=document.getElementById("decision-"+i);
+    card.hidden=!matchCase(c);
+    if(!card.hidden)shown++;
+  });
+  document.getElementById("reviewHit").textContent=listCount();
+  document.getElementById("noHits").hidden=!!shown;
+  renderBar();
+}
+function resetList(){S.filters=cleanFilters();render();window.scrollTo(0,0);}
+function jumpCase(i){
+  S.filters=cleanFilters();go("cases");focusEntry("decision-"+i);
+}
+function showDrafts(){S.filters={...cleanFilters(),draft:true};go("cases");}
+function reviewHeader(){
+  const f=S.filters,n=countOpen(),pending=S.cases.filter(c=>S.sent.keys[c.item_key]).length;
+  const priorities=["1","2","3","none"].filter(p=>S.cases.some(c=>(c.priority||"none")===p));
+  const routes=[...new Set(S.cases.map(c=>c.route))].sort();
+  return `<section class="card listHead" id="reviewStart">
+    <div class="row leadRow"><h2>Prüfliste · ${esc(S.status.month_de)}</h2><strong id="reviewHit" aria-live="polite">${listCount()}</strong></div>
+    ${n>S.cases.length?'<p class="msg m-warn">In diesem älteren Monatsstand fehlen Einzeldaten. Die Gesamtzahl enthält auch diese Fälle.</p>':""}
+    ${n?`<div class="filters">
+       <label class="f">Suche<input id="reviewQuery" type="search" value="${esc(f.q)}" placeholder="Medium, Titel, Datum oder #Nr." oninput="applyFilter('q',this.value)"></label>
+       <label class="f">Priorität<select id="reviewPriority" onchange="applyFilter('priority',this.value)">${opts(priorities.map(p=>[p,p==="none"?"Ohne Priorität":"Priorität "+p]),f.priority,"Alle")}</select></label>
+       <label class="f">Rechercheweg<select id="reviewRoute" onchange="applyFilter('route',this.value)">${opts(routes.map(v=>[v,v==="Agent"?"Agent recherchiert":v]),f.route,"Alle")}</select></label>
+       <button class="ghost" onclick="resetList()">Zurücksetzen</button></div>
+       <div class="row reviewTools"><label><input id="reviewDraft" type="checkbox" ${f.draft?"checked":""} onchange="applyFilter('draft',this.checked)"> Nur Entwürfe</label>
+       ${S.counts.unified?`<button class="textAction" onclick="dl('pruefliste')">Prüfliste als Excel</button>`:""}
+       <button class="textAction" onclick="go('add');focusEntry('importSection')">Archivexport abgleichen</button></div>
+       <p class="note">Die Überschrift öffnet das Original. Mit einem Beleg direkt am Fall entscheiden. Ohne Beleg bleibt der Fall offen.${S.cases.some(c=>c.agent)?" Wo der Agent noch recherchiert, ist keine manuelle Prüfung nötig.":""}</p>
+       ${pending?`<div class="msg m-ok">${pending} in Verarbeitung. Die Gesamtzahl ändert sich nach dem nächsten Datenabgleich. <button class="ghost" onclick="loadAll()">Neu laden</button></div>`:""}`:
+       '<p>Für diesen Monat gibt es keine offenen Fälle.</p>'}
+    </section>
+    <div id="noHits" class="card" ${!n||S.cases.some(matchCase)?"hidden":""}>Keine passenden Fälle. <button class="ghost" onclick="resetList()">Alle anzeigen</button></div>`;
+}
+function priorEvidence(){
+  const closed=S.research.filter(x=>x.live==="resolved"||x.live==="lead");
+  if(!closed.length&&!S.printHints.length&&!S.searchHits)return "";
+  return `<details class="card archive"><summary>Erledigte Fälle und Recherchehinweise außerhalb der Prüfliste</summary>
+   ${closed.map(x=>`<details class="trace"><summary>Nr. ${x.n} · ${esc(liveStatus(x))} · ${esc(x.medium)} · ${esc(x.title)}</summary>${traceBody(x)}</details>`).join("")}
+   ${S.searchHits?`<p class="note">${S.searchHits} Rohfunde aus der Suche. Darin können mehrere Treffer zum selben Beitrag enthalten sein.</p>`:""}
+   ${S.printHints.map(x=>`<div class="act"><b>${esc(x.medium)}</b> · ${esc(x.edition)}<p>${esc(x.check)}</p></div>`).join("")}</details>`;
 }
 function vOpen(){
-  const {n,total,archive,links,issues,rest,agent}=S.counts;
-  const pending=S.cases.filter(c=>S.sent.keys[c.item_key]).length;
-  const leads=S.research.filter(x=>x.live==="lead").length;
-  const resolved=S.research.filter(x=>x.live==="resolved").length;
-  const covered=S.research.length-leads-resolved;
-  return `<div class="card"><h2>Offene Hinweise${total==null?"":" · "+total+" insgesamt"}</h2>
-    ${S.research.length?`<p class="note">Von ${S.research.length} dokumentierten Fundstellen sind ${covered} offen. Bereits entschieden · ${resolved}. Reine Recherchehinweise · ${leads}.${total>covered?" Weitere offene Fundstellen außerhalb des Protokolls · "+(total-covered)+".":""}</p>`:""}
-    <div class="assigned"><b>${n}</b> in der Prüfliste für TE${pending?` · davon ${pending} in Verarbeitung`:""}<p class="note">Einzelentscheidungen am Original. Jede Prüffrage steht beim betreffenden Artikel.</p></div>
-    ${archive==null?'<p class="note">Für diesen Stand liegt keine Aufteilung des Archivs vor.</p>':
-      `<div class="assigned"><b>${archive}</b> im Archivabgleich
-        ${!links?"":`<p class="note">Davon ${archive-links} Artikel und ${links} ${links===1?"Heftverweis":"Heftverweise"}${issues?" auf "+issues+(issues===1?" Ausgabe":" Ausgaben"):""}.</p>`}
-        ${archive?`<p class="note">${agent==null?"Für TE sind nur die Fälle in der Prüfliste vorgesehen, die einzeln entschieden werden müssen. ":""}Für den Sammelabgleich in PMG oder Swissdox bleiben diese Fundstellen offen. Treffer können den Bericht ändern.</p>`:""}</div>
-       ${agent!=null?`<div class="assigned"><b>${agent}</b> beim Agenten${agent?'<p class="note">Technische oder redaktionelle Nachrecherche. Der Agent prüft weiter, ohne einen Einzelauftrag zu erstellen.</p>':""}</div>`:
-         rest?`<div class="act"><b>${rest}</b> weitere Hinweise außerhalb beider Listen</div>`:""}`}
-    ${vArchive()}
-    ${S.tab==="cases"&&S.agent.length?`<details class="archive"><summary>Nachrecherche des Agenten</summary>${S.agent.map(x=>archiveRow(x,true)).join("")}</details>`:""}
-    ${vResearch()}
-    ${vJournal()}
-    ${S.tab==="home"&&(total||S.research.length||S.printHints.length)?'<button class="btn" onclick="go(\'cases\')">Alle Fundstellen ansehen</button>':""}
-    ${S.status.files?.archivabgleich?`<button class="ghost" onclick="dl('archivabgleich')">Archivabgleich (Excel)</button>`:""}
-  </div>`;
+  return `<section class="card summaryOne"><div><h2>Prüfliste · ${esc(S.status.month_de)}</h2><strong>${countLabel(countOpen())}</strong></div>
+  <button class="btn" onclick="S.filters=cleanFilters();go('cases')">Prüfliste öffnen</button></section>`;
 }
 
 function vHome(){
@@ -425,11 +495,9 @@ function vHome(){
   let next;
   if(s.versandt_am)next=`Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Dieser Monat ist abgeschlossen.`;
   else if(!reviewDone)next="Warten: Die inhaltliche Prüfung der Treffer läuft noch. Danach wird das Paket neu gebaut.";
-  else if(open)next=`Für TE sind ${open} ${open===1?"Fall":"Fälle"} zu prüfen. Die übrigen Hinweise sind unten getrennt ausgewiesen.`;
+  else if(open)next="Artikel in der Prüfliste öffnen und nur bei ausreichendem Beleg entscheiden. Angefangene Entscheidungen bleiben auf diesem Gerät gespeichert.";
   else if(S.cases.length)next="Die gespeicherten Entscheidungen werden eingearbeitet. Danach bitte neu laden.";
-  else if(S.counts.agent)next="Für TE ist kein Fall offen, der einzeln geprüft werden muss. Die Nachrecherche liegt beim Agenten."+(S.counts.archive?" Der Archivabgleich steht noch aus.":"");
-  else if(S.counts.archive)next="Die Einzelprüfungen sind abgeschlossen. Der Sammelabgleich mit den Archiven steht noch aus.";
-  else if(S.counts.total)next="Es gibt weitere ungeklärte Fundstellen. Die Aufteilung ist für diesen Stand unvollständig.";
+  else if(countOpen())next="Die Gesamtzahl enthält auch Fälle ohne Einzelangaben aus einem älteren Stand.";
   else if(s.bericht_status!=="zur Abnahme")next="Bericht lesen, Takeaway bei Bedarf anpassen und zur Abnahme geben.";
   else next="Der Bericht liegt beim Berater zur Abnahme.";
   const pend=Object.keys(S.sent.keys).length;
@@ -437,7 +505,7 @@ function vHome(){
   <div class="card"><h2>Stand ${esc(s.month_de)}</h2>
    ${st("ok","✓","Monatslauf",` Paket vom ${fWhen(s.built_at)} Uhr`)}
    ${st(reviewDone&&!S.counts.agent?"ok":"warn",reviewDone&&!S.counts.agent?"✓":"2","Erstprüfung durch den Agenten",reviewDone?(S.counts.agent?" Nachrecherche offen":" keine unbewerteten Treffer"):` ${s.ungeprueft} Treffer noch ungeprüft`)}
-   ${st(S.cases.length?"warn":"ok",S.cases.length?"3":"✓","Einzelprüfung TE",open?` ${open} Fälle offen`:S.cases.length?" in Verarbeitung":" keine offenen Fälle",open?`<div style="margin-top:6px"><button class="ghost" onclick="go('cases')">Zur Prüfliste</button></div>`:"")}
+   ${st(countOpen()?"warn":"ok",countOpen()?"3":"✓","Prüfliste",countOpen()?" Bearbeitung läuft":" abgeschlossen")}
    ${st(s.bericht_status==="zur Abnahme"?"ok":"wait",s.bericht_status==="zur Abnahme"?"✓":"4","Bericht",` ${esc(s.bericht_status)}${s.bericht_status_von?" ("+esc(s.bericht_status_von)+", "+fWhen(s.bericht_status_am)+")":""}`,`<div style="margin-top:6px"><button class="ghost" onclick="go('report')">Zum Bericht</button></div>`)}
   </div>
   <div class="grid"><div class="card"><div class="note">Zählen im Bericht</div><div class="kpi">${s.kernbeitraege??"–"}</div></div>
@@ -451,47 +519,78 @@ function caseCard(c){
   const p=c.proposal||{};
   const yes=d.z==="ja", dub=d.z==="Dublette";
   const det=yes?`<div class="two">
-     <label class="f">Datum<input type="date" value="${esc(d.date||c["Datum (TT.MM.JJJJ)"]||"")}" onchange="setD('${k}','date',this.value)"></label>
-     <label class="f">Medium<input list="media" value="${esc(d.medium??c["Medium (wie in Medien/Aliasse)"]??"")}" onchange="setD('${k}','medium',this.value)"></label>
+     <label class="f">Datum<input type="date" value="${esc(d.date||c["Datum (TT.MM.JJJJ)"]||"")}" oninput="setD('${k}','date',this.value)"></label>
+     <label class="f">Medium<input list="media" value="${esc(d.medium??c["Medium (wie in Medien/Aliasse)"]??"")}" oninput="setD('${k}','medium',this.value)"></label>
      <label class="f">Art<select onchange="setD('${k}','art',this.value)">${opts(ART,d.art||p.Art||"","bitte wählen")}</select></label>
      <label class="f">Thema<select onchange="setD('${k}','thema',this.value)">${opts(TOPIC,d.thema||p.Thema||"","bitte wählen")}</select></label>
      <label class="f">Ton<select onchange="setD('${k}','ton',this.value)">${opts(TONE,d.ton||p["Tonalität"]||"neutral")}</select></label>
-     <label class="f">Sprecher (falls zitiert)<input value="${esc(d.sp||"")}" onchange="setD('${k}','sp',this.value)"></label></div>
+     <label class="f">Sprecher (falls zitiert)<input value="${esc(d.sp||"")}" oninput="setD('${k}','sp',this.value)"></label></div>
      <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto;margin:0" ${(d.prom??(p.Prominent==="ja"))?"checked":""} onchange="setD('${k}','prom',this.checked)"> BlackRock steht in Titel oder Vorspann</label>`:"";
-  const dubF=dub?`<label class="f">Dublette von (Link des gezählten Beitrags)<input value="${esc(d.dub||"")}" onchange="setD('${k}','dub',this.value)"></label>`:"";
+  const dubF=dub?`<label class="f">Dublette von (Link des gezählten Beitrags)<input value="${esc(d.dub||"")}" oninput="setD('${k}','dub',this.value)"></label>`:"";
   const ws=yes?checks(caseEntry(c,d)):[];
   const more=d.z?`${det}${dubF}<div class="two"><label class="f">Geprüft in<select onchange="setD('${k}','src',this.value)">${opts(SOURCES.map(x=>[x,x]),d.src||"","bitte wählen")}</select></label>
-     <label class="f">Bemerkung<input value="${esc(d.note||"")}" onchange="setD('${k}','note',this.value)"></label></div>`:"";
-  return `<div class="card case${sent?" sent":""}" id="decision-${S.cases.indexOf(c)}">
-   <h4>${sourceLink(c["Link (Pflicht)"],c.Titel||"Original öffnen")}</h4>
-   <div class="meta">${esc(c["Medium (Anzeige)"]||c["Medium (wie in Medien/Aliasse)"]||"")} · ${fDate(c["Datum (TT.MM.JJJJ)"])||"ohne Datum"}${c["Zuständig"]==="Berater"?' · <span class="pill p-warn">Berater</span>':""}${c.Priorität==="A"?' · <span class="pill p-mut">zuerst</span>':""}</div>
-   <div class="why"><div><b>Warum offen:</b> ${esc(c["Warum offen"])}</div><div><b>Was prüfen:</b> ${esc(c["Was prüfen"])}</div><div><b>Wo:</b> ${esc(c["Wo prüfen"])}</div>${c.proposal_text?`<div><b>Vorschlag:</b> ${esc(c.proposal_text)}</div>`:""}</div>
+     <label class="f">${d.z==="nein"?"Kurzer Grund für den Ausschluss":"Bemerkung"}<input value="${esc(d.note||"")}" oninput="setD('${k}','note',this.value)"></label></div>`:"";
+  const idx=S.cases.indexOf(c);
+  const title=c.title||"Artikel öffnen";
+  const article=safeUrl(c.url)?`<a href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener noreferrer">${esc(title)} <span aria-hidden="true">↗</span></a>`:esc(title);
+  return `<article class="card case${sent?" sent":""}" id="decision-${idx}" data-row="${idx}" ${matchCase(c)?"":"hidden"}>
+   <div class="row leadRow"><div class="pub">${c.nr?`<span class="ref">#${esc(c.nr)}</span>`:""}${esc(c.display||c.medium||"Medium offen")}<span> · ${esc(fDate(c.date)||"Erscheinungsdatum offen")}</span></div>
+     <div class="row">${c.priority?`<span class="rank">Priorität ${esc(c.priority)}</span>`:""}<span class="route">${esc(c.agent?"Agent recherchiert":c.route)}</span></div></div>
+   <h4>${article}</h4>
+   ${!safeUrl(c.url)?'<p class="note">Kein bestätigter Direktlink vorhanden.</p>':""}
+   <dl class="facts">
+     <dt>Bisherige Recherche</dt><dd>${esc(c.finding)}</dd>
+     <dt>Warum offen?</dt><dd>${esc(c.reason)}</dd>
+     <dt>${c.agent?"Der Agent prüft":"Was prüfen?"}</dt><dd><strong>${esc(c.check)}</strong></dd>
+     <dt>Wo prüfen?</dt><dd>${esc(c.where)}</dd>
+     ${c.proposal_text?`<dt>Vorschlag</dt><dd>${esc(c.proposal_text)}</dd>`:""}
+   </dl>
    ${traceFor(k)}
-   ${sent?`<p class="note" style="margin-top:8px">Gespeichert ${fWhen(sent)}, wird eingearbeitet.</p>`:`<div class="seg">
-     <button class="ja${d.z==="ja"?" on":""}" onclick="setZ('${k}','ja')">Erfassen</button>
-     <button class="nein${d.z==="nein"?" on":""}" onclick="setZ('${k}','nein')">Nicht erfassen</button>
-     <button class="dub${d.z==="Dublette"?" on":""}" onclick="setZ('${k}','Dublette')">Dublette</button></div>${chkBox(ws,`caseSame('${k}')`,`caseOther('${k}')`,`caseNear('${k}',`)}${more}`}
-  </div>`;
+   ${c.agent?'<p class="note mine">Kein Auftrag an TE. Die Nachrecherche läuft beim Agenten.</p>':""}
+   ${sent?`<p class="note mine">Gespeichert am ${esc(fWhen(sent))}. Wird eingearbeitet.</p>`:c.index?"":`<div class="seg" role="group" aria-label="Entscheidung zu ${esc(title)}">
+     <button class="ja${d.z==="ja"?" on":""}" aria-pressed="${d.z==="ja"}" onclick="setZ('${k}','ja')">Erfassen</button>
+     <button class="nein${d.z==="nein"?" on":""}" aria-pressed="${d.z==="nein"}" onclick="setZ('${k}','nein')">Nicht erfassen</button>
+     <button class="dub${d.z==="Dublette"?" on":""}" aria-pressed="${d.z==="Dublette"}" onclick="setZ('${k}','Dublette')">Dublette</button></div>
+     ${chkBox(ws,`caseSame('${k}')`,`caseOther('${k}')`,`caseNear('${k}',`)}${more}
+     ${d.z?`<div class="oneSave"><button class="textAction" onclick="setZ('${k}','${d.z}')">Auswahl aufheben</button><button class="btn" ${S.itemError||S.saving?"disabled":""} onclick="saveDecisions('${k}')">Diesen Fall speichern</button></div>`:""}`}
+  </article>`;
 }
 function caseEntry(c,d){const p=c.proposal||{};return {link:c["Link (Pflicht)"],medium:d.medium??c["Medium (wie in Medien/Aliasse)"],date:d.date||c["Datum (TT.MM.JJJJ)"],
   title:c.Titel,z:d.z,art:d.art||p.Art,sp:d.sp,key:c.item_key,notdup:d.notdup};}
 function caseSame(k){const c=S.cases.find(x=>x.item_key===k),d=S.draft.d[k];if(!c||!d)return;const w=checks(caseEntry(c,d)).find(w=>w.kind==="same");if(!w)return;
-  d.z="Dublette";d.dub=w.item.u||"";saveDraft();render();}
-function caseOther(k){const d=S.draft.d[k];if(!d)return;d.notdup=true;saveDraft();render();}
+  d.z="Dublette";d.dub=w.item.u||"";saveDraft();refreshDecision(k);}
+function caseOther(k){const d=S.draft.d[k];if(!d)return;d.notdup=true;saveDraft();refreshDecision(k);}
 function caseNear(k,j){const c=S.cases.find(x=>x.item_key===k),d=S.draft.d[k];if(!c||!d)return;const w=checks(caseEntry(c,d)).find(w=>w.kind==="near");
-  if(!w||!w.items[j])return;d.z="Dublette";d.dub=w.items[j].u||"";saveDraft();render();}
+  if(!w||!w.items[j])return;d.z="Dublette";d.dub=w.items[j].u||"";saveDraft();refreshDecision(k);}
 function vCases(){
   if(!S.status)return "";
-  if(S.status.versandt_am){const s=S.status;return `<div class="card"><h2>Prüfliste</h2><p>Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Versandte Zahlen bleiben, deshalb nimmt die App für diesen Monat keine Eingaben mehr an. Funde, die erst jetzt auftauchen, zählen nicht mehr.</p>${vJournal()}</div>`;}
-  const list=S.cases;
-  if(!list.length)return vOpen();
-  const te=list.filter(c=>c["Zuständig"]!=="Berater"),be=list.filter(c=>c["Zuständig"]==="Berater");
-  return vOpen()+`<div class="card"><h2>Prüfliste ${esc(S.status.month_de)}</h2><p class="note">Artikel öffnen, prüfen und entscheiden. Gespeichert wird gesammelt über die Leiste unten.</p></div>`
-   +te.map(caseCard).join("")+(be.length?`<h3>Grenzfälle für den Berater</h3>`+be.map(caseCard).join(""):"")
-   +`<datalist id="media">${S.media.map(m=>`<option value="${esc(m)}">`).join("")}</datalist>`;
+  if(S.status.versandt_am)return `<div class="card"><h2>Prüfliste</h2><p>Versandt am ${esc(fDate(S.status.versandt_am))}. Dieser Monat ist abgeschlossen.</p>${priorEvidence()}</div>`;
+  return reviewHeader()+S.cases.map(caseCard).join("")+
+    `<datalist id="media">${S.media.map(m=>`<option value="${esc(m)}"></option>`).join("")}</datalist>
+     <button id="backTop" class="ghost" onclick="window.scrollTo(0,0)">Zurück zu den Filtern</button>${priorEvidence()}`;
 }
-function setZ(k,z){const d=S.draft.d[k]||{};if(d.z===z){delete S.draft.d[k];}else{d.z=z;S.draft.d[k]=d;}saveDraft();render();}
-function setD(k,f,v){const d=S.draft.d[k]||(S.draft.d[k]={});d[f]=v;saveDraft();renderBar();}
+function refreshDecision(k){
+  const i=S.cases.findIndex(c=>c.item_key===k);
+  if(i<0)return;
+  const el=document.getElementById("decision-"+i);
+  if(!el||!("outerHTML" in el)){render();return;}
+  el.outerHTML=caseCard(S.cases[i]);
+  document.getElementById("reviewHit").textContent=listCount();
+  document.getElementById("noHits").hidden=S.cases.some(matchCase);
+  renderBar();
+}
+function setZ(k,z){
+  if(S.saving||S.sent.keys[k]||S.status?.versandt_am||!S.cases.some(c=>c.item_key===k&&!c.index))return;
+  const d=S.draft.d[k]||{};
+  if(d.z===z)delete S.draft.d[k];else{d.z=z;S.draft.d[k]=d;}
+  saveDraft();refreshDecision(k);
+}
+function setD(k,f,v){
+  if(S.saving||S.sent.keys[k])return;
+  const d=S.draft.d[k]||(S.draft.d[k]={});d[f]=v;
+  if(f==="date"||f==="medium")delete d.notdup;
+  saveDraft();renderBar();
+}
 
 function origin(src){return ["PMG","Swissdox"].includes(src)?"TE-Referenzabgleich":src==="eigene Recherche"?"unabhängige Recherche":"manueller Nachtrag";}
 function checkYes(where,date,medium,art,thema,ton){
@@ -499,10 +598,15 @@ function checkYes(where,date,medium,art,thema,ton){
   if(!mediumKnown(medium))return `${where}: Medium aus der Liste wählen`;
   if(!art)return `${where}: Art fehlt`;if(!thema)return `${where}: Thema fehlt`;if(!ton)return `${where}: Ton fehlt`;return "";
 }
-function decisionRows(){
+function decisionRows(only){
   const rows=[],bad=[];
   for(const [k,d] of Object.entries(S.draft.d)){
-    const c=S.cases.find(x=>x.item_key===k);if(!c||!d.z)continue;
+    if(only&&only!==k)continue;
+    const c=S.cases.find(x=>x.item_key===k);if(!c||!d.z||S.sent.keys[k]||c.index)continue;
+    if(d.z==="nein"&&!d.note?.trim()){bad.push(c.medium+" · Bitte einen kurzen Grund für den Ausschluss angeben.");continue;}
+    if(c.agent&&!d.src){bad.push(c.medium+" · Für eine eigene Entscheidung bitte die geprüfte Quelle angeben.");continue;}
+    if(d.z==="Dublette"&&(!safeUrl(d.dub)||normUrl(d.dub)===normUrl(c.url))){bad.push(c.medium+" · Bitte auf den bereits erfassten anderen Beitrag verlinken.");continue;}
+    if(S.draft.a.some(x=>x.archiveKey===k&&x.z)){bad.push(c.medium+" · Auch als Nachtrag vorgemerkt. Bitte den doppelten Entwurf entfernen.");continue;}
     const p=c.proposal||{};
     const r={item_key:k,"Link (Pflicht)":c["Link (Pflicht)"]||"","Medium (wie in Medien/Aliasse)":(d.medium??c["Medium (wie in Medien/Aliasse)"])||"",
       "Datum (TT.MM.JJJJ)":d.date||c["Datum (TT.MM.JJJJ)"]||"","Titel":c.Titel||"","Herkunft":d.src?origin(d.src):(c.Herkunft||"TE-Referenzabgleich"),"Zählt?":d.z};
@@ -563,8 +667,9 @@ function checks(e){
   if(S.itemError)return [{lvl:"stop",text:"Dublettenprüfung nicht möglich. Bitte neu laden."}];
   const out=[],all=S.items.concat(S.prevItems),mi=medInfo(e.medium),k=keyOf(e.link);
   const hit=k?all.find(r=>r.k===k&&r.k!==e.key):null;
+  if(!e.key&&e.link&&S.cases.some(c=>normUrl(c.url)===normUrl(e.link)))return [{lvl:"stop",text:"Dieser Artikel steht schon in der Prüfliste. Bitte dort entscheiden."}];
   if(hit){
-    if(!e.key&&hit.s==="offen"&&S.cases.some(c=>c.item_key===hit.k))out.push({lvl:"stop",text:"Dieser Artikel steht schon in der Prüfliste. Bitte dort entscheiden."});
+    if(!e.key&&hit.s==="offen"&&S.cases.some(c=>c.item_key===hit.k))return [{lvl:"stop",text:"Dieser Artikel steht schon in der Prüfliste. Bitte dort entscheiden."}];
     else out.push({lvl:"warn",text:`Dieser Link steht schon in der Liste: ${itemTxt(hit)}. Dein Eintrag ersetzt die Entscheidung des Agenten.`});
   }
   if(mi&&mi.f==="agency")out.push({lvl:"stop",text:"Agenturen zählen nicht selbst. Bitte das Medium eintragen, das die Meldung gebracht hat."});
@@ -596,7 +701,7 @@ function vAdd(){
   if(!S.status)return "";
   if(S.status.versandt_am){const s=S.status;return `<div class="card"><h2>Artikel nachtragen</h2><p>Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Versandte Zahlen bleiben, deshalb nimmt die App für diesen Monat keine Eingaben mehr an. Funde, die erst jetzt auftauchen, zählen nicht mehr.</p>${vJournal()}</div>`;}
   const a=S.draft.a;
-  return `<div class="card"><h2>Artikel nachtragen</h2><p class="note">Für bestätigte Archivfunde und zusätzliche Artikel aus PMG, Swissdox, einem Abo oder eigener Recherche.</p>
+  return `<div class="card"><h2>Artikel nachtragen</h2><p class="note">Nur für neue Artikel. Bereits bekannte Beiträge bitte direkt in der Prüfliste entscheiden.</p>
    <div class="two"><label class="f">Link (falls vorhanden)<input id="aLink" placeholder="https://…"></label><label class="f">Medium<input id="aMed" list="media"></label>
    <label class="f">Datum<input id="aDate" type="date"></label><label class="f">Geprüft in<select id="aSrc">${opts(SOURCES.map(x=>[x,x]),"PMG")}</select></label></div>
    <label class="f">Titel<input id="aTit"></label>
@@ -647,7 +752,7 @@ function additionRows(){
   S.draft.a.forEach((x,i)=>{
     const where=(x.titel||x.link||`Zeile ${i+1}`).slice(0,40);
     if(x.archiveKey&&!x.src){bad.push(`${where} · Bitte die geprüfte Quelle angeben`);return;}
-    if(x.archiveKey&&!S.archive.some(r=>r.item_key===x.archiveKey&&normUrl(r.url)===normUrl(x.link))){bad.push(`${where} · Der Link stimmt mit keinem aktuellen Archivfall mehr überein. Bitte den Entwurf entfernen und den aktuellen Stand prüfen.`);return;}
+    if(x.archiveKey&&!S.cases.some(r=>r.item_key===x.archiveKey&&normUrl(r.url)===normUrl(x.link))){bad.push(`${where} · Der Link stimmt mit keinem aktuellen Archivfall mehr überein. Bitte den Entwurf entfernen und den aktuellen Stand prüfen.`);return;}
     if(!x.z){bad.push(`${where}: erfassen oder nicht erfassen wählen`);return;}
     if(!/^https?:\/\//.test(x.link||"")){bad.push(`${where}: Link fehlt (die Datenbank braucht einen Link je Beitrag)`);return;}
     const bl=blocking(checks(addEntry(x)).filter(w=>x.z==="ja"||/Prüfliste/.test(w.text)));
@@ -709,7 +814,7 @@ function archiveMatches(I){
   });
   const result=[];
   function match(a,i,kind){
-    if(a.issue)return;
+    if(a.issue||a.index)return;
     const c=kind==="manual",src=S.byKey.get(a.item_key);
     const link=url(c?a["Link (Pflicht)"]:a.url);
     const m=c?a["Medium (wie in Medien/Aliasse)"]:a.medium, t=c?a.Titel:a.title;
@@ -719,16 +824,16 @@ function archiveMatches(I){
     if(hits.size)result.push({kind,i,m,t,rows:[...hits],url:index.has(link)});
   }
   S.cases.forEach((a,i)=>match(a,i,"manual"));
-  S.archive.forEach((a,i)=>match(a,i,"archive"));
+
   return result;
 }
 function showMatches(I){
-  if(!(S.archive.length||S.cases.length))return "";
+  if(!S.cases.length)return "";
   const hits=archiveMatches(I);
   return `<div class="proof"><strong>${hits.length} mögliche Zuordnungen zu offenen Fundstellen</strong>
     <p class="note">Verglichen werden der Link oder die Kombination aus Medium, Datum und Titel. Die Nummern beziehen sich auf die Datenzeilen ohne Kopfzeile. Bitte den Beitrag am Original prüfen. Ein fehlender Treffer schließt nichts aus.</p>
     ${hits.map(h=>`<div class="act"><b>${esc(h.m)}</b> · ${esc(h.t)}<p class="note">${h.url?"Übereinstimmender Link":"Medium, Datum und Titel"} · Datenzeile ${h.rows.slice(0,8).join(", ")}${h.rows.length>8?" …":""}</p>
-    ${h.kind==="manual"?`<button class="ghost" onclick="go('cases');focusEntry('decision-${h.i}')">Zur Prüffrage</button>`:archiveAction(S.archive[h.i])}</div>`).join("")}</div>`;
+    <button class="ghost" onclick="jumpCase(${h.i})">Zum Fall in der Prüfliste</button></div>`).join("")}</div>`;
 }
 
 function vImport(){
@@ -738,25 +843,23 @@ function vImport(){
    <div class="two"><label class="f">Link${sel("link")}</label><label class="f">Medium${sel("medium")}</label><label class="f">Datum${sel("date")}</label><label class="f">Titel${sel("titel")}</label></div>
    ${showMatches(I)}
    <table class="map"><tr><th>Datum</th><th>Medium</th><th>Titel</th></tr>${I.body.slice(0,5).map(r=>`<tr><td>${esc(fDate(isoDate(cell(r,"date"))))}</td><td>${esc(cell(r,"medium"))}</td><td>${esc(String(cell(r,"titel")).slice(0,90))}</td></tr>`).join("")}</table>
-   <div class="row" style="margin-top:10px"><button class="btn" onclick="takeImport()">Alle ${I.body.length} Zeilen als Entwürfe übernehmen</button><button class="ghost" onclick="S.imp=null;render()">Abbrechen</button></div>`;
+   <div class="row" style="margin-top:10px"><button class="btn" onclick="takeImport()">Neue Einträge als Entwürfe übernehmen</button><button class="ghost" onclick="S.imp=null;render()">Abbrechen</button></div>`;
 }
 function takeImport(){
   const I=S.imp,cell=(r,f)=>I.map[f]===undefined?"":r[I.map[f]];
   const src=/swissdox/i.test(I.name)?"Swissdox":/pmg|presse/i.test(I.name)?"PMG":"andere";
   const have=new Set(S.draft.a.map(x=>x.link).filter(Boolean));let n=0;
-  for(const r of I.body){const link=String(cell(r,"link")||"").trim();if(link&&have.has(link))continue;
+  const matched=new Set(archiveMatches(I).flatMap(h=>h.rows));let rowNum=0;
+  for(const r of I.body){if(matched.has(++rowNum))continue;const link=String(cell(r,"link")||"").trim();if(link&&have.has(link))continue;
     const x={link,medium:mediumMatch(cell(r,"medium")),date:isoDate(cell(r,"date")),titel:String(cell(r,"titel")||"").trim(),src,z:"",ton:"neutral"};
     if(!x.link&&!x.titel)continue;S.draft.a.push(x);n++;}
-  S.imp=null;saveDraft();S.flash=`${n} Zeilen übernommen. Bitte je Zeile entscheiden und dann speichern.`;render();
+  if(!matched.size)S.imp=null;
+  saveDraft();S.flash=`${n} neue Entwürfe übernommen.${matched.size?" Mögliche Treffer bleiben zum Abgleich verlinkt.":""}`;render();
 }
 
 // ---------- Bericht
 function openStatus(){
-  const c=S.counts;
-  if(!c||!c.total)return "";
-  return `${c.total} offene Hinweise insgesamt. Davon ${c.n} in der Prüfliste für TE`+
-    (c.agent!=null?`, ${c.agent} beim Agenten und ${c.archive} im Archivabgleich.`:".")+
-    " Weitere Funde können die Zahlen ändern.";
+  return countOpen()?`${countLabel(countOpen())} in der Prüfliste. Weitere Entscheidungen können den Bericht ändern.`:"";
 }
 function vReport(){
   const s=S.status;if(!s)return "";
@@ -764,13 +867,13 @@ function vReport(){
   const open=S.cases.filter(c=>!S.sent.keys[c.item_key]).length;
   const badge=s.bericht_status==="zur Abnahme"?"p-ok":s.bericht_status==="zur Prüfung"?"p-warn":"p-mut";
   return `<div class="card"><h2>Bericht ${esc(s.month_de)}</h2><p>Status: <span class="pill ${badge}">${esc(s.bericht_status)}</span>${s.bericht_status_von?` <span class="note">${esc(s.bericht_status_von)}, ${fWhen(s.bericht_status_am)}</span>`:""}</p>
-   ${!s.versandt_am&&openStatus()?`<div class="msg m-warn" style="margin-top:10px">${esc(openStatus())}</div>`:""}
+   ${!s.versandt_am&&openStatus()?`<div class="msg m-warn" style="margin-top:10px">${esc(openStatus())} <button class="textAction" onclick="S.filters=cleanFilters();go('cases')">Zur Prüfliste</button></div>`:""}
    ${s.ungeprueft?`<div class="msg m-warn" style="margin-top:10px">Die inhaltliche Prüfung ist noch nicht fertig (${s.ungeprueft} Treffer). Der Bericht ist bis dahin nur ein Vorentwurf.</div>`:""}
    ${tkBad?`<div class="msg m-warn" style="margin-top:10px"><b>Takeaway: ${tkBad===1?"eine Aussage stimmt":tkBad+" Aussagen stimmen"} nicht mit den Zahlen überein.</b> Bitte unten korrigieren und speichern. Trifft ein Befund nicht zu, kurz im Original prüfen; die Entscheidung liegt bei TE.<ul>${(tp.issues||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
    ${!tkBad&&s.takeaway_von&&tp.checked===false?`<p class="note" style="margin-top:8px">Takeaway noch nicht faktengeprüft${tp.note?` (${esc(tp.note)})`:""}.</p>`:""}
    ${gw.length?`<div class="msg m-warn" style="margin-top:10px">Gegenprobe des Berichts: ${gw.map(esc).join("; ")}</div>`:""}
    <div class="row" style="margin-top:10px">${f.bericht_pdf?`<button class="btn" onclick="dl('bericht_pdf')">Bericht (PDF)</button>`:""}${f.bericht_pptx?`<button class="ghost" onclick="dl('bericht_pptx')">PowerPoint</button>`:""}
-   ${f.datenbank?`<button class="ghost" onclick="dl('datenbank')">Datenbank (Excel)</button>`:""}${f.pruefliste?`<button class="ghost" onclick="dl('pruefliste')">Prüfliste (Excel)</button>`:""}${f.archivabgleich?`<button class="ghost" onclick="dl('archivabgleich')">Archivabgleich (Excel)</button>`:""}</div></div>
+   ${f.datenbank?`<button class="ghost" onclick="dl('datenbank')">Datenbank (Excel)</button>`:""}${f.pruefliste&&S.counts.unified?`<button class="ghost" onclick="dl('pruefliste')">Prüfliste (Excel)</button>`:""}</div></div>
   ${s.versandt_am?"":`<div class="card"><h2>Takeaway</h2><p class="note">Den Takeaway schreibt Claude aus den Beiträgen und Zahlen des Monats: je ein Satz zu Deutschland und Österreich, zur Schweiz und zu den kommerziellen Schwerpunkten, inhaltlich und mit Zahlen. Nur ändern, wenn etwas nicht stimmt oder fehlt: Englisch, höchstens 500 Zeichen. Leer lassen, dann gilt der Entwurf.</p>
    <label class="f">Takeaway im Bericht${s.takeaway_von?` (zuletzt von ${esc(s.takeaway_von)})`:""}<textarea id="tk" maxlength="500" oninput="document.getElementById('tkn').textContent=this.value.length+' von 500 Zeichen'">${esc(S.sentTk!==null?S.sentTk:(s.takeaway_von?s.takeaway:""))}</textarea></label><p class="note" id="tkn">${(S.sentTk!==null?S.sentTk:(s.takeaway_von?s.takeaway:"")).length} von 500 Zeichen</p>${S.sentTk!==null?`<p class="note">Gespeichert, erscheint nach dem Neubau im Bericht.</p>`:""}
    <p class="note" style="margin-top:6px"><b>${s.takeaway_quelle==="Claude"?"Entwurf von Claude":"Entwurf des Agenten"}:</b> ${esc(s.takeaway_regel||s.takeaway)}</p>
@@ -778,7 +881,7 @@ function vReport(){
   <div class="card"><h2>Prioritäten im Bericht</h2>${(s.prioritaeten||[]).map(p=>`<div class="act">${esc(typeof p==="string"?p:JSON.stringify(p))}</div>`).join("")||`<p class="note">keine</p>`}
    <p class="note" style="margin-top:6px">Änderungen an den Prioritäten bitte im PowerPoint.</p></div>
   <div class="card"><h2>Abgabe</h2>${s.versandt_am?`<p>Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Versandte Zahlen bleiben, deshalb nimmt die App für diesen Monat keine Eingaben mehr an. Funde, die erst jetzt auftauchen, zählen nicht mehr.</p>`:s.bericht_status==="zur Abnahme"?`<p>Der Bericht liegt beim Berater zur Abnahme.</p><div class="row" style="margin-top:10px"><button class="ghost" onclick="sendReport({status:'Arbeitsstand'})">Zurück auf Arbeitsstand</button><button class="btn" ${S.saving?"disabled":""} onclick="markSent()">An BlackRock versandt</button></div><p class="note" style="margin-top:6px">Erst wählen, wenn der Bericht verschickt ist. Danach nimmt die App für diesen Monat keine Eingaben mehr an.</p>`:
-   `<p class="note">Vor der Abnahme den Stand der Recherche und den Takeaway prüfen.${S.counts?.total?` Noch ${S.counts.total} offene Hinweise insgesamt.`:""}</p><div class="row" style="margin-top:10px"><button class="btn" ${can&&!S.saving?"":"disabled"} onclick="giveUp(${open})">Zur Abnahme geben</button></div>`}</div>`;
+   `<p class="note">Vor der Abnahme die Prüfliste und den Takeaway prüfen.</p><div class="row" style="margin-top:10px"><button class="btn" ${can&&!S.saving?"":"disabled"} onclick="giveUp(${open})">Zur Abnahme geben</button></div>`}</div>`;
 }
 async function dl(key){
   const name=(S.status.files||{})[key];if(!name)return;
@@ -792,22 +895,30 @@ function giveUp(open){if((openStatus()||open)&&!confirm(`${openStatus()||("Offen
 
 // ---------- Speichern
 async function send(typ,eintraege,extra){
-  if(!S.status||S.status.versandt_am||(S.itemError&&typ!=="bericht"))return false;
+  if(S.saving||!S.status||S.status.versandt_am||(S.itemError&&typ!=="bericht"))return false;
   if(!myName()){S.tab="access";S.err="Bitte zuerst im Tab Zugang deinen Namen eintragen.";render();return false;}
-  S.saving=true;S.err="";renderBar();
+  S.saving=true;S.err="";document.getElementById("month").disabled=true;document.getElementById("main").inert=true;renderBar();
   try{
     const doc=Object.assign({typ,monat:S.month,von:myName(),zeit:new Date().toISOString(),app:"te-monitoring-1"},eintraege?{eintraege}:{},extra||{});
     const what=typ==="entscheidungen"?`${eintraege.length} Entscheidungen`:typ==="nachtraege"?`${eintraege.length} Nachträge`:"Bericht";
-    await putInbox(`app-${stamp()}-${myName().replace(/[^A-Za-z0-9]+/g,"").slice(0,12)||"TE"}.json`,doc,`App: ${what} (${myName()})`);
+    await putInbox(`app-${stamp()}-${Math.random().toString(36).slice(2,9)}-${myName().replace(/[^A-Za-z0-9]+/g,"").slice(0,12)||"TE"}.json`,doc,`App: ${what} (${myName()})`);
     S.saving=false;return true;
-  }catch(e){S.saving=false;S.err="Nicht gespeichert: "+e.message;render();return false;}
+  }catch(e){S.saving=false;S.err="Nicht gespeichert: "+e.message;render();window.scrollTo(0,0);return false;}
+  finally{document.getElementById("main").inert=false;document.getElementById("month").disabled=false;}
 }
-async function saveDecisions(){
-  const {rows,bad}=decisionRows();if(bad.length){S.err="Bitte ergänzen: "+bad.join("; ");render();return;}
+async function saveDecisions(only){
+  if(S.saving)return;
+  if(!only&&pendingDrafts().some(c=>!matchCase(c))){showDrafts();S.flash="Alle Entwürfe sind jetzt sichtbar. Bitte vor dem gemeinsamen Speichern prüfen.";render();return;}
+  const {rows,bad}=decisionRows(only);
+  if(bad.length){S.err=bad.join(" · ");S.flash="";render();window.scrollTo(0,0);return;}
   if(!rows.length)return;
   if(await send("entscheidungen",rows)){
-    const now=new Date().toISOString();rows.forEach(r=>S.sent.keys[r.item_key]=now);S.sent.at=now;ls(LS.sent(S.month),JSON.stringify(S.sent));
-    S.draft.d={};saveDraft();S.flash=`${rows.length} Entscheidungen gespeichert. Prüfliste und Bericht werden in etwa 10 Minuten neu gebaut.`;render();
+    const now=new Date().toISOString();
+    rows.forEach(r=>{S.sent.keys[r.item_key]=now;delete S.draft.d[r.item_key];});
+    S.sent.at=now;ls(LS.sent(S.month),JSON.stringify(S.sent));saveDraft();
+    if(!pendingDrafts().length)S.filters.draft=false;
+    S.flash=`${rows.length===1?"Eine Entscheidung":rows.length+" Entscheidungen"} gespeichert. Der Agent baut Prüfliste und Bericht neu.`;render();
+    if(only)focusEntry("decision-"+S.cases.findIndex(c=>c.item_key===only));else window.scrollTo(0,0);
   }
 }
 async function saveAdditions(){
@@ -823,8 +934,10 @@ function renderBar(){
   const b=document.getElementById("bar");let h="";
   if(!S.status||S.status.versandt_am){b.innerHTML="";b.classList.add("hide");return;}
   if(S.itemError){b.innerHTML="";b.classList.add("hide");return;}
-  if(S.tab==="cases"&&Object.keys(S.draft.d).length){const n=Object.keys(S.draft.d).length;
-    h=`<div class="row"><span>${n} Entscheidung${n>1?"en":""} noch nicht gespeichert</span><button class="btn" ${S.saving?"disabled":""} onclick="saveDecisions()">${S.saving?"Speichere …":"Speichern"}</button></div>`;}
+  const n=pendingDrafts().length;
+  if(S.tab==="cases"&&n){
+    const hidden=pendingDrafts().filter(c=>!matchCase(c)).length;
+    h=`<div class="row"><button class="textAction" onclick="showDrafts()">${n} ${n===1?"Entwurf":"Entwürfe"}${hidden?" · "+hidden+" ausgeblendet":""}</button><button class="btn" ${S.saving?"disabled":""} onclick="saveDecisions()">${S.saving?"Speichere …":n===1?"Entwurf speichern":"Alle "+n+" speichern"}</button></div>`;}
   else if(S.tab==="add"&&S.draft.a.length){const n=S.draft.a.length;
     h=`<div class="row"><span>${n} Nachtr${n>1?"äge":"ag"} noch nicht gespeichert</span><button class="btn" ${S.saving?"disabled":""} onclick="saveAdditions()">${S.saving?"Speichere …":"Speichern"}</button></div>`;}
   b.innerHTML=h;b.classList.toggle("hide",!h);
