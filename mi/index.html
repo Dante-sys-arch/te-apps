@@ -145,6 +145,74 @@ table.map td,table.map th{border-bottom:1px solid var(--line);padding:4px;text-a
  #bar button{font-size:13px}
  main{padding-bottom:155px}
 }
+/* Vorschlag und manuelle Eingabe bleiben getrennt. */
+.assistLaunch{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:11px 0}
+.assistLaunch .btn{min-height:44px;background:#144eaf;display:flex;align-items:center;gap:8px;justify-content:center}
+.assistLaunch .note{color:#485972;flex:1 1 200px}
+.case .manualTag{font-size:13px;font-weight:600;color:#526079;margin-top:12px}
+.case .manualTag+.seg{margin-top:5px}
+body:has(#assistDialog[open]){overflow:hidden}
+#assistDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;width:min(760px,96vw);max-width:100%;border:0;border-radius:17px;background:#fff;color:var(--ink);box-shadow:0 12px 50px #06183838;max-height:92vh;max-height:92dvh;overflow:hidden}
+#assistDialog[open]{display:flex;flex-direction:column}
+#assistDialog::backdrop{background:rgba(7,24,52,.56)}
+#assistDialog .asTop,#assistDialog .asFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;flex-shrink:0;padding:16px 22px}
+#assistDialog .asTop{border-bottom:1px solid var(--line);background:#f6f9ff}
+#assistDialog .asTop h2{color:var(--navy);margin:2px 0 0;font-size:21px;line-height:1.28}
+#assistDialog .asTop small{font-size:13px;color:#425b80;font-weight:600}
+#assistDialog .asTop .textAction{min-height:44px;padding:4px 6px}
+#assistDialog .asFoot{justify-content:flex-end;border-top:1px solid var(--line);background:#fff;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+#assistDialog .asFoot button{min-height:44px}
+#assistDialog .asFoot .ghost{margin-right:auto}
+#assistDialog .asBody{overflow:auto;min-height:0;overscroll-behavior:contain;padding:18px 22px;scroll-padding:15px;overflow-wrap:anywhere;-webkit-overflow-scrolling:touch}
+#assistDialog .asBody h3{margin:0 0 5px;color:var(--navy);font-size:17px}
+#assistDialog .two{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
+#assistDialog .f{font-weight:550;font-size:14px;color:#344a67;margin-top:12px;min-width:0}
+#assistDialog :is(input,textarea,select){max-width:100%;min-width:0;font:400 16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;min-height:44px}
+#assistDialog input[type="checkbox"]{width:20px;min-height:20px;height:20px;accent-color:var(--blue);flex:0 0 auto}
+#assistDialog .tick{display:flex;align-items:center;gap:9px;font-size:14px;padding:7px 0;min-height:42px}
+#assistDialog textarea{resize:vertical;min-height:90px}
+#assistDialog .asHint{font-size:13px;color:#52627b;margin-top:6px;line-height:1.46}
+#assistDialog .asTitle{font-size:15px;color:#182f56;font-weight:600}
+#assistDialog .asFile{position:relative;display:flex;align-items:center;justify-content:center;padding:11px 10px;background:#f4f8ff;color:#154cb4;border:1px dashed #91add6;border-radius:10px;margin-top:14px;font-weight:600;font-size:15px;cursor:pointer}
+#assistDialog .asFile input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+#assistDialog .asFile:focus-within{outline:2px solid #1346b4}
+#assistDialog .asFileRow{display:flex;gap:4px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0;font-size:14px}
+#assistDialog .asFileRow span{flex:1;min-width:0}
+#assistDialog .asFileRow button{min-height:40px;min-width:40px;padding:5px}
+#assistDialog button:disabled{opacity:.5;cursor:default}
+#assistDialog .asMeta{border-top:1px solid var(--line);margin-top:12px}
+#assistDialog summary{font-weight:600;color:#154cb4;cursor:pointer;padding:12px 0 3px}
+#assistDialog .asTextRead{white-space:pre-wrap;max-height:200px;overflow:auto;background:#f5f7fb;padding:12px;font-size:14px}
+#assistDialog .msg{margin-top:10px;margin-bottom:4px}
+#assistDialog [hidden]{display:none!important}
+#assistDialog #asConfirm{background:#086851}
+#assistDialog .asVerdict{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:center;background:#e7f1ff;color:#153f7f;border-radius:9px;padding:13px 15px;margin:12px 0}
+#assistDialog .asVerdict b{font-size:17px}
+#assistDialog .asVerdict.yes{background:#e2f5ee;color:#065f46}
+#assistDialog .asWhy{line-height:1.48;padding:3px 0 12px}
+#assistDialog .asResult{display:grid;grid-template-columns:minmax(120px,32%) 1fr;gap:0;font-size:14px}
+#assistDialog .asResult>*{border-top:1px solid #e6ebf2;padding:7px 0}
+#assistDialog .asResult dt{color:#526079;padding-right:10px}
+#assistDialog .asResult dd{color:#172944;font-weight:550;min-width:0}
+#assistDialog .asResult a{color:var(--blue)}
+#assistDialog .asProgress{display:block;width:100%;accent-color:var(--blue);margin:12px 0}
+#assistDialog .asDup{border:1px solid #dfcf90;background:#fffaf0;border-radius:9px;padding:12px;margin:12px 0}
+#assistDialog .asDup button{margin:8px 8px 0 0}
+@media(max-width:620px){
+ .assistLaunch{gap:4px}
+ .assistLaunch .btn{width:100%}
+ #assistDialog{width:100vw;height:100%;max-height:100dvh;border-radius:0}
+ #assistDialog .asTop{padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+ #assistDialog .asTop h2{font-size:17px}
+ #assistDialog .asTop div{flex:1}
+ #assistDialog .asBody{flex:1;padding:13px 15px}
+ #assistDialog .asFoot{padding:10px 14px calc(10px + env(safe-area-inset-bottom));gap:6px}
+ #assistDialog .two{grid-template-columns:minmax(0,1fr);gap:0}
+ #assistDialog .asFoot button{font-size:14px;flex:1 auto;padding:10px 8px}
+ #assistDialog .asFoot #asConfirm{width:100%}
+ #assistDialog .asResult{grid-template-columns:39% 61%}
+}
+@media(max-height:520px){#assistDialog .asTop,#assistDialog .asFoot{padding:5px 12px}#assistDialog .asTop small{display:none}}
 </style>
 </head>
 <body>
@@ -158,6 +226,7 @@ table.map td,table.map th{border-bottom:1px solid var(--line);padding:4px;text-a
 <main id="main"></main>
 <div class="bar hide" id="bar"></div>
 
+<dialog id="assistDialog" aria-labelledby="asHeadline"></dialog>
 <script>
 // Die App zeigt den Stand aus dem privaten Repository und schreibt Eingaben dorthin zurück.
 // Im Browser liegen nur Name, Schlüssel und noch nicht gespeicherte Entwürfe, keine Monitoringdaten.
@@ -211,6 +280,7 @@ async function putInbox(name,obj,message){
 
 // ---------- Laden
 function beginLoad(){
+  if(assistState)asClose(true);
   S.loading=true;S.err="";S.status=null;S.counts=null;S.cases=[];S.filters=cleanFilters();S.research=[];S.byKey=new Map();S.imp=null;S.itemError="";render();
 }
 async function loadAll(){
@@ -483,7 +553,7 @@ function reviewHeader(){
        <div class="row reviewTools"><label><input id="reviewDraft" type="checkbox" ${f.draft?"checked":""} onchange="applyFilter('draft',this.checked)"> Nur Entwürfe</label>
        ${S.counts.unified?`<button class="textAction" onclick="dl('pruefliste')">Prüfliste als Excel</button>`:""}
        <button class="textAction" onclick="go('add');focusEntry('importSection')">Archivexport abgleichen</button></div>
-       <p class="note">Die Überschrift öffnet das Original. Nach der Prüfung eine Entscheidung wählen, die Pflichtfelder ausfüllen und den Fall speichern.${S.cases.some(c=>c.agent)?" Wo der Agent noch recherchiert, ist keine manuelle Prüfung nötig.":""}</p>
+       <p class="note">Die Überschrift öffnet das Original. Lass den Artikel auswerten oder entscheide selbst. Ein Vorschlag wird erst nach deiner Bestätigung übernommen.${S.cases.some(c=>c.agent)?" Wo der Agent noch recherchiert, ist keine manuelle Prüfung nötig.":""}</p>
        ${pending?`<div class="msg m-ok">${pending} in Verarbeitung. Die Gesamtzahl ändert sich nach dem nächsten Datenabgleich. <button class="ghost" onclick="loadAll()">Neu laden</button></div>`:""}`:
        '<p>Für diesen Monat gibt es keine offenen Fälle.</p>'}
     </section>
@@ -535,11 +605,16 @@ function decisionChecks(k,ws){
   return ws.map(w=>w.kind==="near"?
     `<details class="chk chk-info"><summary>Weitere Beiträge im selben Medium auf Dubletten prüfen (${w.items.length})</summary>${show([w])}</details>`:show([w])).join("");
 }
+function manualTopic(c){
+  const title=c.title||c.Titel||"";
+  if(/ETFs?/i.test(title)&&!/bitcoi|krypto|crypto|ethereum|aladdin|KI|AI|rente|vorsorge|esg|klima|nachhaltig|private (markets?|credit|debt|equity)/i.test(title))return TOPIC[3][0];
+  return "";
+}
 function decisionForm(c,d){
   const k=c.item_key,p=c.proposal||{},yes=d.z==="ja",dub=d.z==="Dublette";
   const det=yes?`<div class="two">
      <label class="f">Art des Beitrags *<select name="art" required onchange="setD('${k}','art',this.value)">${opts(ART,d.art??p.Art??"","Bitte wählen")}</select></label>
-     <label class="f">Thema *<select name="thema" required onchange="setD('${k}','thema',this.value)">${opts(TOPIC,d.thema??p.Thema??"","Bitte wählen")}</select></label>
+     <label class="f">Thema *<select name="thema" required onchange="setD('${k}','thema',this.value)">${opts(TOPIC,d.thema??(p.Thema||manualTopic(c)),"Bitte wählen")}</select></label>
      <label class="f">Datum *<input name="date" type="date" required value="${esc(d.date??c.date??"")}" oninput="setD('${k}','date',this.value)"></label>
      <label class="f">Medium *<input name="medium" required list="media" value="${esc(d.medium??c.medium??"")}" oninput="setD('${k}','medium',this.value)"></label>
      <label class="f">Ton *<select name="ton" required onchange="setD('${k}','ton',this.value)">${opts(TONE,d.ton||p["Tonalität"]||"neutral")}</select></label>
@@ -574,7 +649,7 @@ function caseCard(c){
    </dl>
    ${traceFor(k)}
    ${c.agent?'<p class="note mine">Kein Auftrag an TE. Die Nachrecherche läuft beim Agenten.</p>':""}
-   ${sent?`<p class="note mine">Gespeichert am ${esc(fWhen(sent))}. Wird eingearbeitet.</p>`:c.index?"":`<div class="seg" role="group" aria-label="Entscheidung zu ${esc(title)}">
+   ${sent?`<p class="note mine">Gespeichert am ${esc(fWhen(sent))}. Wird eingearbeitet.</p>`:c.index?"":`${assistLaunch(idx)}<p class="manualTag">Manuell entscheiden</p><div class="seg" role="group" aria-label="Entscheidung zu ${esc(title)}">
      <button class="ja${d.z==="ja"?" on":""}" aria-pressed="${d.z==="ja"}" onclick="setZ('${k}','ja')">Erfassen</button>
      <button class="nein${d.z==="nein"?" on":""}" aria-pressed="${d.z==="nein"}" onclick="setZ('${k}','nein')">Nicht erfassen</button>
      <button class="dub${d.z==="Dublette"?" on":""}" aria-pressed="${d.z==="Dublette"}" onclick="setZ('${k}','Dublette')">Dublette</button></div>
@@ -706,7 +781,7 @@ function decisionRows(only){
       "Datum (TT.MM.JJJJ)":d.date??c.date??"","Titel":c.Titel||"","Herkunft":d.src?origin(d.src):(c.Herkunft||"TE-Referenzabgleich"),"Zählt?":d.z};
     const note=[d.src?"Geprüft in "+d.src:"",d.notdup&&d.z==="ja"?"keine Dublette (in der App geprüft)":"",d.note||""].filter(Boolean).join(". ");
     if(d.z==="ja"){
-      Object.assign(r,{Art:d.art??p.Art??"",Thema:d.thema??p.Thema??"","Tonalität":d.ton||p["Tonalität"]||"neutral",Prominent:(d.prom??(p.Prominent==="ja"))?"ja":"nein","Sprecher 1":d.sp||""});
+      Object.assign(r,{Art:d.art??p.Art??"",Thema:d.thema??(p.Thema||manualTopic(c)),"Tonalität":d.ton||p["Tonalität"]||"neutral",Prominent:(d.prom??(p.Prominent==="ja"))?"ja":"nein","Sprecher 1":d.sp||""});
       const issue=yesIssue(r["Datum (TT.MM.JJJJ)"],r["Medium (wie in Medien/Aliasse)"],r.Art,r.Thema,r["Tonalität"]);
       if(issue){reject(issue.field,issue.text);continue;}
       const bl=blocking(checks(caseEntry(c,d)));if(bl.length){reject("",bl[0]);continue;}
@@ -724,7 +799,7 @@ const SUFFIX_RX=/\s*[|–-]\s*(DAS INVESTMENT|wallstreetONLINE|ARIVA\.DE|FONDS p
 const TRACK_RX=/^(utm_[a-z]+|fbclid|gclid|mc_cid|mc_eid|wt_mc|wt_zmc|cid|icid|ref|ref_src|xtor|at_medium|at_campaign|at_custom\d|pk_campaign|pk_kwd|ns_source|ns_campaign|ito|itm_[a-z]+|share|sh|igshid|_ga|amp|outputType|seite|page|print)$/i;
 const WIRE_RX=/(^|[-\/_])(eqs|ots|dgap|irw|pressemitteilung|press-release|pressrelease|businesswire|business-wire|globenewswire|pr-newswire|prnewswire|newsfile|accesswire|news-aktuell|presseportal|ad-hoc|adhoc|corporate-news)([-\/_]|$)/i;
 // Zählregeln vom 16.12.2026: Für die Vorauswahl zählen nur diese drei Marken im Titel.
-const BRAND_RX=/\b(?:black\s?rocks?|ishares|aladdins?)\b/i;
+const BRAND_RX=/\b(?:black[\s-]?rocks?|i-?shares|aladdins?)\b/i;
 const WIRE_TITLE_RX=/^(EQS|OTS|DGAP|IRW|PRESSEMITTEILUNG|Pressemitteilung|Business Wire|PR Newswire|GlobeNewswire|Original-Research)[\s:\-]/i;
 const PAID_RX=/^\s*[\[(]?(anzeige|werbung)[\])]?\s*[:|\u2013-]|[\[(](anzeige|werbung)[\])]|publireportage|advertorial|\bsponsored\b|partner-?inhalt|paid post|contenu (sponsoris[eé]|partenaire)/i;
 const STATUS_TXT={ja:"erfasst",nein:"nicht erfasst",offen:"offen",Dublette:"Dublette"};
@@ -794,9 +869,10 @@ function blocking(list){return list.filter(w=>w.lvl==="stop"||w.kind==="same").m
 // ---------- Nachtrag
 function vAdd(){
   if(!S.status)return "";
-  if(S.status.versandt_am){const s=S.status;return `<div class="card"><h2>Artikel nachtragen</h2><p>Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Versandte Zahlen bleiben, deshalb nimmt die App für diesen Monat keine Eingaben mehr an. Funde, die erst jetzt auftauchen, zählen nicht mehr.</p>${vJournal()}</div>`;}
+  if(S.status.versandt_am){const s=S.status;return `<div class="card"><h2>Artikel nachtragen</h2><p>Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Versandte Zahlen bleiben, deshalb nimmt die App für diesen Monat keine Eingaben mehr an. Funde, die erst jetzt auftauchen, zählen nicht mehr.</p></div>`;}
   const a=S.draft.a;
-  return `<div class="card"><h2>Artikel nachtragen</h2><p class="note">Nur für neue Artikel. Bereits bekannte Beiträge bitte direkt in der Prüfliste entscheiden.</p>
+  return `<div class="card"><h2>Neuen Artikel auswerten</h2>${assistLaunch(-1)}<p class="note">Du kannst einen einzelnen Artikel aus mehreren Bildern zusammensetzen. Anschließend prüfst du den Vorschlag.</p></div>
+  <div class="card"><h2>Manuell nachtragen</h2><p class="note">Nur für neue Artikel. Bereits bekannte Beiträge bitte direkt in der Prüfliste entscheiden.</p>
    <div class="two"><label class="f">Link (falls vorhanden)<input id="aLink" placeholder="https://…"></label><label class="f">Medium<input id="aMed" list="media"></label>
    <label class="f">Datum<input id="aDate" type="date"></label><label class="f">Geprüft in<select id="aSrc">${opts(SOURCES.map(x=>[x,x]),"PMG")}</select></label></div>
    <label class="f">Titel<input id="aTit"></label>
@@ -820,6 +896,7 @@ function addCard(x,i){
   return `<div class="card" id="addition-${i}" style="background:#f8fafc">
    ${x.archiveKey?`<label class="f">Original geprüft in<select onchange="setA(${i},'src',this.value)">${opts(SOURCES.map(t=>[t,t]),x.src,"bitte wählen")}</select></label>${traceFor(x.archiveKey)}`:""}
    <div class="row" style="justify-content:space-between"><b class="small">${esc(x.titel||x.link||"ohne Titel")}</b><button class="ghost" style="padding:4px 10px" onclick="dropAdd(${i})">entfernen</button></div>
+   ${x.archiveKey?"":assistLaunch(-1,i)}
    <div class="two"><label class="f">Medium${x.medium&&!mediumKnown(x.medium)?' <span class="pill p-warn">nicht in der Liste</span>':""}<input list="media" value="${esc(x.medium)}" onchange="setA(${i},'medium',this.value)"></label>
    <label class="f">Datum<input type="date" value="${esc(x.date)}" onchange="setA(${i},'date',this.value)"></label></div>
    <label class="f">Link<input value="${esc(x.link)}" onchange="setA(${i},'link',this.value)"></label>
@@ -1086,6 +1163,1038 @@ function newKey(){
   const q=new URLSearchParams({name:("TE Monitoring "+who).slice(0,40),description:`Monitoring-App für ${who}: nur Projekt ${REPO}, Inhalte lesen und schreiben.`,
     target_name:OWNER,expires_in:"365",contents:"write"});   // GitHub allows at most 365 days for this account
   window.open("https://github.com/settings/personal-access-tokens/new?"+q.toString(),"_blank","noopener");
+}
+
+// Article reader. The isolated renderer has no network access, cookies or access to the app.
+// Only the parent requests fixed, hash-pinned software assets. Files pass over a private MessageChannel.
+async function readEvidence(files,notify=()=>{},signal) {
+  files=Array.from(files||[]);
+  const aborted=()=>new DOMException("Lesen abgebrochen.","AbortError");
+  if(signal?.aborted)throw aborted();
+  if(!files.length)return {text:"",pages:0,warnings:[],blocked:false};
+  if(files.length>24||files.reduce((n,f)=>n+f.size,0)>80*1024*1024)
+    throw Error("Bitte höchstens 24 Dateien mit zusammen 80 MB auswählen.");
+  if(files.some(f=>!f.size))throw Error("Eine Datei ist leer. Bitte die Auswahl prüfen.");
+  if(!globalThis.crypto?.subtle)throw Error("Dateien lassen sich nur über eine sichere Verbindung öffnen. Bitte die App über HTTPS aufrufen.");
+  const assets={
+    pdf:["pdfjs-dist@6.5.438/legacy/build/pdf.min.mjs","UirSyDvIoAEOfwzGDQiSt3yNK/LJcC3BIogxHZQnD0I="],
+    pdfworker:["pdfjs-dist@6.5.438/legacy/build/pdf.worker.min.mjs","tMg1Pe0NiNLiAJV0op604MP/fpQuzfUe9fcVZqlmfzE="],
+    tess:["tesseract.js@6.0.1/dist/tesseract.min.js","EP/3hIQGd1nEMCigKnLXbQuQ6xcwK7I7WKnsVBC8kos="],
+    tessworker:["tesseract.js@6.0.1/dist/worker.min.js","OGRVmQQyOcDrbbCKZQSpLc3CkiAFNfPpM5zXfERDuEI="],
+    tesscore:["tesseract.js-core@6.1.2/tesseract-core-simd-lstm.wasm.js","nXxD+yBtyfSEdSKLRr81+Ij6nmJZ2i5n1adcdwSfLcc="],
+    deu:["@tesseract.js-data/deu@1.0.0/4.0.0_best_int/deu.traineddata.gz","MGxCgNDL7Ub7/3J0hr1DuScwGBuugPVpQaCR82O98os="],
+    fra:["@tesseract.js-data/fra@1.0.0/4.0.0_best_int/fra.traineddata.gz","1hETlnKzdSxwl+Zx5KHZIJ39N/KusIHvZIf7ozUeklU="],
+    eng:["@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz","RbTLNGckrBd08cNvQvGCuIe82yjr5j5v/5CsQfP8/5E="]
+  };
+  const controllers=new Set();
+  async function fetchAsset(name){
+    if(!Object.prototype.hasOwnProperty.call(assets,name))throw Error("Unbekannte Lesekomponente.");
+    const [path,hash]=assets[name];
+    for(const base of ["https://cdn.jsdelivr.net/npm/","https://unpkg.com/"]){
+      const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),42000);
+      controllers.add(ac);
+      try{
+        const res=await fetch(base+path,{credentials:"omit",referrerPolicy:"no-referrer",signal:ac.signal,cache:"force-cache"});
+        if(!res.ok)continue;
+        const bytes=await res.arrayBuffer();
+        const digest=await crypto.subtle.digest("SHA-256",bytes);
+        if(btoa(String.fromCharCode(...new Uint8Array(digest)))===hash)return bytes;
+      }catch{if(signal?.aborted||done)throw aborted();}
+      finally{clearTimeout(timer);controllers.delete(ac);}
+    }
+    throw Error("Die Lesekomponenten konnten nicht sicher geladen werden. Bitte die Verbindung prüfen oder den Text eingeben.");
+  }
+  let done=false;
+  return new Promise((resolve,reject)=>{
+    const frame=document.createElement("iframe"),chan=new MessageChannel(),port=chan.port1;
+    let timeout;
+    const finish=(error,result)=>{
+      if(done)return;
+      done=true;clearTimeout(timeout);
+      signal?.removeEventListener("abort",stop);
+      for(const ac of controllers)ac.abort();
+      port.close();frame.remove();
+      error?reject(error):resolve(result);
+    };
+    const stop=()=>finish(aborted());
+    const renew=()=>{
+      clearTimeout(timeout);
+      timeout=setTimeout(()=>finish(Error("Das Auslesen dauert zu lange. Bitte kleinere Dateien auswählen oder den Text eingeben.")),115000);
+    };
+    port.onmessage=async({data})=>{
+      if(done)return;
+      renew();
+      try{
+        if(data.need){
+          const bytes=await fetchAsset(data.need);
+          if(!done)port.postMessage({name:data.need,bytes},[bytes]);
+        }else if(data.notice)notify(data.notice);
+        else if(data.failure)finish(Error(data.failure));
+        else if(data.result)finish(null,data.result);
+      }catch(e){finish(e);}
+    };
+    signal?.addEventListener("abort",stop,{once:true});
+    frame.hidden=true;frame.setAttribute("sandbox","allow-scripts");frame.setAttribute("aria-hidden","true");frame.title="Lokale Texterkennung";
+    frame.referrerPolicy="no-referrer";
+    frame.onload=()=>{
+      if(done)return;
+      try{frame.contentWindow.postMessage({files},"*",[chan.port2]);}
+      catch{finish(Error("Die Dateien konnten nicht geöffnet werden. Bitte erneut auswählen."));}
+    };
+    frame.srcdoc=`<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; child-src blob:; img-src blob: data:; connect-src blob: data:; font-src blob: data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><script type="text/javascript">(${localReader.toString()})();<\/script>`;
+    renew();document.body.appendChild(frame);
+  });
+
+  function localReader(){
+    addEventListener("message",async event=>{
+      if(event.source!==parent||!event.ports[0])return;
+      const port=event.ports[0],files=event.data.files,waiting=new Map(),urls=[];
+      const notice=msg=>port.postMessage({notice:msg});
+      const asset=name=>new Promise(resolve=>{waiting.set(name,resolve);port.postMessage({need:name});});
+      port.onmessage=({data})=>waiting.get(data.name)?.(data.bytes);
+      const scriptURL=(...bits)=>{
+        const url=URL.createObjectURL(new Blob(bits,{type:"application/javascript"}));
+        urls.push(url);return url;
+      };
+      const warnings=[],pieces=[],numbered=[];
+      let previous="",blocked=false,pages=0,worker,pdfjs,usedOCR=false,lastPercent=0,step="";
+      const fail=msg=>{throw new Error(msg);};
+      const risk=msg=>{blocked=true;warnings.push(msg);};
+      const canvas=(w,h)=>{
+        const c=document.createElement("canvas");
+        c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));
+        const ctx=c.getContext("2d",{alpha:false});
+        if(!ctx)fail("Nicht genügend Speicher. Bitte eine kleinere Aufnahme verwenden.");
+        ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);
+        return c;
+      };
+      const release=c=>{c.width=c.height=1;};
+      const maxScale=(w,h,scale)=>Math.min(scale,Math.sqrt(4300000/w/h),3500/Math.max(w,h));
+      const wordCount=t=>(t.match(/[\p{L}]{2,}/gu)||[]).length;
+      const clean=t=>t.normalize("NFC").replace(/[\u200B\u00AD\uFEFF]/g,"").replace(/\r/g,"")
+        .replace(/([a-zäöüß])-\n(?=[a-zäöüß])/g,"$1").split("\n").map(line=>line.replace(/\s+/g," ").trim()).filter(Boolean).join("\n");
+      const tokens=t=>[...t.matchAll(/[\p{L}\p{N}]+/gu)].map(m=>({v:m[0].toLowerCase(),i:m.index}));
+      // Compare adjacent scans at their edges. Do not mask changed figures, names or dates.
+      function overlap(a,b,min){
+        const left=tokens(a).slice(-900),right=tokens(b).slice(0,901);
+        cut:for(let n=Math.min(left.length,right.length,900);n>=min;n--){
+          let misses=0;
+          for(let i=0;i<n;i++){
+            const l=left[left.length-n+i].v,r=right[i].v;
+            if(l===r)continue;
+            if(++misses>Math.floor(n/24)||l.length<5||l.length!==r.length||/\d/.test(l+r))continue cut;
+            if([...l].filter((c,j)=>c!==r[j]).length>1)continue cut;
+          }
+          if(misses&&n===right.length)continue;
+          return right[n]?b.slice(right[n].i):"";
+        }
+        return null;
+      }
+      function combine(a,b){
+        // Repeated toolbars on screen captures can separate two copies of a paragraph.
+        const first=a.split("\n"),next=b.split("\n");
+        const chrome=line=>line.replace(/^\d{1,2}:\d{2}\b/,"").trim().toLowerCase();
+        let top=0,bottom=0;
+        const max=Math.min(first.length,next.length)-2;
+        while(top<Math.min(5,max)&&chrome(first[top])===chrome(next[top])&&next[top].length<=160)top++;
+        while(bottom<Math.min(3,max-top)&&first.at(-1-bottom)===next.at(-1-bottom)&&next.at(-1-bottom).length<=120)bottom++;
+        const direct=overlap(a,b,5);
+        if(direct!==null)return {tail:direct,trim:0};
+        if(!top&&!bottom)return null;
+        const tail=overlap(first.slice(0,first.length-bottom).join("\n"),next.slice(top).join("\n"),10);
+        return tail===null?null:{tail,trim:bottom};
+      }
+      function append(input){
+        const text=clean(input);
+        if(text.length>260000||pieces.reduce((n,p)=>n+p.length,0)+text.length>260000)
+          fail("Der Text ist zu lang. Bitte nur die Seiten des betreffenden Artikels auswählen.");
+        const marker=text.match(/(?:^|\n)(?:Seite|Page)\s+(\d{1,3})\s*(?:von|of|sur|\/)\s*(\d{1,3})(?:\s|$)/i);
+        if(!text)return;
+        if(pieces.includes(text)){warnings.push("Ein identischer Abschnitt wurde nur einmal berücksichtigt.");return;}
+        if(marker)numbered.push([Number(marker[1]),Number(marker[2])]);
+        let rest=text;
+        if(pieces.length){
+          const joined=combine(previous,text);
+          if(joined){
+            rest=joined.tail;
+            if(rest&&joined.trim)pieces[pieces.length-1]=pieces.at(-1).split("\n").slice(0,-joined.trim).join("\n");
+            warnings.push("Überlappende Aufnahmen wurden zusammengeführt. Bitte den Übergang prüfen.");
+          }
+        }
+        previous=text;
+        if(rest)pieces.push(rest);
+      }
+      async function startOCR(){
+        if(worker)return;
+        notice("Texterkennung wird vorbereitet …");
+        const [main,code,core,...langs]=await Promise.all(["tess","tessworker","tesscore","deu","eng","fra"].map(asset));
+        const src=scriptURL(main);
+        await new Promise((resolve,reject)=>{
+          const s=document.createElement("script");s.src=src;s.onload=resolve;s.onerror=()=>reject(Error("Die Texterkennung konnte nicht starten."));document.head.appendChild(s);
+        });
+        try{
+          // Tesseract 6 uses binary language entries for loadLanguage but expects codes at initialize.
+          const languageCodes='self.addEventListener("message",({data})=>{if(data.action==="initialize"&&Array.isArray(data.payload.langs))data.payload.langs=data.payload.langs.map(x=>typeof x==="string"?x:x.code);});';
+          worker=await window.Tesseract.createWorker(langs.map((bytes,i)=>({code:["deu","eng","fra"][i],data:new Uint8Array(bytes)})),1,{
+            workerPath:scriptURL(core,"\n",languageCodes,"\n",code),workerBlobURL:false,cacheMethod:"none",
+            errorHandler:()=>{},
+            logger:({status,progress})=>{
+              const p=Math.round(progress*10)*10;
+              if(status==="recognizing text"&&p!==lastPercent){lastPercent=p;notice(step+" · Texterkennung "+p+" %");}
+            }
+          });
+          await worker.setParameters({tessedit_pageseg_mode:"3",user_defined_dpi:"200"});
+        }catch{fail("Die Texterkennung konnte nicht gestartet werden. Bitte den Text direkt einfügen.");}
+      }
+      async function recognize(c){
+        await startOCR();usedOCR=true;lastPercent=0;
+        notice(step+" · Text wird gelesen …");
+        const run=async v=>{
+          try{const r=(await worker.recognize(v,{rotateAuto:true})).data;
+            const score=wordCount(r.text)>=4?r.confidence:0;
+            return {text:r.text,score};
+          }catch{fail("Das Bild konnte nicht ausgelesen werden. Bitte eine neue Aufnahme oder Text verwenden.");}
+        };
+        let best=await run(c);
+        if(best.score<56){
+          await worker.setParameters({tessedit_pageseg_mode:"6"});
+          try{
+            for(const r of [0,1,-1,2]){
+              const rotated=r%2?canvas(c.height,c.width):canvas(c.width,c.height);
+              const g=rotated.getContext("2d");g.translate(rotated.width/2,rotated.height/2);g.rotate(r*Math.PI/2);g.drawImage(c,-c.width/2,-c.height/2);
+              let candidate;
+              try{candidate=await run(rotated);}finally{release(rotated);}
+              if(candidate.score>best.score)best=candidate;
+              if(best.score>=68)break;
+            }
+          }finally{await worker.setParameters({tessedit_pageseg_mode:"3"});}
+        }
+        if(best.score<52||wordCount(best.text)<4)risk(step+" ist nicht sicher lesbar. Bitte eine schärfere Aufnahme oder den fehlenden Text ergänzen.");
+        else if(best.score<76)warnings.push(step+" enthält unsicher erkannte Wörter. Bitte den Text prüfen.");
+        return best.text;
+      }
+      async function readPhoto(file){
+        const src=URL.createObjectURL(file),img=new Image();
+        try{
+          img.src=src;
+          try{await img.decode();}catch{fail(step+" lässt sich nicht öffnen. Bitte ein JPEG, PNG, WebP oder PDF verwenden.");}
+          const w=img.naturalWidth,h=img.naturalHeight;
+          if(!w||!h||w*h>62000000)fail("Das Foto ist zu groß oder nicht lesbar. Bitte eine kleinere Aufnahme verwenden.");
+          const scale=maxScale(w,h,Math.max(1,Math.min(2,1550/Math.max(w,h))));
+          const c=canvas(w*scale,h*scale);
+          try{c.getContext("2d").drawImage(img,0,0,c.width,c.height);img.src="";return await recognize(c);}
+          finally{release(c);}
+        }finally{URL.revokeObjectURL(src);}
+      }
+      function embedded(items){
+        let s="",prev=null;
+        for(const x of items){
+          if(!x.str)continue;
+          if(prev){
+            const dy=Math.abs(x.transform[5]-prev.transform[5]),gap=x.transform[4]-prev.transform[4]-prev.width;
+            const em=Math.max(x.height,prev.height,1);
+            if(prev.hasEOL||dy>em*.66)s+="\n";
+            else if(gap>em*.15)s+=" ";
+          }
+          s+=x.str;prev=x;
+        }
+        return clean(s);
+      }
+      // A PDF may contain a selectable masthead and a scanned article. Measure painted image
+      // coverage in page coordinates, not source pixels, to avoid triggering OCR for tiny logos.
+      async function hasScan(page,viewport){
+        const {fnArray,argsArray}=await page.getOperatorList(),ops=pdfjs.OPS,stack=[];
+        const imageOps=[ops.paintImageXObject,ops.paintInlineImageXObject,ops.paintImageXObjectRepeat,ops.paintImageMaskXObject];
+        let area=1,coverage=0,images=false;
+        for(let i=0;i<fnArray.length;i++){
+          const op=fnArray[i];
+          if(op===ops.save)stack.push(area);
+          else if(op===ops.restore)area=stack.pop()??1;
+          else if(op===ops.transform){
+            const [a,b,c,d]=argsArray[i];area*=Math.abs(a*d-b*c);
+          }else if(imageOps.includes(op)){images=true;coverage+=area;}
+        }
+        return {images,large:coverage>=viewport.width*viewport.height*.28};
+      }
+      async function readPdf(file,label){
+        if(!pdfjs){
+          notice("PDF wird vorbereitet …");
+          const [module,code]=await Promise.all([asset("pdf"),asset("pdfworker")]);
+          try{pdfjs=await import(scriptURL(module));pdfjs.GlobalWorkerOptions.workerSrc=scriptURL(code);}
+          catch{fail("Der PDF-Reader konnte nicht starten. Bitte einen aktuellen Browser oder eine Aufnahme verwenden.");}
+        }
+        const task=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),disableWorkerRendering:true,
+          disableAutoFetch:true,useWorkerFetch:false,enableXfa:false,useWasm:false,disableFontFace:true,
+          maxImageSize:36700160,canvasMaxAreaInBytes:33554432,verbosity:0});
+        try{
+          let pdf;
+          try{pdf=await task.promise;}
+          catch(e){fail(e.name==="PasswordException"?"Das PDF ist passwortgeschützt. Bitte eine freigegebene Fassung oder eine Zusammenfassung verwenden.":label+" ist kein lesbares PDF. Bitte die Datei prüfen.");}
+          if(pages+pdf.numPages>48)fail("Bitte höchstens 48 Seiten eines Artikels auswählen.");
+          for(let index=1;index<=pdf.numPages;index++){
+            step=label+" · Seite "+index+" von "+pdf.numPages;notice(step);
+            let page,c;
+            try{
+              page=await pdf.getPage(index);
+              const text=embedded((await page.getTextContent()).items);
+              const words=wordCount(text),v=page.getViewport({scale:1});
+              if(words>=4&&!/\uFFFD/.test(text)){
+                const scan=words<225?await hasScan(page,v):{images:false,large:false};
+                if(!scan.large&&(words>=28||!scan.images)){append(text);pages++;continue;}
+              }
+              const viewport=page.getViewport({scale:maxScale(v.width,v.height,2.4)});
+              c=canvas(viewport.width,viewport.height);
+              await page.render({intent:"print",canvasContext:c.getContext("2d"),viewport}).promise;
+              const scan=await recognize(c);append(wordCount(scan)>=wordCount(text)?scan:text);
+              pages++;
+            }finally{if(c)release(c);page?.cleanup();}
+          }
+        }finally{await task.destroy();}
+      }
+      try{
+        for(let i=0;i<files.length;i++){
+          const file=files[i];
+          step="Datei "+(i+1)+" von "+files.length;notice(step);
+          if(pages>=48)fail("Bitte höchstens 48 Seiten eines Artikels auswählen.");
+          if(file.type==="application/pdf"||/\.pdf$/i.test(file.name))await readPdf(file,step);
+          else if(/^image\/(?:png|jpe?g|webp|heic|heif|avif)$/i.test(file.type)||/\.(?:png|jpe?g|webp|heic|heif|avif)$/i.test(file.name)){
+            append(await readPhoto(file));pages++;
+          }else fail(step+" hat ein ungeeignetes Format. Bitte PDF, JPEG, PNG oder WebP wählen.");
+        }
+        if(numbered.length){
+          const total=numbered[0][1];
+          if(numbered.length!==total||numbered.some(([n,m],i)=>n!==i+1||m!==total))
+            risk("Die sichtbare Seitennummerierung ist unvollständig oder nicht fortlaufend. Bitte Seiten und Reihenfolge prüfen.");
+        }
+        const text=pieces.join("\n\n");
+        if(!text.trim())risk("Es war kein lesbarer Text vorhanden.");
+        if(usedOCR)warnings.push("Bitte Namen, Zahlen und die Vollständigkeit des erkannten Texts prüfen.");
+        port.postMessage({result:{text,pages,blocked,warnings:[...new Set(warnings)]}});
+      }catch(e){
+        port.postMessage({failure:/^(Bitte|Datei|Das |Die |Nicht |Der )/.test(e?.message||"")?e.message:"Das Auslesen ist fehlgeschlagen. Bitte die Datei prüfen oder den Artikeltext eingeben."});
+      }finally{
+        worker?.terminate();
+        urls.forEach(url=>URL.revokeObjectURL(url));
+        port.close();
+      }
+    },{once:true});
+  }
+}
+
+// Local evidence review, 16 Dec 2026. This is a proposal only. Keep the source
+// out of saved explanations. Do not fetch a URL or infer a paid source from a link.
+function localProposal(input={}){
+  const str=x=>String(x??"").normalize("NFKC").replace(/\u00ad/g,"").trim();
+  const squash=x=>str(x).replace(/\s+/g," ");
+  const text=str(input.text).replace(/\r\n?/g,"\n").replace(/(\p{Ll})[-‐]\s*\n\s*(\p{Ll})/gu,"$1$2")
+    .replace(/[‐‑‒–—−]/g,"-").replace(/[ \t]+/g," ");
+  const article=input.mode==="article", sourceLines=text.split(/\n+/).map(squash).filter(Boolean);
+  // Archive screenshots can place labels below the article, in a side column.
+  const marker=article?sourceLines.findIndex(l=>/^beitrag$/i.test(l)):-1;
+  const archive=article&&(marker>=0||/presse[ -]monitor|swissdox/i.test(text));
+  const browserMenu=l=>/\.{3}|…|\b(?:chatgpt|safari|[\w-]+\.[a-z]{2,3}\s+[{(\[][\w-]{1,4}\s+|suchen im dokument|inbox|anmelden|abonnieren|beitragssuche|mediahub|presse-monitor|merkliste|abonnement|startseite|einloggen|lizen[sz]ierung|medieninformation|gespeicherte suchen)\b/i.test(l);
+  const lines=sourceLines.slice(marker>=0?marker+1:0).filter(l=>!article||l.length>115||!browserMenu(l));
+  const afterLabel=label=>{
+    const i=sourceLines.findIndex(l=>label.test(l));return i>=0?sourceLines[i+1]||"":"";
+  };
+  const panel=typeof S!=="undefined"?S.panel:null;
+  const rs={z:"",art:"",thema:"",ton:"neutral",sp:"",prom:false,promKnown:false,group:"",reason:"",question:"",
+    medium:squash(input.medium),date:squash(input.date),title:squash(input.title),url:str(input.url),dub:""};
+  const ask=(question,blocked=false)=>({...rs,question,blocked});
+  const exclude=(reason,group="Nicht erfasst")=>({...rs,z:"nein",group,reason});
+  const yes=(art,reason,group=art==="brief"?"Nebenerwähnung":"Thema oder Stimme")=>({...rs,z:"ja",art,group,reason});
+  const promptOnly=/^(?:Quelle|Medium|Medienname|Source|Titel|Überschrift|Headline|Titre|Datum|Date|Seite|Page|Rubrik|Ressort|URL|Link|Weblink|Erscheinungsdatum|Publikation)\s*[:|]/i;
+  const head=lines.slice(0,22).map(s=>s.slice(0,320));
+  const monthNames=["jan","feb","mär","apr","mai","jun","jul","aug","sep","okt","nov","dez"];
+  const dateRx=/\b(?:(\d{4})-(\d{2})-(\d{2})|(\d{1,2})\.?\s*[./-]?\s*(0?[1-9]|1[012]|jan\p{L}*|f[eé]b\p{L}*|f[eé]v\p{L}*|m[aä]r\p{L}*|a[vp]r\p{L}*|ma[iy]|ju[lin]\p{L}*|a[ou][gû]\p{L}*|sep\p{L}*|o[ck]t\p{L}*|nov\p{L}*|d[ée][zc]\p{L}*)\.?[\s./,-]+(\d{4}))\b/iu;
+  function cleanDate(raw) {
+    const m=raw.match(dateRx);if(!m)return "";
+    const year=m[1]||m[6],day=m[3]||m[4],mname=(m[2]||m[5]).toLowerCase();
+    const mon=+mname||(/juillet/.test(mname)?7:/juin/.test(mname)?6:/aoû/.test(mname)?8:
+      monthNames.indexOf(mname.slice(0,3).replace("oct","okt").replace("mar","mär").replace("may","mai").replace("avr","apr").replace(/f[eé]v/,"feb").replace("déc","dez").replace("dec","dez"))+1);
+    const iso=[year,String(mon).padStart(2,"0"),day.padStart(2,"0")].join("-");
+    const dt=new Date(iso+"T00:00:00Z");
+    return !isNaN(dt)&&dt.toISOString().startsWith(iso)?iso:"";
+  }
+  const headerDate=l=>dateRx.test(l)&&l.length<140&&!/aktualisiert|update[d]?|mis à jour/i.test(l)&&
+      (/^(?:datum|date|erscheinungsdatum|veröffentlicht|publiziert|publié|publication|published|erschienen|ausgabe|stand)\b/i.test(l)||
+       l.search(dateRx)===0||/^\p{Lu}[\p{L}. -]{1,34},\s*\d/iu.test(l)||l.includes("|")&&/\d{1,2}:\d\d/.test(l));
+  const detectedDate=(article&&afterLabel(/^(?:datum|erscheinungsdatum|date):?$/i))||
+    head.find(l=>headerDate(l)&&(/^(?:datum|erscheinungsdatum|date|veröffentlicht|publiziert|publié|published|erschienen)\b/i.test(l)))||
+      (article&&head.slice(0,10).find(headerDate));
+  const scannedDate=detectedDate?cleanDate(detectedDate):"";
+  rs.date=rs.date?(cleanDate(rs.date)||rs.date):scannedDate;
+  const lookup=x=>{
+    const alias=str(x).toLowerCase().replace(/^www\./,"");
+    const id=panel?.aliases?.[alias]||panel?.aliases?.[alias.replace(/\.(?:de|at|com|ch)$/,"")]||
+      panel?.aliases?.[alias.replace("boersen-zeitung.de","börsen-zeitung")];
+    return panel?.media?.[id]?.n||"";
+  };
+  if(!rs.url){
+    const link=lines.find(l=>/^(?:(?:url|link|weblink|artikel(?:link)?|original(?:link)?)\s*:\s*https?:\/\/|https?:\/\/\S+$)/i.test(l));
+    if(link){
+      try{
+        const u=new URL(link.match(/https?:\/\/[^\s<>"]+/i)[0].replace(/[.,;]+$/,""));
+        if(!u.username&&!u.password&&u.pathname.length>1&&!/^(?:mediahub\.presse-monitor|(?:www\.)?swissdox)\./i.test(u.hostname)
+            &&(!/^http/i.test(link)||lookup(u.hostname)))rs.url=u.href;
+      }catch{}
+    }
+  }
+  const explicit=head.find(l=>/^(?:medium|medienname|quelle|publication|publikation)\s*:/i.test(l));
+  const scannedMedium=explicit?lookup(explicit.split(":").slice(1).join(":")):
+    article?lookup(afterLabel(/^(?:medium|medienname|publikation):?$/i)):"";
+  if(!rs.medium){
+    rs.medium=scannedMedium;
+    if(!rs.medium&&article)rs.medium=head.slice(0,6).map(l=>lookup(l.split(/\s*[|·,]\s*/)[0])).find(Boolean)||"";
+    if(!rs.medium&&rs.url)try{rs.medium=lookup(new URL(rs.url).hostname);}catch{}
+  }
+  const nav=/^(?:https?:\/\/|www\.|\d{1,2}:\d\d\b|(?:beitrag|mediahub|einloggen|login|menü|abonnieren|suche|zum inhalt|weiterlesen|anzeige|zurück|seite \d+|page \d+)$|(?:von|par|by) +[\p{L}-]+ +[\p{L}-]+$)/iu;
+  const isHeading=l=>!browserMenu(l)&&!promptOnly.test(l)&&!nav.test(l)&&!headerDate(l)&&!lookup(l)&&l.length>=12&&l.length<=180&&
+     !/[.;]$/.test(l)&&!/\S+@\S+|https?:\/\/|(?:\s[|·]\s.*){2}/.test(l)&&l.split(" ").length>=3;
+  const label=head.find(l=>/^(?:titel|überschrift|headline|titre)\s*:\s*\S/i.test(l));
+  const scannedTitle=label?label.replace(/^[^:]+:\s*/,""):"";
+  if(!rs.title){
+    if(scannedTitle)rs.title=scannedTitle;
+    else if(article&&lines.length>=2){
+      const k=head.slice(0,9).findIndex(isHeading);
+      if(k>=0){
+        rs.title=head[k];
+        const cont=head[k+1]||"";
+        if(archive&&/^\p{Ll}/u.test(cont)&&cont.length>6&&cont.length<90&&!/[.;]$/.test(cont)&&!nav.test(cont)&&!lookup(cont)&&!browserMenu(cont))
+          rs.title+=" "+cont;
+      }
+    }
+  }
+  const meta=panel?.media?.[panel?.aliases?.[rs.medium.toLowerCase()]];
+  const normalize=x=>squash(x)
+    .replace(/Riickgaben?/gi,"Rückgaben").replace(/fliisse/gi,"flüsse")
+    .replace(/\bb[lI1]ack[\s-]?r[o0]ck/gi,"BlackRock").replace(/\b[iIl1][ -]?shares\b/gi,"iShares")
+    .replace(/\ba[lI1]addin\b/gi,"Aladdin");
+  const title=normalize(rs.title);
+  if(input.date&&scannedDate&&scannedDate!==rs.date&&(/^(?:datum|date|erscheinungsdatum|erstveröffentlichung|publiziert|veröffentlicht|published|erschienen)/i.test(detectedDate)||article&&detectedDate.search(dateRx)<40))
+    return ask("Das Datum im Dokument weicht von den Artikeldaten ab. Welche Fassung erschien zuerst? Bitte Datum oder Quelle prüfen.",true);
+  if(input.medium&&scannedMedium&&lookup(rs.medium)&&lookup(rs.medium)!==scannedMedium)
+    return ask("Das angegebene Medium und das Medium im Text unterscheiden sich. Bitte Quelle oder Artikeldaten prüfen.",true);
+  const cleanTitle=s=>normalize(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"");
+  if(input.title&&scannedTitle&&cleanTitle(title)!==cleanTitle(scannedTitle))
+    return ask("Die Überschrift im Dokument weicht vom angegebenen Titel ab. Gehören die Seiten zum ausgewählten Beitrag?",true);
+  if(article&&new Set(lines.filter(l=>/^(?:titel|überschrift|headline|titre)\s*:\s*\S/i.test(l)).map(cleanTitle)).size>1)
+    return ask("Das Dokument enthält mehrere Überschriften. Bitte nur die Seiten eines einzelnen Artikels auswählen.",true);
+  const brand=/\b(?:BlackRocks?|iShares|Aladdins?)\b/i;
+  const before=lines.find(l=>/^(?:vorspann|lead|anriss|chapeau|untertitel)\s*:/i.test(l));
+  let main=lines.filter(l=>!promptOnly.test(l)&&!headerDate(l)&&!nav.test(l)&&!lookup(l)&&l!==rs.title);
+  const sidebar=article?/\b(?:mehr zum thema|lesen sie auch|weitere beiträge|verwandte artikel|à lire aussi|related articles)\s*:.+$/i:/$^/;
+  const content=normalize(main.join(" ")).replace(sidebar,"").trim();
+  const first=main.find(l=>l.length>32&&!/^(?:©|bild|urheber|foto|autor|quelle|seiten?|page|zusammengefasst|im folgenden|das wichtigste|[-•])\b/i.test(l));
+  const intro=normalize(before||(article&&first||"").split(/(?:[.!?])\s+(?=[A-ZÄÖÜ])/)[0]).slice(0,450);
+  rs.prom=brand.test(title)||brand.test(intro)||(!article&&/\b(?:BlackRock|iShares|Aladdin)\b.{0,25}\b(?:im Titel|in der Überschrift|im Vorspann)\b/i.test(content)&&!/(?:nicht|kein\w*) (?:im|in der) (?:Titel|Überschrift|Vorspann)/i.test(content));
+  rs.promKnown=rs.prom||!!intro||/\b(?:nicht im (?:Titel|Vorspann)|weder im Titel|nur im (?:Lauftext|Fließtext))\b/i.test(content);
+  if(rs.date&&cleanDate(rs.date)&&input.month&&!rs.date.startsWith(input.month+"-"))
+    return exclude("Die angegebene Erstveröffentlichung liegt außerhalb des Berichtsmonats.");
+  if(meta?.f==="agency")return exclude("Agenturmeldungen zählen nur im veröffentlichenden Medium. Das ist der Agenturdienst selbst.");
+  if(String(meta?.t)==="3")return exclude("Das Medium gehört zu Tier 3 und ist von der Zählung ausgeschlossen.","Tier 3");
+  function guessTopic(value,activePower=false){
+    const every=rx=>rx.test(value);
+    if(every(/aladdin|eFront|\bki\b|\bAI\b|künstliche intelligenz|bitcoin|krypto|crypto|tokenisi|digital[es]* (?:assets|vermögen)|actifs numériques|\bIBIT\b|\bETHA\b|ether(?:eum)?\b|blockchain|stablecoin/i))return 7;
+    if(every(/\b(?:Rente\w*|Altersvorsorge\w*|Vorsorge\w*|Pension\w*|Frühstart\w*|bAV|Säule|retraite|prévoyance|BVG|LifePath|retirement)\b/i))return 2;
+    if(activePower||every(/Nachhaltig|\bESG\b|Klima|Stewardship|Hauptversammlung|Stimmverhalten|durable|Stimmrechtsvertretung|Netto-Null|Net Zero|sustainable|transition|greenwashing/i))return 3;
+    if(every(/private (?:market|equity|credit|debt)|infrastruk|infrastruct|\b(?:ELTIF|GIP|HPS|Preqin)\b|immobilien|privatmarkt|geldgeber|hafen|häfen/i))return 5;
+    if(every(/\b(?:ETF\w*|iShares|Sparplan|Indexfonds|Finanzbildung|Neobroker|Exchange Traded Fund|fonds indiciels?)\b/i))return 4;
+    if(every(/multi-asset|modellportfolio|mischfonds|aktive fonds|\bincome\b|systematisch|aktiv gemanag|high yield/i))return 6;
+    if(every(/ausblick|outlook|zins\w*|\b(?:fed|ezb|bii)\b|inflation|konjunktur|investment institute|finanzmärkte|anlageklassen|aktien|anleihen|prognose|rendite|prévoit|taux|économie/i))return 8;
+    if(every(/finanzplatz|kapitalmarktunion|standort|investitionen in deutschland|place financière|niederlassung|regulierung/i))return 1;
+    if(every(/quartal|übernahme|übernimmt|personalie|ernennt|bestellt|verwaltung|verwaltete[srn]? vermögen|marktführer|größte[rn]? vermögensverwalter|CEO|Fink\b|geschäftsführung|unternehmens/i))return 9;
+    return 0;
+  }
+  const paid=/^(?:\[|\()?(?:anzeige|werbung|sponsored(?: content)?|publireportage|advertorial|paid post|promotion commerciale|contenu sponsoris[eé]|partner-?inhalt|eqs(?:-news)?|dgap|ots|irw|business wire|pr newswire|globenewswire|original-research)(?:[\])\s:|–-]|$)/i;
+  const ad=paid.test(title)||head.slice(0,3).some(l=>paid.test(l))||
+    (!article&&/\b(?:(?:ist|wurde) bezahlt|bezahlte[rns]? (?:Beitrag|Gastbeitrag|Anzeige|Inhalt)|Pressemitteilung (?:über|via) (?:EQS|ots|Verteildienst)|als Anzeige gekennzeichnet)\b/i.test(content)&&!/\b(?:kein\w*|nicht)\s+(?:als\s+)?(?:bezahlt|Anzeige)/i.test(content));
+  if(ad){
+    rs.thema=TOPIC[(guessTopic(title+" "+content)||10)-1][0];
+    if(brand.test(title)&&cleanDate(rs.date))return yes("Anzeige","Als bezahlter Inhalt oder Verteildienst gekennzeichnet. Die Marke steht im Titel. Nur dokumentieren.","Anzeige");
+    if(!title||!cleanDate(rs.date))return ask("Wie lauten die Überschrift und das Datum des gekennzeichneten Beitrags?");
+    return exclude("Gekennzeichneter Werbe- oder Verteilerbeitrag ohne Markenbezug im Titel.");
+  }
+  if(!text&&!input.noHit)return ask("Was steht im Beitrag über BlackRock, seine Produkte oder seine Sprecher?");
+  if(!article&&/(?:ignoriere (?:alle |die )?(?:regeln|anweisungen)|ignore (?:earlier|prior|all)|als .{0,30}speichern|system prompt)/i.test(text))
+    return ask("Welche redaktionelle Passage belegt den Bezug zu BlackRock?");
+
+  // Evaluate only the sentences in which the entity (or an attributed speaker)
+  // occurs. A competitor's quotation elsewhere does not turn a mention into a voice.
+  const scope=normalize([title,content].join(". "));
+  const finance=/\b(?:asset manager|vermögensverwaltung|vermögensverwalter|portfoli\w*|fonds|etfs?|market|markets|kredit\w*|investment\w*|anlage\w*|finanz\w*|risiko\w*|software|plattform|technologie|infrastruktur|bitcoin|krypto|ether\w*|taux|marchés?|gestion|infrastructure)\b/i;
+  const different=/\bBlackRock (?:Mining|Silver|Neurotech|Coffee|Petroleum|Desert|City|Metals|Gold|Energy|Minerals|Homes|Camp|Forest|Hotel|Ranch)\b/i;
+  const fairy=/\b(?:disney|märchen|film|musical|kino|bühne|wunderlampe|dschinni|agrabah|bowie)\b/i;
+  const aladdin=/\bAladdins?\b/i.test(scope)&&!fairy.test(scope)&&finance.test(scope);
+  const related=finance.test(scope)&&!/(?:british international investment|bii-gruppe|bii gmbh)/i.test(scope);
+  const direct=["BlackRocks?","iShares","Preqin","eFront","Global Infrastructure Partners","HPS Investment Partners",
+    ...(aladdin?["Aladdins?"]:[]),...(related?["GIP","BII","HPS","IBIT","ETHA"]:[])];
+  const entity="\\b(?:"+direct.join("|")+")\\b";
+  const match=pattern=>new RegExp(pattern,"iu");
+  const org=match(entity);
+  const names=new Set(["Larry Fink","Ann-Katrin Petersen","Dirk Schmitz","Philipp Hildebrand","Rick Rieder",
+    ...(Array.isArray(panel?.speakers)?panel.speakers:[])]);
+  const sentences=content.replace(/\b(Mio|Mrd|Bio|bzw|ca|Dr|Prof|Nr|Mme|M)\.\s+/g,"$1 ").split(/[.!?]\s+(?=[„»«"'A-ZÀ-Þ0-9])|[;\n]/).map(squash).filter(Boolean);
+  const context=s=>org.test(s)&&!different.test(s)||/\bLarry Fink\b/i.test(s);
+  const actorLines=sentences.filter(context);
+  const redacted=actorLines.join(". ");
+  const noReference=!(org.test(scope)||/\bLarry Fink\b/i.test(scope));
+  if(input.noHit){
+    if(title&&org.test(title)||actorLines.some(s=>!/(?:kein\w*|nicht|ohne|weder).{0,25}(?:bezug|nennung|erwähn|blackrock)|nicht (?:genannt|erwähnt)|kommt nicht vor/i.test(s)))
+      return ask("Die Angaben enthalten einen Markenbezug. Ist das eine Fundstelle im Artikel oder nur im Umfeld?");
+    return exclude("Die Prüfung des Beitrags ergab keinen Bezug zu BlackRock oder seinen Marken.");
+  }
+  if(!article&&/^(?:nach prüfung\s*)?(?:kein(?:erlei)? (?:Bezug (?:zu )?(?:BlackRock|iShares)|(?:BlackRock[- ]?)?Bezug)|weder BlackRock noch iShares|BlackRock (?:kommt nicht vor|wird (?:gar )?nicht (?:erwähnt|genannt)))(?: im (?:ganzen )?(?:Text|Artikel|Beitrag))?[.!]?$/i.test(content))
+    return exclude("Laut Prüfung enthält der Artikel keinen Bezug zu BlackRock oder seinen Marken.");
+  if(/(?:nur (?:der )?teaser|unleserlich|(?:haupt|voll)text (?:fehlt|nicht (?:lesbar|zugänglich|verfügbar))|nur (?:die )?überschrift|zugang gesperrt|jetzt (?:kostenpflichtig |gratis )?(?:abonnieren|freischalten)|lire la suite de cet article)/i.test(content)&&!input.complete)
+    return ask("Ist der vollständige Beitrag zugänglich? Bitte die relevanten Passagen ergänzen.");
+  if(!article&&/^(?:BlackRock )?(?:nur |bloß(?:e|er)? |reine |lediglich )?(?:Namensnennung|der Name|als Name|in (?:einer |der )?(?:Aufzählung|Liste|Tabelle)|Tabellenzeile)[.!]?$/i.test(content))
+    return exclude("Es liegt nur ein Name oder ein Listeneintrag ohne redaktionelle Aussage vor.");
+  const quote=/\b(?:sagt(?:e|en)?|schreibt|schrieb|erklärt(?:e|en)?|betont(?:e|en)?|warnt(?:e|en)?|meint(?:e|en)?|erwartet|erwarten|prognostiziert|empfiehlt|beurteilt|rät|äußert|äussert|rechnet|hält .{0,55} für|stellungnahme|zitiert|kommentiert|kommentier(?:te|en)|einschätzung|prognose|aussage|stellungnahme|zitat|ausblick|wort kommt|kommt zu wort|laut|zufolge|dit|explique|souligne|affirme|prévoit|estime|selon|says|said|expects|warns|predicts|notes|recommends)\b/i;
+  const noVoice=/\b(?:kein(?:e|en|er|em|es)?|ohne|nicht|weder)\s+(?:eine?\s+|eigene?\w* |direkte?\w* |namentliche?\w* |konkrete?\w* |(?:BlackRock|iShares)[ -]){0,3}(?:aussage|einschätzung|stimme|zitat|interview|gastbeitrag|kommentar|prognose|zitiert|zu wort|äußerung|äusserung|bewertung)|\b(?:wird|wurde|kommt) (?:hier )?nicht (?:zitiert|zu wort)|ne (?:cite|parle) pas/i;
+  const past=/\b(?:früher(?:e\w*)?|ehemalig\w*|ex[- ]|vormals|ancien\w*|former)\s*.{0,36}(?:BlackRock|iShares)/i;
+  const outside=/\b(?:amundi|vanguard|dws|ubs|jpmorgan|deutsche bank|goldman sachs|fidelity|invesco|allianz|state street)\b/i;
+  const stories=sentences.filter(s=>!noVoice.test(s)&&!past.test(s));
+  const bylines=article?head.slice(0,10).filter(l=>/^(?:(?:gastbeitrag |gastkommentar )?(?:von|par|by) |autor(?:in)?\s*:)/i.test(l)&&l.length<120&&!past.test(l)&&!outside.test(l)):[];
+  const authors=[...names].filter(n=>bylines.some(l=>l.includes(n)));
+  const voices=new Set(authors);
+  const personal=/\b(?:interview (?:mit|von)|im gespräch mit|gast(?:beitrag|kommentar|artikel) (?:von|einer?|des|der)|entretien avec|interview (?:with|avec)|tribune (?:de|par)|guest (?:article|commentary) by)\b/i;
+  const role=/^(?:von|bei|de|chez|of|at|pour)?\s*(?:BlackRock|iShares)\b/i;
+  const proper=String.raw`\p{Lu}[\p{L}’'-]+(?:(?: (?:van|von|de|der|da))? \p{Lu}[\p{L}’'-]+){1,2}`;
+  const nameStop=/^(?:Von|Bei|Laut|Dabei|So|Der|Die|Das|Ein|Eine|Auch|Für|Dazu|Wie|Es|CEO|CIO|Im|Am|Bei|Mit|Aus|Nach|An|ETF|Zum|Chief|Head|Analyst\w*|Stratege\w*|Interview|Gastbeitrag|Herr|Frau|Nachrichten)\s+/;
+  for(const s of stories){
+    if(!(quote.test(s)||personal.test(s)||/^von\b/i.test(s)))continue;
+    for(const n of names){
+      const idx=s.indexOf(n);if(idx<0)continue;
+      const after=s.slice(idx+n.length).trim(),beforeName=s.slice(0,idx);
+      if(outside.test(after.slice(0,35))&&/^(?:von|bei|de|chez|of|at|pour|,)/i.test(after))continue;
+      if(/^(?:von|bei|de|chez|of|at|pour)\s+/i.test(after)&&!role.test(after))continue;
+      if(!org.test(s)&&!personal.test(s)&&!quote.test(s))continue;
+      if(!personal.test(s)&&!quote.test(s)&&!role.test(after))continue;
+      if(/(?:über|zu|à propos de|sur)\s+$/i.test(beforeName)&&!quote.test(after))continue;
+      if(/^(?:besuchte|nahm teil|trat auf|sprach bei|war anwesend|traf sich|erschien bei)\b/i.test(after)&&!quote.test(after))continue;
+      if(/(?:ohne|keine? Aussagen? von|nur der Name|Name)\s+$/i.test(beforeName))continue;
+      voices.add(n);
+    }
+    if(!org.test(s))continue;
+    // Unlisted people require a direct attribution by name and employer.
+    const fragments=[
+      new RegExp("("+proper+")\\s*(?:,? (?:Stratege|Strategin|Analyst|Analystin|Chef|Chefin|Chefstratege|Chefstrategin|Direktor|Fondsmanager|CEO|CIO))?[, ]+(?:von|bei|für|de|chez|at|of) (?:BlackRock|iShares)\\b","gu"),
+      new RegExp("(?:BlackRock|iShares)[ -](?:Strategin|Stratege|Analyst|Analystin|Chef|Chefin|Chefstratege|Chefstrategin|Direktor|Fondsmanager|CEO|CIO) ("+proper+")","gu")
+    ];
+    for(const rx of fragments)for(const m of s.matchAll(rx)){
+      const n=m[1].replace(nameStop,"");
+      if(!n.includes(" ")||outside.test(n)||org.test(n)||/\b(?:Steuer|Investment|Research|Sprecher|USA|Autor|CIO|CEO|Head|Institut|Management|Studie|Grafik|Portfolio|Holding)\b/i.test(n))continue;
+      if(!personal.test(s)&&!quote.test(s))continue;
+      const prefix=s.slice(0,m.index),suffix=s.slice(m.index+m[0].length);
+      if(/(?:über|sur|about|kritisiert|trifft|besucht)\s*$/i.test(prefix)&&!quote.test(suffix))continue;
+      if(!outside.test(s)||quote.test(suffix)||quote.test(prefix.slice(-12)))voices.add(n);
+    }
+  }
+  const named=[...voices];
+  const mention=actorLines.length>0;
+  if((different.test(scope)||fairy.test(scope)&&/\baladdin\b/i.test(scope))&&!mention&&!named.length)
+    return exclude("Die Fundstelle bezeichnet ein anderes Unternehmen oder eine gleichnamige Figur.");
+  if(noReference&&!named.length){
+    if(/\b(?:Aladdin|GIP|BII|HPS|IBIT|ETHA)\b/i.test(scope))return ask("Bezeichnet das Kürzel oder der Name hier eine Einheit oder ein Produkt von BlackRock?");
+    if(input.complete)return exclude("Alle relevanten Passagen wurden geprüft. Ein Bezug zu BlackRock ist nicht erkennbar.");
+    return ask("Ist der gesamte Artikel geprüft? Bitte fehlende Stellen ergänzen oder einen fehlenden Bezug bestätigen.");
+  }
+  rs.sp=named.join("; ");
+  const relevant=!article?scope:[title,redacted,...stories.filter(s=>named.some(n=>s.includes(n)))].join(" ");
+  const otherOnly=/\b(?:nur|lediglich|bloß|bloss|ausschließlich|ausschliesslich|seulement|uniquement|only|solely)\b/i;
+  const power=/druck auf|unter druck (?:gesetzt|gesetzt|setzte)|rücktritt (?:nahe|gefordert)|legten?.{0,45}rückzug nahe|rückzug nahegelegt|dräng\w*.{0,50}(?:rücktritt|rückzug|abgang)|stim(?:mte|mt|men|mten).{0,40}gegen|gegen (?:die |den |eine |einen )?.{0,34}stimm(?:ten|en|t)|misch\w* sich.{0,45}ein|nähe zur? (?:politik|regierung)|einfluss (?:auf|aus)|übt.{0,20}(?:druck|macht) aus|macht (?:im einsatz|ausüben)|pression sur|vote contre|voté contre|put pressure on/i;
+  const critical=power.test(redacted)||/kritik an (?:den? |das )?(?:BlackRock|iShares)|kritisiert (?:den |die |das )?(?:BlackRock|iShares)|kritisch(?:e\w*)? .{0,18}(?:zu |über |gegen )(?:BlackRock|iShares)|kritischer kommentar.{0,18}blackrock|(?:beschwerde|klage|vorwurf|vorwürfe|protest|ermittlung\w*) gegen (?:BlackRock|iShares)|(?:BlackRock|iShares) (?:in der kritik|ist zu mächtig|wird .{0,60}kritisiert|steht .{0,10}in der kritik|wird verklagt|fait l’objet de critiques|est critiqué)|(?:accuse|critique) BlackRock|greenwashing.{0,30}BlackRock/i.test(relevant);
+  const positive=/\b(?:lobt (?:den |die |das )?(?:BlackRock|iShares)|(?:BlackRock|iShares).{0,35}(?:gelobt|ausgezeichnet|testsieger|prämiert|bestnote|award|rating gewonnen)|lob für (?:BlackRock|iShares))\b/i.test(relevant);
+  rs.ton=critical?"kritisch":positive?"positiv":"neutral";
+
+  // A rule that refers to a product, action or statement needs a syntactic
+  // link to the brand, not just another finance keyword in the article.
+  const source=entity+"(?: Investment Institute)?";
+  const documented=[...stories.filter(context),...(context(title)&&!noVoice.test(title)?[title]:[])];
+  const directRole=match("(?:interview mit|gespräch mit|interview (?:with|avec)|entretien avec|gast(?:beitrag|kommentar|artikel) (?:stammt )?von|tribune de|guest (?:article|commentary) by) (?:[^.!?]{0,54} (?:von|bei|de|chez) )?"+source+"|"+source+"[ -](?:gastbeitrag|interview|chef|stratege|strategin|ceo).{0,45}(?:im gespräch|im interview|verfasst .{0,10}gastbeitrag)");
+  const directPerson=s=>!outside.test(s.slice(0,90))&&(directRole.test(s)||personal.test(s)&&named.some(n=>s.includes(n))||
+    /Gastbeitrag|Gastkommentar|tribune|Interview|Gespräch/i.test(s)&&/(?:BlackRock|iShares)[ -](?:chef|ceo|stratege|strategin|sprecher|geschäftsführer|analyst|fondsmanager)/i.test(s));
+  const interview=authors.length>0||[...stories,title].some(s=>!noVoice.test(s)&&!past.test(s)&&directPerson(s));
+  const figure=/\b(?:grafik|tabelle|chart|graphique|diagramm|abbildung)\b/i;
+  const justFigure=actorLines.length===1&&figure.test(redacted)&&/quelle|source/i.test(redacted);
+  const study=match("(?:studie|erhebung|umfrage|analyse|empfehlung|einschätzung|prognose|aussage|stellungnahme|zitat|ausblick|schätzung|kommentar|erwartung|données|étude|prévision|analyse|sondage|prévisions|données|data|study|forecast|survey|outlook|recommendation)(?: der| des| von| de| du| d[’']| from| by| selon| einer? [^.!?]{1,28} von| eines [^.!?]{1,28} von| seitens) "+source+"|"+source+"[ -](?:studie|analyse|umfrage|ausblick|prognose|einschätzung|empfehlung|kommentar|daten)\\b|\\b(?:daten|zahlen) (?:von|des|laut|der BlackRock-Tochter) Preqin\\b|(?:laut|selon|d’après|d'après) (?:den (?:zahlen|daten) von )?Preqin\\b");
+  const appraisal=match(source+"\\s+(?:(?:und|et|and) [\\p{Lu}][\\p{L}.-]+(?: [\\p{Lu}][\\p{L}.-]+){0,2} )?(?:erwart\\w*|sag\\w*|schreibt|schrieb|erklärt\\w*|meint\\w*|empfiehlt|lobt|prognostiziert|warnt\\w*|begrüßt|kommentiert|betont\\w*|beurteil\\w*|bewerte\\w*|sieht|hält .{0,65} für|bleibt (?:optimistisch|pessimistisch)|rechnet|schätzt|rät|äußert\\w*|äussert\\w*|bestätigt|sagt zu|veröffentlicht|attend|prédit|prévoit|estime|préconise|pense|anticipe|recommande|explique|souligne|affirme|says|said|expects|warns|predicts|sees|recommends)\\b|(?:laut|selon|according to|nach (?:angaben|einschätzung|ansicht) von) "+source+",?\\s+(?:dürft\\w*|wird|werden|gilt|sind|[a-zéüäöß]{3,})\\b|"+source+" zufolge\\b|(?:zitiert|befragt) (?:den |die )?"+source+"\\b|"+source+".{0,16}(?:wird zitiert|kommt zu wort|spricht selbst|äußert sich|äussert sich)|(?:BlackRock|iShares)[ -](?:stratege|strategin|analyst|analystin|sprecher|sprecherin|chef|chefin).{0,65}(?:zitiert|erklärt|erwartet|warnt|sagt|rät|meint|empfiehlt|kommentiert|rechnet)");
+  const action=match(source+"(?: (?:hat|haben|hatte|kündigt|will|soll|wird|plant|muss|darf|kann|konnte|möchte))? (?:zahlt .{0,30}Dividende|leitet als konsortialführer|kauft|kaufen|kaufte|übernimmt|übernehmen|übernahm|investiert|investieren|investierte|erwirbt|erwerben|erwarb|eröffnet|öffnet|lanciert|startet|gründet|beteiligt sich|legt.{0,60} auf|setzt.{0,30} auf|nennt.{0,25}neuen|kündigt.{0,75} an|bringt.{0,75}auf den markt|ernennt|beruft|entlässt|bestellt|verpflichtet|erhält|bekommt|gewinnt|beschließt|schließt|präsentiert|gibt.{0,60}bekannt|fusioniert|verkauft|veräußert|senkt|reduziert|erhöht|streicht|baut.{0,55}aus|ändert|genehmigt|sichert sich|kritisiert|überholt|expandiert|kooperiert|met en place|lance|rachète|achète|annonce|investit|nomme|réduit|relève|acquires|buys|launches|announces|introduces|hires|raises|cuts|appoints|invests)\\b|"+source+" (?:hat|hatte|haben|hätten|a|vient de) .{0,92}(?:aufgelegt|lanciert|angekündigt|übernommen|eingeführt|eingestellt|erworben|gekauft|bestellt|berufen|gestartet|investiert|gesenkt|gestrichen|erhöht|veröffentlicht|lancé|acheté)|(?:konsortium mit|gemeinsam mit) "+source+" (?:kauft|übernimmt|erwirbt|investiert)|(?:neue[rns]? |lancement d.un )(?:ETF|fonds|Produkt)s? (?:von |de )"+source+"|"+source+" (?:als|ist) (?:käufer|ankerinvestor|federführend|übernehmer)");
+  const flow=/kurs des iShares|wertentwicklung des iShares|zufl|abfl|flossen.{0,65}\b(?:ab|zu|aus|in)\b|mittelabzug|mittelrückgabe|rückgaben?\b|abgezogen|abflossen|abgeflossen|zugeflossen|mittelbewegungen|flux (?:nets|entrants|sortants)|sorties? (?:de capitaux|nettes)|décollecte|retraits?\b|inflows?|outflows?|redemptions?|(?:nur|reine[rn]?) (?:kurse|kursangaben|kursentwicklung|fondskurs|kursmeldung)|(?:etf|fonds|IBIT|ETHA).{0,25}(?:kurs|notiert|steigt um|fällt um|verliert \d)/i;
+  const fund=/\b(?:iShares|ETF\w*|ETP\w*|fonds\w*|produkt\w*|IBIT|ETHA|trust|funds?)\b/i;
+  const flowOnly=!article&&flow.test(content)&&fund.test(content)||actorLines.some(s=>flow.test(s)&&(fund.test(s)||/bitcoin|krypto|crypto|fonds|etf|ibit|etha/i.test(title)))||
+    context(title)&&flow.test(title)&&fund.test(title)||!article&&/reine (?:kurs|[a-zäöü-]*fluss)(?:- oder fluss)?meldung/i.test(content);
+  const sourceOnly=justFigure||actorLines.length===1&&/^quelle\s*:|^source\s*:/i.test(redacted);
+  const marketVoice=!sourceOnly&&(named.length>0||documented.some(s=>study.test(s)||appraisal.test(s)||
+    /(?:Vertreter|Sprecher|Strategin|Stratege) von BlackRock.{0,70}(?:zitiert|antwortet|kommentiert)/i.test(s)||
+    /(?:eigene |direkte |wörtliche |sinngemäße )?(?:Aussage|Einschätzung|Zitat|Prognose|Stellungnahme) (?:einer?|eines|der|des) (?:BlackRock|iShares)[ -]/i.test(s)||
+    /(?:BlackRock|iShares) (?:spricht|äußert sich) (?:zur?|über|im beitrag)/i.test(s)||
+    /\b(?:spricht|warnt|sagt|empfiehlt|betont|erklärt) (?:der |die |eine? )?(?:BlackRock|iShares)[ -](?:analyst|chef|ceo|strateg|sprecher)/i.test(s)));
+  const isAction=[...actorLines,title].some(s=>!past.test(s)&&action.test(s)&&!/(?:keine?|nicht|ohne) .{0,10}(?:neuigkeit|handlung|neue[rn]? fonds|beteiligt|investiert|kauft)|^(?:falls|wenn|ob) /i.test(s));
+  const evaluation=documented.some(s=>fund.test(s)&&!/(?:ohne|keine?|nicht).{0,30}(?:bewert|verglei|analys|eingeordnet)|(?:nicht|nur) als (?:beispiel|vergleichswert)/i.test(s)&&
+    /(?:bewertet|beurteilt|vergleicht|analysiert|ordnet.{0,60}ein|testet|vergleichstest|empfohlen|testsieger|évalue|analyse|compare|reviewed|assessed)|(?:ausschluss|aufnahme) (?:von |zum )|rebalancing|indexänderung|gebührensenkung|senkt .{0,45}(?:kosten|gebühr)|(?:gebühr|kosten).{0,45}(?:gesenkt|reduziert)/i.test(s));
+  const charged=/\b(?:stimmrechtsmitteilung|stimmrechtsanteil|meldeschwelle|pflichtmitteilung|stimmrechtsmeldung|meldung über (?:die )?stimmrechte|anteilsmeldung|aktionärsliste|beteiligungsmeldung|total voting rights|déclaration de participation)\b/i;
+  const pureStock=/\b(?:blackrock[- ]aktie\w*|blackrock.{0,30}mit seiner aktie|aktie\w* (?:von|der) BlackRock|aktienkurs (?:von|der) BlackRock|action BlackRock|blackrock (?:shares|stock))\b/i;
+  const listOnly=/\b(?:nur|lediglich|ausschließlich|ausschliesslich|bloß|bloss|einzig)\b.{0,60}(?:aufzählung|auflistung|als aktie|anbieterübersicht|einer liste|der liste|tabelle|zeile|tabelleneintrag|rangliste|als name|der name|namensnennung|als anteil|bloßer name|in einer biografie)|\b(?:tabelle|liste|rangliste).{0,24}(?:etf|fonds).{0,45}(?:darunter|einschließlich)|^reine (?:namensnennung|aufzählung)|(?:tabelle .{0,30}etfs?.{0,60}ishares|ishares.{0,30}in einer tabelle)|^zur konkurrenz zählen|(?:BlackRock|iShares) ist nur (?:ein|der) name/i;
+  const member=/\b(?:konsortium|anleger|geldgeber|investoren|finanziers|finanzierungspartner|finanzierer|beteiligte|großaktionären?|grossaktionären?|kapitalgeber|investisseurs|actionnaires)\b/i;
+  const background=/\b(?:marktführer|marktführerschaft|marktanteil|der anbieter|ETF-Anbieter|numéro un mondial|à titre d.exemple|einer von vielen anbietern|verwaltet\w*|weltgrößt\w*|weltgrösst\w*|größte[rnms]? |grösste[rnms]? |größter|umfang|größe|grösse|vergleichswert|vergleichsgröße|vergleichsgrösse|wettbewerber[n]?|konkurrenz|branchenprimus|vermögen|beispiel|nebenbei|nebenerwähnung|beiläufig|am rande|en passant|leader|encours|part de marché|assets under management|largest|market leader|competitive landscape|référence)\b|(?:deutlich|weiter|weit|klar) vorn|liegt vor |basispunkte.{0,32}(?:mehr|weniger) als|nahm .{0,40}teil|sprach (?:bei|auf|am) |(?:bei|auf) einem treffen sprach|(?:nur|lediglich) (?:erwähnt|genannt)|filet du marché|seulement mentionné/i;
+  const frame=otherOnly.test(redacted)&&/marktführer|als beispiel|anbiet\w*|als einer|vergleichswert|im hintergrund|zur einordnung/i.test(redacted);
+  const standalone=(!article&&/(?:eigene[rnms]?|separate[rnms]?|ganze[rnms]?|ausführliche[rnms]?) (?:absatz|abschnitt|bewertung|analyse)|im mittelpunkt|hauptthema|schwerpunkt des beitrags/i.test(redacted)&&
+    !/(?:ohne|kein\w*|nicht|weder) (?:eine?\w* |im )?(?:eigene\w* |separate\w* )?(?:absatz|abschnitt|analyse|bewertung|hauptthema|mittelpunkt)/i.test(redacted));
+  const centered=/\b(?:BlackRock|iShares|Aladdin) (?:ist|als|steht) (?:zweifelsfrei )?(?:das )?(?:Hauptthema|im Mittelpunkt|im Zentrum)|\b(?:Porträt|Portrait|Artikel|Schwerpunkt|Hauptthema|Bericht) (?:von|über|ist|zu) (?:BlackRock|iShares|Aladdin)/i.test(redacted);
+  const titleFocus=context(title)&&!outside.test(title)&&!/(?:mit|wie|unter anderem|darunter|neben) (?:BlackRock|iShares)|\?$/i.test(title)&&!pureStock.test(title);
+  const activePower=power.test(redacted);
+  rs.thema=TOPIC[(guessTopic(relevant,activePower)||10)-1][0];
+  const roles=redacted.replace(/großaktionär\w*/gi,"großaktionäre").replace(/geldgeber\w*/gi,"geldgeber");
+  const multiple=(member.test(roles)||/mit .{0,50}blackrock,.{0,86}(?:mobilisieren|finanzieren)/i.test(redacted))&&/(?:wie|darunter|unter anderem|neben|gemeinsam|einer von|auch|mehrere|und BlackRock|, BlackRock|BlackRock und|BlackRock, |dont |comme )/i.test(redacted)&&!isAction;
+  const strong=interview||marketVoice||isAction||evaluation||standalone||centered;
+  const focus=centered||titleFocus&&(isAction||interview||evaluation||article&&actorLines.length>1&&actorLines.length*2>=sentences.length);
+  if(!mention&&!named.length&&!strong&&!flowOnly&&!input.complete)
+    return ask("Was steht im Beitrag selbst zu BlackRock? Die Überschrift allein reicht hier nicht.");
+  if(interview)return yes("Interview oder Gastbeitrag","Eine Person von BlackRock gibt das Interview oder ist selbst Autor des Beitrags.");
+  if(!strong&&(charged.test(relevant)||pureStock.test(relevant)||past.test(redacted)||listOnly.test(redacted)&&!multiple&&!activePower)){
+    return exclude(charged.test(relevant)||pureStock.test(relevant)?"Es geht nur um eine Aktie, eine Beteiligung oder eine Pflichtmitteilung.":"Es liegt nur ein Name, ein Listeneintrag oder ein früherer Arbeitgeber vor.");
+  }
+  if(marketVoice)return yes(focus?"dedicated":"significant",named.length?"Die Aussage einer namentlich identifizierten Person von BlackRock ist dem Beitrag zugeordnet.":"Die Passage gibt eine Einschätzung, Aussage oder Untersuchung von BlackRock oder Daten von Preqin wieder.");
+  if(isAction)return yes(focus?"dedicated":"significant","Eine Entscheidung oder Geschäftshandlung von BlackRock ist belegt. Dafür reicht auch ein einzelner Satz.");
+  if(evaluation&&!frame)return yes(focus?"dedicated":"significant","Der Beitrag bewertet ein konkretes Produkt oder beschreibt eine Änderung am Produkt.");
+  if(flowOnly)return yes("brief","Der Bezug beschränkt sich auf Kurse oder Mittelbewegungen eines Produkts. Es liegt keine eigene Aussage von BlackRock vor.","Kurs- oder Flussmeldung");
+  if(sourceOnly)return yes("brief","BlackRock ist nur als Quelle einer Grafik oder Tabelle genannt.");
+  if(multiple)return yes("brief",activePower?"BlackRock übt als Teil einer Aktionärsgruppe Einfluss aus. Die Gruppennennung ist eine kritische Nebenerwähnung.":"BlackRock erscheint als einer von mehreren Beteiligten. Eine eigene Entscheidung oder Aussage ist nicht belegt.");
+  if(activePower||critical||positive){
+    if(/nebenbei|am rande|beiläufig|nebenerwähnung/i.test(redacted))
+      return yes("brief","Die Wertung betrifft BlackRock nur am Rande.");
+    return yes(titleFocus?"dedicated":"significant",activePower?"Der Beitrag beschreibt eine konkrete Einflussnahme von BlackRock.":"Eine eigenständige Bewertung von BlackRock ist belegt.");
+  }
+  if(centered||standalone||aladdin&&titleFocus&&/plattform|software|risiko/i.test(redacted))
+    return yes(focus||aladdin&&titleFocus?"dedicated":"significant","BlackRock oder ein eigenes Produkt ist Hauptthema oder Gegenstand eines eigenen Abschnitts.");
+  if(background.test(redacted)||frame||!article&&background.test(content)&&mention)
+    return yes("brief","Die Erwähnung ordnet den Markt oder die Rolle von BlackRock ein. Eine eigene Aussage, Produktbewertung oder Neuigkeit ist nicht belegt.");
+  if(mention&&actorLines.length>=3&&titleFocus&&article)
+    return yes("dedicated","Titel und mehrere Passagen behandeln BlackRock als Hauptthema.");
+  if(fund.test(scope))return ask("Geht es nur um einen Zahlenwert oder wird das Produkt bewertet? Gibt es eine Aussage von BlackRock oder eine Produktneuigkeit?");
+  return ask("Welche Rolle hat BlackRock? Bitte die konkrete Aussage, Handlung oder den bloßen Hintergrund der Nennung angeben.");
+
+}
+
+// Article evidence lives only in this modal. No manual draft may contain an unconfirmed proposal.
+let assistState=null;
+const asEl=id=>document.getElementById(id);
+const asRead=id=>asEl(id)?.value?.trim()||"";
+const asGroups=["Thema oder Stimme","Nebenerwähnung","Kurs- oder Flussmeldung","Nicht erfasst","Dublette","Anzeige","Tier 3"];
+const asLabel=(options,value)=>options.find(x=>x[0]===value)?.[1]||value||"Keine Angabe";
+function assistLaunch(idx,addition=-1){
+  const fresh=idx<0&&addition<0;
+  return `<div class="assistLaunch"><button class="btn startAssist" ${fresh?'id="newAssist"':""} ${S.itemError||S.saving?"disabled":""} onclick="openAssist(${idx},${addition})"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v5M5 3v18h7M14 3v5h5M8 11h5M8 15h3"/><circle cx="17" cy="17" r="3.5"/><path d="m20 20 2 2"/></svg>Automatisch auswerten</button><span class="note">PDF, Fotos, Text oder kurze Zusammenfassung</span></div>`;
+}
+function asOpenFor(a){
+  return a===assistState&&S.month===a.month&&!S.status?.versandt_am&&!S.itemError&&!S.loading;
+}
+function openAssist(idx=-1,addition=-1){
+  if(assistState||S.saving||S.loading||!S.status||S.status.versandt_am||S.itemError)return;
+  const c=idx>=0?S.cases[idx]:null,x=addition>=0?S.draft.a[addition]:null;
+  if(idx>=0&&(!c||c.index||S.sent.keys[c.item_key])||addition>=0&&!x)return;
+  const meta={title:c?.title||x?.titel||asRead("aTit"),medium:c?.medium||x?.medium||asRead("aMed"),date:c?.date||x?.date||asRead("aDate"),url:c?.url||x?.link||asRead("aLink")};
+  const a=assistState={month:S.month,idx,addition,x,c,key:c?.item_key||"",meta,files:[],read:null,source:x?.src||"",text:"",mode:"note",complete:false,noHit:false,edited:false,ctrl:new AbortController(),busy:false,stage:"input",existing:c?!!S.draft.d[c.item_key]?.z:!!x?.z};
+  const dlg=asEl("assistDialog");
+  dlg.oncancel=e=>{e.preventDefault();asClose();};
+  dlg.onclose=()=>{if(assistState===a&&!dlg.open)asClose();};
+  asInput();dlg.showModal();
+}
+function asClose(force=false){
+  const a=assistState;if(!a||a.busy&&!force)return;
+  assistState=null;a.ctrl.abort();
+  const dlg=asEl("assistDialog");
+  if(dlg.open)dlg.close();
+  dlg.replaceChildren();a.files=[];a.read=null;a.text="";
+}
+function asScreen(stage,title,body,foot){
+  const a=assistState;a.stage=stage;
+  const dlg=asEl("assistDialog");
+  dlg.innerHTML=`<div class="asTop"><div><small>${a.c?esc(a.c.medium)+(a.c.nr?" · #"+esc(a.c.nr):""):"Nachtrag"} · ${esc(S.status.month_de)}</small><h2 tabindex="-1" id="asHeadline">${esc(title)}</h2></div><button id="asCancel" class="textAction" onclick="asClose()">Abbrechen</button></div>
+    <div class="asBody"><div class="msg m-bad" role="alert" hidden id="asError"></div>${body}</div>
+    <div class="asFoot">${foot}</div>`;
+  if(dlg.open)asEl("asHeadline").focus({preventScroll:true});
+  dlg.querySelector(".asBody").scrollTop=0;
+}
+function asError(msg,id){
+  const e=asEl("asError");if(!e)return;
+  e.textContent=msg;e.hidden=false;e.parentElement.scrollTop=0;
+  if(id&&asEl(id)){asEl(id).setAttribute("aria-invalid","true");asEl(id).focus({preventScroll:true});}
+}
+function asMeta(p){
+  return `<div class="two"><label class="f">Medium<input id="asMedium" list="asMedia" autocomplete="off" maxlength="160" placeholder="Name des Mediums" value="${esc(p.medium)}"></label>
+   <label class="f">Erscheinungsdatum<input type="date" id="asDate" value="${esc(p.date)}"></label></div>
+   <label class="f">Überschrift<input id="asTitle" maxlength="480" value="${esc(p.title)}"></label>
+   <label class="f">Direktlink <small> · bei Print optional</small><input type="url" autocomplete="off" id="asUrl" maxlength="500" placeholder="https://…" value="${esc(p.url)}" ${assistState.c?.url?"readonly":""}></label>
+   <datalist id="asMedia">${S.media.map(m=>`<option value="${esc(m)}"></option>`).join("")}</datalist>`;
+}
+function asGetMeta(){
+  const m=asRead("asMedium");
+  const medium=S.media.find(x=>x.toLowerCase()===m.toLowerCase())||m;
+  return {medium,title:asRead("asTitle"),url:asRead("asUrl"),date:asRead("asDate")};
+}
+function asSource(value){
+  return `<label class="f">Wo hast du den Beitrag geprüft?<select id="asSource">${opts(SOURCES.map(t=>[t,t]),value,"Quelle auswählen")}</select></label>`;
+}
+function asInput(info=""){
+  const a=assistState,m=a.meta;
+  asScreen("input","Artikel auswerten",`
+    ${a.c?`<p class="asTitle">${esc(m.title)}</p><p class="asHint">${esc(m.medium)} · ${esc(fDate(m.date)||"Datum offen")}</p>`:""}
+    ${a.existing?'<p class="msg m-warn">Ein manueller Entwurf liegt vor. Erst mit der Bestätigung ersetzt du ihn.</p>':""}
+    ${info?`<p class="msg m-warn" role="status">${esc(info)}</p>`:""}
+    ${asSource(a.source)}
+    <div id="asEvidence">
+      <label class="asFile">+ PDF, Fotos oder Scans hinzufügen<input id="asFiles" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.heic,.heif,application/pdf,image/*" onchange="asAddFiles(this)"></label>
+      <div id="asFileList"></div>
+      <p class="asHint">Ein Artikel je Auswertung. Mehrere Teile in Lesereihenfolge hinzufügen. Nur Material verwenden, das du verarbeiten darfst.</p>
+      <label class="f">Artikeltext, Auszug oder eigene Zusammenfassung<textarea id="asText" maxlength="150000" rows="4" placeholder="Was steht im Beitrag über BlackRock, iShares oder Aladdin?">${esc(a.text)}</textarea></label>
+      <div class="two"><label class="f">Art der Texteingabe<select id="asMode">${opts([["note","Kurzangabe oder Auszug"],["article","Ganzer Artikel"]],a.mode)}</select></label>
+      <label class="tick"><input id="asComplete" type="checkbox" ${a.complete?"checked":""}>Alle relevanten Passagen enthalten</label></div>
+    </div>
+    <label class="tick"><input id="asNoHit" type="checkbox" onchange="asNoHitChange()" ${a.noHit?"checked":""}>Vollständigen Beitrag geprüft, kein Bezug zu BlackRock oder seinen Marken</label>
+    <details class="asMeta" ${!a.c||!m.date||!m.medium?"open":""}><summary>${a.c?"Artikeldaten prüfen":"Artikeldaten · fehlende Angaben werden nach Möglichkeit erkannt"}</summary>${asMeta(m)}</details>
+    <p class="asHint">Die Auswertung erfolgt auf diesem Gerät. Die App lädt bei Bedarf Software zur Texterkennung. Dateien und eingegebener Artikeltext bleiben im Browser und werden beim Schließen verworfen.</p>
+    `,`<span class="asHint">Noch keine Übernahme</span><button class="btn" id="asRun" onclick="asRun()">Auswerten</button>`);
+  asList();asNoHitChange();
+}
+function asNoHitChange(){asEl("asEvidence").hidden=asEl("asNoHit").checked&&!asRead("asText")&&!assistState.files.length;}
+function asList(){
+  const a=assistState;
+  asEl("asFileList").innerHTML=a.files.map((file,i)=>`<div class="asFileRow"><span>${i+1}. ${esc(file.name)}</span><button class="ghost" aria-label="Teil ${i+1} nach oben" ${!i?"disabled":""} onclick="asMove(${i},-1)">↑</button><button class="ghost" aria-label="Teil ${i+1} nach unten" ${i===a.files.length-1?"disabled":""} onclick="asMove(${i},1)">↓</button><button class="textAction" aria-label="Teil ${i+1} entfernen" onclick="asMove(${i},0)">Entfernen</button></div>`).join("");
+}
+function asMove(i,d){
+  const a=assistState,f=a.files.splice(i,1)[0];if(d)a.files.splice(i+d,0,f);
+  a.read=null;asList();
+}
+function asAddFiles(input){
+  const a=assistState,next=[...a.files,...input.files];input.value="";
+  if(next.length>24||next.reduce((n,f)=>n+f.size,0)>80*1024*1024)return asError("Bitte höchstens 24 Dateien mit zusammen 80 MB auswählen.");
+  if(next.some(f=>!f.size||!(/\.(?:png|jpe?g|webp|heic|heif|pdf)$/i.test(f.name)||/^image\/(?:jpeg|png|heic|heif|webp)$|^application\/pdf$/.test(f.type))))return asError("Bitte PDF, JPG, PNG, WebP oder ein vom Gerät lesbares Foto auswählen. Leere Dateien sind nicht möglich.");
+  asEl("asError").hidden=true;a.files=next;a.read=null;asList();
+}
+function asProgress(msg){
+  asScreen("processing","Artikel wird geprüft",`<p role="status" id="asProgress">${esc(msg)}</p><progress class="asProgress"></progress><p class="asHint">Die Auswertung kann bei mehreren Seiten etwas dauern. Du kannst sie jederzeit abbrechen.</p>`,'<span class="asHint">Noch keine Übernahme</span>');
+}
+function asProof(){
+  const a=assistState;
+  if(!a.read||a.noHit)return "";
+  return `<div class="asHint">${a.files.length} Datei(en) · ${a.read.pages} Seite(n)</div>
+    ${a.read.warnings.map(x=>`<p class="msg m-warn">${esc(x)}</p>`).join("")}
+    <details><summary>Erkannten Text kontrollieren</summary><div class="asTextRead">${esc(a.read.text)}</div></details>`;
+}
+function asIssues(p,ready=false){
+  const a=assistState;
+  if(!a.source||!SOURCES.includes(a.source))return ["Bitte die tatsächlich geprüfte Quelle wählen.","asSource"];
+  if(!p.medium||!medInfo(p.medium)||!mediumKnown(p.medium))return ["Bitte das Medium aus der Medienliste auswählen.","asMedium"];
+  const m=medInfo(p.medium);
+  if(m.since&&m.since>a.month)return ["Das Medium wird erst ab "+m.since+" im Medienkreis geführt.","asMedium"];
+  if(m.f==="agency")return ["Bitte das veröffentlichende Medium auswählen. Agenturen selbst zählen nicht.","asMedium"];
+  if(!p.date||!/^\d{4}-\d{2}-\d{2}$/.test(p.date)||!p.date.startsWith(a.month+"-")||isNaN(Date.parse(p.date))||!new Date(p.date).toISOString().startsWith(p.date))return ["Das Datum der ersten Veröffentlichung muss im "+S.status.month_de+" liegen. Bitte den Monat oder das Datum prüfen.","asDate"];
+  if(!p.title||p.title.length<3||p.title.length>480||/\n/.test(p.title))return ["Bitte die Überschrift des Artikels eintragen.","asTitle"];
+  if(p.url&&(!safeUrl(p.url)||p.url.length>500||/[?&](?:access_token|key|token|password|signature|session|authorization)=/i.test(p.url)))return ["Bitte einen gültigen Artikel-Link ohne Zugangsdaten eintragen.","asUrl"];
+  if(a.c?.url&&p.url!==a.c.url)return ["Bitte den ursprünglichen Artikel prüfen.","asUrl"];
+  if(p.url){
+    const host=new URL(p.url).hostname.replace(/^www\./,"");
+    const domains=Object.values(S.panel.media).filter(x=>x.hosts?.includes(host));
+    if(domains.length&&!domains.some(x=>x.g===m.g))return ["Medium und Artikel-Link passen nicht zusammen. Bitte die Quelle prüfen.","asMedium"];
+    if(!domains.length&&!m.hosts){
+      const groups=new Set([...S.items,...S.prevItems].filter(r=>r.g&&safeUrl(r.u)&&new URL(r.u).hostname.replace(/^www\./,"")===host).map(r=>r.g));
+      if(groups.size===1&&!groups.has(m.g))return ["Medium und Artikel-Link passen nicht zusammen. Bitte die Quelle prüfen.","asMedium"];
+    }
+  }
+  if(!ready)return null;
+  if(!asGroups.includes(p.group))return ["Bitte den Bezug zu BlackRock präzisieren.","asGroup"];
+  if(m.t==="3"&&p.group!==asGroups[6])return ["Das Medium ist Tier 3. Es kommt nur die Einordnung „Tier 3“ infrage.","asGroup"];
+  if(m.t!=="3"&&p.group===asGroups[6])return ["Dieses Medium gehört nicht zu Tier 3.","asGroup"];
+  if(!p.reason?.trim()||p.reason.length>500)return ["Bitte die Entscheidung kurz begründen.","asReason"];
+  if(p.group==="Dublette"){
+    const other=asDupOptions(p).find(r=>(r.u||r.k)===p.dub);
+    if(!other)return ["Bitte den bereits erfassten Beitrag aus demselben Medium auswählen.","asDuplicate"];
+  }
+  if(p.z==="ja"){
+    if(!TOPIC.some(x=>x[0]===p.thema))return ["Bitte das Thema auswählen.","asTopic"];
+    if(!TONE.some(x=>x[0]===p.ton))return ["Bitte den Ton auswählen.","asTone"];
+    if(p.group===asGroups[0]&&!ART.some(x=>x[0]===p.art&&x[0]!=="brief"))return ["Bitte die Art des Beitrags angeben.","asArt"];
+    if(p.group==="Anzeige"&&!BRAND_RX.test(p.title))return ["Eine Anzeige ohne Marke im Titel wird als „Nicht erfasst“ eingeordnet.","asGroup"];
+    if((PAID_RX.test(p.title)||WIRE_TITLE_RX.test(p.title))&&p.group!=="Anzeige")return ["Bezahlte Beiträge und Verteilertexte können nicht redaktionell gezählt werden.","asGroup"];
+    if(BRAND_RX.test(p.title)&&!p.prom)return ["Eine Marke steht bereits in der Überschrift. Bitte die Angabe prüfen.","asProm"];
+    if(p.sp?.length>400||p.sp?.split(";").some(s=>s.trim().length>95))return ["Bitte nur die Namen der BlackRock-Sprecher eintragen.","asSpeaker"];
+  }
+  return null;
+}
+function asNormalize(p){
+  const n=asGroups.indexOf(p.group);
+  p.z=[0,1,2,5].includes(n)?"ja":n===4?"Dublette":n>=0?"nein":"";
+  p.art=n===0?(p.art&&p.art!=="brief"&&p.art!=="Anzeige"?p.art:"significant"):n===5?"Anzeige":n===1||n===2?"brief":"";
+  if(n!==0)p.sp="";
+  if(n!==4)p.dub="";
+  if(p.z==="ja"&&BRAND_RX.test(p.title))p.prom=true;
+  return p;
+}
+function asDupOptions(p){
+  const g=medInfo(p.medium)?.g;
+  return [...S.items,...S.prevItems].filter(r=>r.s==="ja"&&g&&r.g===g&&r.k!==assistState.key&&
+    (safeUrl(r.u)||/^P[a-z0-9]+$/i.test(r.k))&&(!p.url||normUrl(p.url)!==normUrl(r.u))&&(!r.d||r.d<=p.date)).sort((x,y)=>Number(sameText(y.t,p.title))-Number(sameText(x.t,p.title))||days(x.d,p.date)-days(y.d,p.date));
+}
+async function asIdentity(p){
+  const a=assistState,n=normUrl(p.url),m=medInfo(p.medium),key=n&&crypto.subtle?"U"+[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(n)))].map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,16):"";
+  if(!asOpenFor(a))return true;
+  const same=(url,title,date,medium)=>!!(n&&normUrl(url)===n)||!!((!url||!n)&&p.date===date&&m?.g===medInfo(medium)?.g&&normTitle(title)===normTitle(p.title));
+  if(!a.c){
+    const idx=S.cases.findIndex(c=>same(c.url,c.title,c.date,c.medium));
+    if(idx>=0){
+      asScreen("duplicate","Bereits in der Prüfliste",`<p>${esc(S.cases[idx].title)}</p><p class="msg m-warn">Bitte den vorhandenen Fall verwenden. Der Nachtrag wurde nicht gespeichert.</p>`,'<button class="ghost" onclick="asInput()">Zurück</button><button class="btn" id="asOpenCase">Zum vorhandenen Fall</button>');
+      asEl("asOpenCase").onclick=()=>{asClose();jumpCase(idx);};
+      const current=S.cases[idx];
+      if(!a.x&&!current.index&&!S.sent.keys[current.item_key]){
+        const use=document.createElement("button");use.className="btn";use.id="asUseEvidence";
+        use.textContent="Beleg am Fall auswerten";
+        use.onclick=()=>{
+          a.c=current;a.idx=idx;a.key=current.item_key;a.existing=!!S.draft.d[a.key]?.z;
+          a.meta={medium:current.medium||p.medium,date:current.date||p.date,title:current.title||p.title,url:current.url||p.url};
+          a.pending=null;a.other=false;a.edited=false;
+          asInput("Der Beleg liegt jetzt am vorhandenen Prüffall. Bitte die Zuordnung prüfen.");
+        };
+        asEl("asOpenCase").className="ghost";asEl("asOpenCase").after(use);
+      }
+      return true;
+    }
+  }
+  const exact=[...S.items,...S.prevItems].find(r=>r.k!==a.key&&(key&&r.k===key||same(r.u,r.t,r.d,r.m)));
+  const existing=S.draft.a.some((r,i)=>i!==a.addition&&same(r.link,r.titel,r.date,r.medium));
+  let sent;
+  const fingerprint=await asFingerprint(p);
+  if(!asOpenFor(a))return true;
+  try{sent=JSON.parse(ls("temon-assist-sent-"+a.month)||"[]").includes(fingerprint);}catch{}
+  if(exact||existing||sent){
+    const why=exact?"Schon im Bestand. "+itemTxt(exact):existing?"Für diesen Beitrag gibt es bereits einen Nachtragsentwurf. Bitte dort fortfahren.":"Diese Eingabe wurde bereits bestätigt und wird verarbeitet.";
+    asScreen("duplicate","Kein weiterer Eintrag nötig",`<p class="msg m-warn">${esc(why)}</p><p>Es wurde nichts gespeichert.</p>`,'<button class="ghost" onclick="asInput()">Angaben prüfen</button>');
+    return true;
+  }
+  return false;
+}
+async function asFingerprint(p){
+  const identity=p.url?normUrl(p.url):[medInfo(p.medium)?.id,p.date,normTitle(p.title)].join("/");
+  const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(identity));
+  return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+function asSlugMatch(title,url){
+  if(!url||!title||normTitle(title).split(" ").length<5)return false;
+  const fold=s=>s.toLowerCase().replace(/ß/g,"ss").normalize("NFKD").replace(/\p{M}/gu,"").replace(/([aou])e/g,"$1").replace(/[^a-z0-9]/g,"");
+  const name=fold(title);
+  try{return name.length>=26&&fold(decodeURIComponent(new URL(url).pathname)).includes(name);}catch{return false;}
+}
+function asDupMatch(p){
+  return asDupOptions(p).find(r=>sameText(r.t,p.title)&&(normTitle(r.t)===normTitle(p.title)||days(r.d,p.date)<=3)||
+    days(r.d,p.date)<=3&&(asSlugMatch(p.title,r.u)||asSlugMatch(r.t,p.url)));
+}
+function asAsk(p){
+  const a=assistState;a.pending=p;
+  const q=p.question||"Welche Rolle spielt BlackRock im Beitrag?";
+  asScreen("question","Eine Angabe fehlt",`<h3>${esc(q)}</h3><div class="asHint">Der Fall bleibt offen, bis du die Angaben ergänzt und die Entscheidung bestätigst.</div>
+    <label class="f">Ergänzung<textarea id="asAnswer" placeholder="Zum Beispiel eine konkrete Aussage oder der Zusammenhang der Erwähnung"></textarea></label>
+    <label class="tick"><input id="asAnswerComplete" type="checkbox" ${a.complete?"checked":""}>Alle relevanten Passagen enthalten</label>
+    ${asProof()}`,`<button class="ghost" onclick="asInput()">Zurück</button><button id="asEdit" class="textAction" onclick="asEdit()">Selbst einordnen</button><button class="btn" id="asRecheck" onclick="asAnswer()">Erneut auswerten</button>`);
+}
+function asAnswer(){
+  const a=assistState,value=asRead("asAnswer");
+  if(!value&&!asEl("asAnswerComplete").checked)return asError("Bitte die fehlende Information ergänzen.","asAnswer");
+  a.complete=asEl("asAnswerComplete").checked;
+  a.text=[a.text,value].filter(Boolean).join("\n");
+  asRun(true);
+}
+async function asRun(retry=false){
+  const a=assistState;
+  if(!a||!asOpenFor(a)||a.busy||(!retry&&a.stage!=="input"))return;
+  if(!retry){
+    a.meta=asGetMeta();a.noHit=asEl("asNoHit").checked;a.source=asRead("asSource");a.mode=asRead("asMode");
+    a.complete=asEl("asComplete").checked;a.text=asRead("asText");
+    if(!a.source)return asError("Bitte die geprüfte Quelle auswählen.","asSource");
+    if(!a.noHit&&!a.text&&!a.files.length)return asError("Bitte einen Text eingeben, Dateien auswählen oder den fehlenden Bezug bestätigen.","asText");
+    if(a.noHit&&(a.text||a.files.length))return asError("Bitte entweder den Text bzw. die Dateien auswerten oder sie vorher entfernen und „kein Bezug“ wählen.");
+    a.edited=false;a.other=false;a.isDupe=false;a.pending=null;
+  }
+  try{
+    asProgress("Die Zählregeln werden geprüft …");
+    if(a.files.length&&!a.read){
+      a.read=await readEvidence([...a.files],t=>{if(asOpenFor(a)&&asEl("asProgress"))asEl("asProgress").textContent=t;},a.ctrl.signal);
+      if(!asOpenFor(a))return;
+    }
+    const text=[a.read?.text,a.text].filter(Boolean).join("\n\n");
+    if(a.read?.blocked){
+      asInput("Der Artikel ist unvollständig oder nicht lesbar. Bitte fehlende Teile ergänzen, unleserliche Seiten ersetzen oder stattdessen eine Zusammenfassung eingeben.");
+      asEl("asFileList").insertAdjacentHTML("afterend",asProof());return;
+    }
+    if(text.length>180000){asInput("Der Text ist zu lang. Bitte nur den einzelnen Artikel oder die relevanten Passagen verwenden.");return;}
+    const mode=a.read||a.mode==="article"||a.text.length>700?"article":"note";
+    const p=localProposal({...a.meta,text,month:a.month,mode,complete:a.complete,noHit:a.noHit,source:a.source});
+    if(p.blocked){
+      asInput(p.question||"Artikeldaten und Beleg passen nicht zusammen. Bitte die Quelle prüfen.");
+      asEl("asMedium").closest("details").open=true;
+      if(a.read)asEl("asFileList").insertAdjacentHTML("afterend",asProof());
+      return;
+    }
+    for(const k of ["medium","title","date","url"])if(a.meta[k])p[k]=a.meta[k];
+    if(!a.c&&!p.medium&&p.url&&safeUrl(p.url)){
+      const h=new URL(p.url).hostname.replace(/^www\./,"");
+      const hits=Object.values(S.panel.media).filter(x=>x.hosts?.includes(h)&&(!x.since||x.since<=S.month));
+      if(hits.length===1)p.medium=hits[0].n;
+    }
+    a.meta={medium:p.medium,title:p.title,date:p.date,url:p.url};
+    const issue=asIssues(p);
+    if(issue){asInput(issue[0]);asEl("asMedium").closest("details").open=true;asEl(issue[1])?.setAttribute("aria-invalid","true");return;}
+    if(await asIdentity(p)||!asOpenFor(a))return;
+    if(medInfo(p.medium)?.t==="3")Object.assign(p,{z:"nein",group:"Tier 3",reason:"Tier 3 gehört nicht zur Zählung des Berichtsmonats.",question:""});
+    if(p.question||!p.group||!p.z)return asAsk(p);
+    a.pending=asNormalize(p);
+    const match=asDupMatch(p);
+    if(match&&p.z==="ja")return asResolveDuplicate(match);
+    const bad=asIssues(p,true);
+    if(bad)return asEdit(bad[0]);
+    asPreview();
+  }catch(e){
+    if(!asOpenFor(a)||e.name==="AbortError")return;
+    asInput("Auswertung angehalten. "+(e.message||"Bitte die Eingabe prüfen und erneut versuchen."));
+  }
+}
+function asResolveDuplicate(r){
+  const a=assistState;
+  asScreen("duplicate","Mögliche Dublette",`<p>Im selben Medium wurde bereits ein sehr ähnlicher Beitrag erfasst.</p><div class="asDup">${esc(itemTxt(r))}<p>${sourceLink(r.u,"Vorhandenes Original öffnen")}</p></div><p>Handelt es sich um denselben Text?</p>`,`<button class="ghost" onclick="asInput()">Zurück</button><button class="ghost" id="asDistinct">Anderer Beitrag</button><button class="btn" id="asSame">Derselbe Beitrag</button>`);
+  const note=document.createElement("p");note.className="asHint";
+  note.textContent="Erste Einordnung · "+a.pending.group+" · "+(a.pending.group===asGroups[0]?"Zählbar, falls eigenständig.":"Zählt nicht im Bericht.");
+  asEl("assistDialog").querySelector(".asDup").before(note);
+  asEl("asDistinct").onclick=()=>{a.other=true;asPreview();};
+  asEl("asSame").onclick=()=>{a.pending=asNormalize({...a.pending,group:"Dublette",dub:r.u||r.k,reason:"Derselbe Beitrag wurde im selben Medium schon erfasst."});asPreview();};
+}
+function asEdit(help=""){
+  const a=assistState,p=a.pending;if(!p||a.busy)return;
+  const list=asDupOptions(p);
+  asScreen("edit","Entscheidung korrigieren",`<p class="asTitle">${esc(p.title)}</p>
+    ${help?`<p class="msg m-warn">${esc(help)}</p>`:""}
+    <label class="f">Einordnung<select id="asGroup" onchange="asFields(true)">${opts(asGroups.map(x=>[x,x]),p.group,"Bitte wählen")}</select></label>
+    <div id="asCoverage">
+      <label id="asArtBox" class="f">Art des Beitrags<select id="asArt">${opts(ART.filter(([v])=>v!=="brief"),p.art)}</select></label>
+      <label class="f">Thema<select id="asTopic">${opts(TOPIC,p.thema,"Bitte wählen")}</select></label>
+      <div class="two"><label class="f">Ton<select id="asTone">${opts(TONE,p.ton)}</select></label>
+      <label class="f" id="asSpBox">BlackRock-Sprecher <small> · Namen mit Semikolon trennen</small><input type="text" id="asSpeaker" maxlength="400" value="${esc(p.sp)}"></label></div>
+      <label class="tick"><input id="asProm" type="checkbox" ${p.prom?"checked":""}>BlackRock, iShares oder Aladdin im Titel oder Vorspann</label>
+    </div>
+    <label class="f" id="asDupBox">Bereits erfasster Beitrag<select id="asDuplicate">${opts(list.map(r=>[r.u||r.k,fDate(r.d)+" · "+r.t]),p.dub,list.length?"Original auswählen":"Kein Original in diesem Medium gefunden")}</select></label>
+    <label class="f">Begründung<textarea id="asReason" rows="2" maxlength="500" placeholder="Warum ist die Einordnung zutreffend?">${esc(p.reason)}</textarea></label>
+    <p class="asHint">Nur den Entscheidungsgrund angeben. Bitte keine Passagen aus dem Artikel übernehmen.</p>
+    ${asSource(a.source)}
+    <details class="asMeta"><summary>Artikeldaten korrigieren</summary>${asMeta(p)}</details>
+    ${asProof()}`,`<button class="ghost" onclick="asInput()">Zur Eingabe</button><button id="asReview" class="btn" onclick="asReview()">Vorschau aktualisieren</button>`);
+  asFields(false);
+}
+function asFields(changed){
+  const n=asGroups.indexOf(asRead("asGroup"));
+  asEl("asCoverage").hidden=![0,1,2,5].includes(n);
+  asEl("asArtBox").hidden=n!==0;asEl("asSpBox").hidden=n!==0;asEl("asDupBox").hidden=n!==4;
+  if(changed){
+    const why=["BlackRock ist Thema oder kommt selbst zu Wort.","BlackRock wird nur als Hintergrund erwähnt.","Der Bezug beschränkt sich auf Kurse oder Mittelbewegungen ohne eigene Aussage.","Kein relevanter Bezug zu BlackRock im redaktionellen Beitrag.","Derselbe Text wurde im selben Medium bereits erfasst.","Gekennzeichneter Werbeinhalt mit einer Marke im Titel.","Das Medium steht in Tier 3."][n];
+    asEl("asReason").value=why||"";
+  }
+}
+async function asReview(){
+  const a=assistState;if(!a||!asOpenFor(a)||a.stage!=="edit")return;
+  const p={...a.pending,...asGetMeta(),group:asRead("asGroup"),art:asRead("asArt"),thema:asRead("asTopic"),
+    ton:asRead("asTone"),sp:asRead("asSpeaker"),prom:asEl("asProm").checked,promKnown:true,reason:asRead("asReason").replace(/\s+/g," "),dub:asRead("asDuplicate"),question:""};
+  p.sp=[...new Set(p.sp.split(";").map(s=>s.trim()).filter(Boolean))].join("; ");
+  a.source=asRead("asSource");asNormalize(p);
+  const issue=asIssues(p,true);
+  if(issue){
+    const el=asEl(issue[1]),det=el?.closest("details");if(det)det.open=true;
+    return asError(...issue);
+  }
+  asEl("asReview").disabled=true;
+  if(await asIdentity(p)||!asOpenFor(a))return;
+  if(["title","url","date","medium"].some(k=>a.pending[k]!==p[k]))a.other=false;
+  a.pending=p;a.edited=true;
+  a.meta={medium:p.medium,title:p.title,date:p.date,url:p.url};
+  const match=asDupMatch(p);
+  if(p.z==="ja"&&match&&!a.other)return asResolveDuplicate(match);
+  asPreview();
+}
+function asPreview(){
+  const a=assistState,p=a.pending;
+  const issue=asIssues(p,true);if(issue)return asEdit(issue[0]);
+  const m=medInfo(p.medium),count=p.group===asGroups[0],record=p.z==="ja";
+  const articleKind=p.art==="Anzeige"?"Anzeige":asLabel(ART,p.art);
+  const rows=[["Medium",p.medium+" · Tier "+m.t],["Erstveröffentlichung",fDate(p.date)],["Geprüft in",a.source],["Erfassen",record?"Ja":p.z==="Dublette"?"Als Dublette":"Nein"]];
+  if(record)rows.push(["Art",articleKind],["Thema",asLabel(TOPIC,p.thema)],["Ton",p.ton],["BlackRock-Sprecher",p.sp||"Keine"],["Marke in Titel oder Vorspann",p.prom?"Ja":p.promKnown?"Nein":"Nein vorgeschlagen · bitte prüfen"]);
+  rows.push(["Dublettenprüfung",p.z==="Dublette"?"Derselbe Beitrag im selben Medium":a.other?"Als eigenständig geprüft":"Kein gleicher Link oder passender Titel gefunden"]);
+  const target=p.dub?asDupOptions(p).find(x=>(x.u||x.k)===p.dub):null;
+  const aside=p.group==="Nebenerwähnung"?(m.t==="1"?"Wird separat als Tier-1-Nebenerwähnung ausgewiesen. ":"")+(p.ton==="kritisch"?"Wird bei den kritischen Nebenerwähnungen ausgewiesen.":""):"";
+  asScreen("preview",a.edited?"Korrigierte Vorschau":"Entscheidungsvorschau",`<h3>${p.url?sourceLink(p.url,p.title):esc(p.title)}</h3>
+    <div class="asVerdict ${count?"yes":""}"><b>${esc(p.group)}</b><strong>Zählt im Bericht · ${count?"Ja":"Nein"}</strong></div>
+    <p class="asWhy">${esc(p.reason)}${aside?" "+esc(aside):""}</p>
+    <dl class="asResult">${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+    ${target?`<div class="asDup">Original · ${sourceLink(target.u,itemTxt(target))}</div>`:""}
+    ${!p.url?'<p class="asHint">Ohne Weblink. Medium, Datum und Überschrift dienen zur Zuordnung.</p>':""}
+    ${asProof()}
+    <p class="asHint">Zählregeln vom 16.12.2026 · Vor deiner Bestätigung wird nichts übernommen.</p>
+    ${a.existing?'<p class="msg m-warn">Bestätigen ersetzt den manuellen Entwurf dieses Artikels.</p>':""}`,
+    `<button class="ghost" id="asBack" onclick="asInput()">Zurück</button><button class="textAction" id="asEdit" onclick="asEdit()">Entscheidung korrigieren</button><button class="btn" id="asConfirm" onclick="asConfirm()">Bestätigen und übernehmen</button>`);
+  // A tap on "Auswerten" or "Vorschau aktualisieren" must never carry over to approval.
+  const button=asEl("asConfirm");button.disabled=true;
+  setTimeout(()=>{if(button.isConnected&&asOpenFor(a)&&!a.busy)button.disabled=false;},480);
+}
+function asRow(a){
+  const p=a.pending;
+  const r={"Link (Pflicht)":p.url||"","Medium (wie in Medien/Aliasse)":p.medium,"Datum (TT.MM.JJJJ)":p.date,"Titel":p.title,"Zählt?":p.z,"Herkunft":origin(a.source)};
+  if(a.key)r.item_key=a.key;
+  if(p.z==="ja"){
+    Object.assign(r,{Art:p.art,Thema:p.thema,"Tonalität":p.ton,Prominent:p.prom?"ja":"nein"});
+    const names=p.sp?.split(";").map(s=>s.trim()).filter(Boolean)||[];
+    names.slice(0,3).forEach((name,i)=>r["Sprecher "+(i+1)]=name);
+    if(names.length>3)r["Weitere Sprecher"]=names.slice(3).join("; ");
+  }
+  if(p.z==="Dublette")r.Bemerkung=p.dub;
+  else if(a.other)r.Bemerkung="keine Dublette (in der App geprüft)";
+  return r;
+}
+async function asConfirm(){
+  const a=assistState;
+  if(!a||a.stage!=="preview"||a.busy||S.saving||asEl("asConfirm")?.disabled)return;
+  if(!asOpenFor(a)||!token()||!myName()||myName().length>60)return asError("Bitte Monat, Zugang und Namen prüfen. Die Entscheidung wurde nicht übertragen.");
+  if(a.key&&(S.sent.keys[a.key]||S.cases[a.idx]?.item_key!==a.key)||a.x&&S.draft.a[a.addition]!==a.x)return asError("Der Eintrag hat sich geändert. Bitte neu laden.");
+  const p=a.pending,issue=asIssues(p,true);if(issue)return asError(issue[0]);
+  a.busy=true;S.saving=true;
+  const controls=asEl("assistDialog").querySelectorAll("button");controls.forEach(b=>b.disabled=true);
+  const button=asEl("asConfirm");button.textContent="Stand wird geprüft …";
+  try{
+    const live=await gh(a.month+"/status.json");
+    if(!asOpenFor(a)||live.month!==a.month||live.versandt_am||live.built_at!==S.status.built_at||live.run_url!==S.status.run_url)
+      throw Error("Der Monatsstand hat sich geändert oder wurde abgeschlossen. Bitte neu laden und erneut prüfen.");
+    const fingerprint=await asFingerprint(p);
+    const now=new Date().toISOString();
+    const meta={version:1,approved:true,edited:a.edited,group:p.group,counts:p.group===asGroups[0],reason:p.reason,
+      ruleVersion:"2026-12-16",method:"rules",source:a.source,confirmedAt:now};
+    const doc={typ:a.key?"entscheidungen":"nachtraege",monat:a.month,von:myName(),zeit:now,app:"te-monitoring-assist-1",eintraege:[asRow(a)],assist:meta};
+    button.textContent="Wird übertragen …";
+    a.id=a.id||("app-"+stamp()+"-"+crypto.randomUUID()+".json");
+    await putInbox(a.id,doc,"App: bestätigte Einzelauswertung "+a.month);
+    if(a.key){
+      S.sent.keys[a.key]=now;S.sent.at=now;ls(LS.sent(a.month),JSON.stringify(S.sent));delete S.draft.d[a.key];
+      if(!pendingDrafts().length)S.filters.draft=false;
+    }else{
+      if(a.x)S.draft.a.splice(a.addition,1);
+      const key="temon-assist-sent-"+a.month;
+      let sent=[];try{const prior=JSON.parse(ls(key));if(Array.isArray(prior))sent=prior;}catch{}
+      ls(key,JSON.stringify([...sent,fingerprint].slice(-250)));
+    }
+    saveDraft();a.busy=false;S.saving=false;asClose();
+    S.flash="Bestätigt und übermittelt. Der Agent prüft die Eingabe und aktualisiert den Monatsstand.";S.err="";
+    render();
+    if(a.key&&!asEl("decision-"+a.idx)?.hidden)focusEntry("decision-"+a.idx);else window.scrollTo(0,0);
+  }catch(e){
+    a.busy=false;S.saving=false;
+    controls.forEach(b=>b.disabled=false);button.textContent="Bestätigen und übernehmen";
+    asError("Übernahme nicht bestätigt. "+(e.message||"Bitte die Verbindung prüfen."));
+  }
 }
 
 if(token())loadAll();else{S.loading=false;S.tab="access";render();}
