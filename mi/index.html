@@ -225,6 +225,13 @@ body:has(#assistDialog[open]){overflow:hidden}
 #assistDialog .asChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:7px;margin:12px 0}
 #assistDialog .asChoices button,#assistDialog #asChecked{text-align:left;min-height:44px;white-space:normal;line-height:1.35;font-size:15px}
 #assistDialog #asChecked{margin-top:12px}
+
+#assistDialog .asToneWhy{padding:9px 13px;background:#f2f5f9;border-radius:8px;font-size:14px;line-height:1.45;margin:0 0 12px;color:#29425e}
+#assistDialog .asToneWhy strong{display:block;font-size:15px}
+#assistDialog .asExcerpt p+strong{display:block;margin-top:8px}
+#assistDialog .asToneWhy[data-tone-value="kritisch"]{background:#fff1ea;color:#853510}
+#assistDialog .asToneWhy[data-tone-value="positiv"]{background:#e8f5ee;color:#165542}
+#assistDialog .asSection{font-weight:600;margin-top:5px}
 </style>
 </head>
 <body>
@@ -1599,6 +1606,10 @@ function localProposal(input={}){
   const before=lines.find(l=>/^(?:vorspann|lead|anriss|chapeau|untertitel)\s*:/i.test(l));
   let main=lines.filter(l=>!promptOnly.test(l)&&!headerDate(l)&&!nav.test(l)&&!lookup(l)&&l!==rs.title);
   const sidebar=article?/\b(?:mehr zum thema|lesen sie auch|weitere beiträge|verwandte artikel|à lire aussi|related articles)\s*:.+$/i:/$^/;
+  if(article){
+    const end=main.findIndex((l,i)=>i>0&&/^(?:mehr zum thema|lesen sie auch|weitere beiträge|verwandte artikel|à lire aussi|related articles|das könnte sie auch interessieren|das könnte dich auch interessieren|weiterführende artikel|weitere themen|auch interessant|ähnliche beiträge)\s*[?:]?\s*$/i.test(l));
+    if(end>=0)main.length=end;
+  }
   const content=normalize(main.join(" ")).replace(sidebar,"").trim();
   const first=main.find(l=>l.length>32&&!/^(?:©|bild|urheber|foto|autor|quelle|seiten?|page|zusammengefasst|im folgenden|das wichtigste|[-•])\b/i.test(l));
   const intro=normalize(before||(article&&first||"").split(/(?:[.!?])\s+(?=[A-ZÄÖÜ])/)[0]).slice(0,450);
@@ -1649,7 +1660,7 @@ function localProposal(input={}){
   const org=match(entity);
   const names=new Set(["Larry Fink","Ann-Katrin Petersen","Dirk Schmitz","Philipp Hildebrand","Rick Rieder",
     ...(Array.isArray(panel?.speakers)?panel.speakers:[])]);
-  const sentences=content.replace(/\b(Mio|Mrd|Bio|bzw|ca|Dr|Prof|Nr|Mme|M)\.\s+/g,"$1 ").split(/[.!?]\s+(?=[„»«"'A-ZÀ-Þ0-9])|[;\n]/).map(squash).filter(Boolean);
+  const sentences=content.replace(/\b(Mio|Mrd|Bio|bzw|ca|Dr|Prof|Nr|Mme|M)\.\s+/g,"$1 ").split(/(?<=[!?])\s+|(?<=\.)\s+(?=[„»«"'A-ZÀ-Þ0-9])|[;\n]/).map(squash).filter(Boolean);
   const context=s=>org.test(s)&&!different.test(s)||/\bLarry Fink\b/i.test(s);
   const actorLines=sentences.filter(context);
   const redacted=actorLines.join(". ");
@@ -1719,9 +1730,10 @@ function localProposal(input={}){
   const relevant=!article?scope:[title,redacted,...stories.filter(s=>named.some(n=>s.includes(n)))].join(" ");
   const otherOnly=/\b(?:nur|lediglich|bloß|bloss|ausschließlich|ausschliesslich|seulement|uniquement|only|solely)\b/i;
   const power=/druck auf|unter druck (?:gesetzt|gesetzt|setzte)|rücktritt (?:nahe|gefordert)|legten?.{0,45}rückzug nahe|rückzug nahegelegt|dräng\w*.{0,50}(?:rücktritt|rückzug|abgang)|stim(?:mte|mt|men|mten).{0,40}gegen|gegen (?:die |den |eine |einen )?.{0,34}stimm(?:ten|en|t)|misch\w* sich.{0,45}ein|nähe zur? (?:politik|regierung)|einfluss (?:auf|aus)|übt.{0,20}(?:druck|macht) aus|macht (?:im einsatz|ausüben)|pression sur|vote contre|voté contre|put pressure on/i;
-  const critical=power.test(redacted)||/kritik an (?:den? |das )?(?:BlackRock|iShares)|kritisiert (?:den |die |das )?(?:BlackRock|iShares)|kritisch(?:e\w*)? .{0,18}(?:zu |über |gegen )(?:BlackRock|iShares)|kritischer kommentar.{0,18}blackrock|(?:beschwerde|klage|vorwurf|vorwürfe|protest|ermittlung\w*) gegen (?:BlackRock|iShares)|(?:BlackRock|iShares) (?:in der kritik|ist zu mächtig|wird .{0,60}kritisiert|steht .{0,10}in der kritik|wird verklagt|fait l’objet de critiques|est critiqué)|(?:accuse|critique) BlackRock|greenwashing.{0,30}BlackRock/i.test(relevant);
-  const positive=/\b(?:lobt (?:den |die |das )?(?:BlackRock|iShares)|(?:BlackRock|iShares).{0,35}(?:gelobt|ausgezeichnet|testsieger|prämiert|bestnote|award|rating gewonnen)|lob für (?:BlackRock|iShares))\b/i.test(relevant);
-  rs.ton=critical?"kritisch":positive?"positiv":"neutral";
+  const directTone=relevant.replace(/(?:kein(?:e|en|em|er|es)?|ohne|weder|nicht) (?:jede |direkte |ausdrückliche )?(?:kritik an|lob für|vorwürfe gegen)|(?:kritisiert|lobt|empfiehlt) (?:den |die |das )?(?:BlackRock|iShares)(?:[ -][\wäöüß]+){0,7}? (?:ausdrücklich |explizit )?(?:nicht|keineswegs)\b(?! nur)/gi,"");
+  const critical=power.test(redacted)||/kritik an (?:den? |das )?(?:BlackRock|iShares)|kritisiert (?:den |die |das )?(?:BlackRock|iShares)|kritisch(?:e\w*)? .{0,18}(?:zu |über |gegen )(?:BlackRock|iShares)|kritischer kommentar.{0,18}blackrock|(?:beschwerde|klage|vorwurf|vorwürfe|protest|ermittlung\w*) gegen (?:BlackRock|iShares)|(?:BlackRock|iShares) (?:in der kritik|ist zu mächtig|wird .{0,60}kritisiert|steht .{0,10}in der kritik|wird verklagt|fait l’objet de critiques|est critiqué)|(?:accuse|critique) BlackRock|greenwashing.{0,30}BlackRock/i.test(directTone);
+  const positive=/\b(?:lobt (?:den |die |das )?(?:BlackRock|iShares)|(?:BlackRock|iShares).{0,35}(?:gelobt|ausgezeichnet|testsieger|prämiert|bestnote|award|rating gewonnen)|lob für (?:BlackRock|iShares))\b/i.test(directTone);
+
 
   // A rule that refers to a product, action or statement needs a syntactic
   // link to the brand, not just another finance keyword in the article.
@@ -1754,8 +1766,11 @@ function localProposal(input={}){
   function productContext(){
     if(!article||!mention||!actorLines.some(s=>fund.test(s)))return null;
     const sections=main.map(normalize);
+    // Keep recommendation links and ads outside the scope of the editorial rating.
+    const stop=sections.findIndex(l=>/^(?:Mehr zum Thema|Lesen Sie auch|Weitere Beiträge|Verwandte Artikel|Related articles|À lire aussi)\b/i.test(l));
+    if(stop>=0)sections.length=stop;
     const comparison=/\b(?:fondsvergleich|vergleichstest|fondstest|fondsranking|etf-vergleich|im vergleich|im test|im check|auf dem prüfstand)\b|(?:vergleich|verglichen|vergleichen|auswertung|analyse|test|untersuchung).{0,55}(?:fonds|etfs?\b|products?|funds?)|(?:fonds|etfs?).{0,55}(?:verglichen|im vergleich|im test|schlagen|schlugen|schneiden.{0,30}ab)/i;
-    const position=/\b(?:verlierer|gewinner|verliererseite|gewinnerseite|schlusslichter?|spitzenreiter|testsieger|testverlierer|enttäuschungen|favoriten|unter den besten|unter den schlechtesten|flops?|lichtblicke)\b/i;
+    const position=/\b(?:verlierern?|gewinnern?|verliererseite|gewinnerseite|schlusslichter?|spitzenreiter|testsieger|testverlierer|enttäuschungen|favoriten|unter den besten|unter den schlechtesten|flops?|lichtblicke)\b/i;
     const change=/(?:brach|brachen|verlor|verliert|gewann|gewinnt|blieb|bleibt|stürzte|rutschte|schnitt|schnitten|sank|gestiegen|stieg|fiel|zulegte|legte zu|schlug|rendite|entwickelte|entwicklung|plus|minus|performance|erzielte|einbruch|verlust|zuwachs|hinkte|einbußen|besser|schlechter|übertraf|unterbot|schwächer|stärker)/i;
     const simpleTable=/^(?:tabelle|liste|rangliste|platz\s+\d+|übersicht)\b/i;
     const active=/\b(?:aktiv(?:e[nrms]?| gemanagte[nrms]?) (?:\p{L}*fonds\w*|fondsmanager\w*|strategien|portfolios)|aktive[srn]? management|aktiv gemanagt)\b/iu;
@@ -1763,15 +1778,19 @@ function localProposal(input={}){
     let heading="",distance=0;
     for(let i=0;i<sections.length;i++){
       const l=sections[i];
-      if(l.length<90&&position.test(l)&&!/[.;,]\s*$/u.test(l)&&!/\d+\s*(?:%|Prozent)/i.test(l)&&!context(l)){
+      if(l.length<90&&position.test(l)&&!outside.test(l)&&!/(?:kein\w*|nicht|weder)\b.{0,32}(?:gewinner|verlierer|testsieger|favorit)/i.test(l)&&!/[.;,]\s*$/u.test(l)&&!/\d+\s*(?:%|Prozent)/i.test(l)&&!context(l)){
         heading=l;distance=0;continue;
       }
       distance+=l.length;
-      if(distance>1000||simpleTable.test(l)||l.length<56&&/^[\p{Lu}]/u.test(l)&&!/[.,:!?0-9]/.test(l)&&!context(l)&&l.split(" ").length>=3)heading="";
+      if(distance>1000||simpleTable.test(l)||l.length<68&&/^\p{Lu}/u.test(l)&&!/[.,!?%]|\d+ Prozent/i.test(l)&&!context(l))heading="";
       if(!context(l))continue;
       const name=l.match(/\b(?:BlackRocks?|iShares)\b/i);
       if(!name)continue;
+      const prefix=sections.slice(Math.max(0,i-1),i).concat(l.slice(0,name.index)).join(" ").split(/[.!?]/).at(-1);
+      if(/(?:vergleichswert|bezugsgröße|vergleichsgröße|referenzwert|zum vergleich|vergleichsmaßstab|als referenz|als benchmark)/i.test(prefix))continue;
       const passage=sections.slice(i,i+4).join(" ").slice(name.index).split(/[!?]|\.(?=\s+[A-ZÄÖÜ])/)[0].slice(0,420);
+      if(/(?:kein\w*|nicht|weder)\b.{0,32}(?:gewinner|verlierer|testsieger|favorit)/i.test(passage))continue;
+      if(/(?:dient\w*|lediglich|nur|bloß|fungiert\w*|galt|gilt).{0,35}(?:vergleichswert|referenzwert|vergleichsgröße|als (?:benchmark|referenz|maßstab))/i.test(passage))continue;
       const labelled=heading||position.test(passage)&&!/(?:kein|nicht|weder).{0,32}(?:gewinner|verlierer|testsieger|favorit)/i.test(passage);
       if(!fund.test(passage)&&!(fund.test(l)&&/von (?:BlackRock|iShares)/i.test(l)))continue;
       const numerical=/\d+(?:[.,]\d+)?\s*(?:%|Prozent|Basispunkte)/i.test(passage);
@@ -1781,11 +1800,130 @@ function localProposal(input={}){
       const activeProduct=active.test(content)&&!/(?:iShares|ETF|ETP|Indexfonds)\b/i.test(passage)&&/(?:fonds|fund)\b/i.test(passage);
       const tag=heading||passage;
       const rank=labelled?(/verlierer|schlusslicht|enttäuschung|flops?/i.test(tag)?"Verlierern":/gewinner|spitzenreiter|testsieger|favoriten|lichtblick/i.test(tag)?"Gewinnern":""):"";
-      return {line:l,active:activeProduct,rank};
+      const continuation=sections.slice(i,i+4).join(" ").slice(name.index).split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ])/)[1]||"";
+      const better=/^(?:Er |Dieser Fonds |Der Fonds |Der ETF |Dieser ETF |Dennoch |Damit |Trotzdem ).{0,46}(?:übertraf|besser (?:ab|als)|schlug |Testsieger|empfehlenswert|ausgezeichnet)/i.test(continuation);
+      const loss=!better&&/(?:brach|verlor|verliert|fiel|sank|stürzte|minus|hinkte|abgeschlagen|schlechter|enttäusch|blieb hinter|bleibt hinter|rutschte|büßte|büsste|verlust|einbruch)/i.test(passage)&&!/(?:weniger als|verlor (?:nur|lediglich) |besser (?:ab|als)|schlug (?:den|seinen) |übertraf|abflüsse|zuflüsse|fluss|volumen|mittelabzug)/i.test(passage);
+      return {line:l,active:activeProduct,rank,heading,loss,ambiguous:/gewinner/i.test(tag)&&/verlierer/i.test(tag)};
     }
     return null;
   }
+  // Rate the named product in context. A return, a loss, a price ranking or
+  // a critical market forecast is not in itself an opinion about its provider.
+  function productTone(assessment){
+    const brand=/\b(?:BlackRocks?|iShares)\b/i;
+    const outsider=/\b(?:amundi|vanguard|dws|ubs|jpmorgan|deutsche bank|goldman sachs|fidelity|invesco|allianz|state street|abaris|wisdomtree|xtrackers|dnb|lyxor|nordea|anderer anbieter|konkurrent(?:en)?|wettbewerber)\b/i;
+    const negative=/(?:zu teuer|überteuert|(?:nicht|kaum) empfehlenswert|keine empfehlung|nicht zu empfehlen|schlechte wahl|fehlgriff|durchgefallen|fällt (?:im test )?durch|enttäusch(?:t|te|end|ung)|kritikwürdig|mangelhaft|ungenügend|flop|fehlkonstruktion|hält (?:sein |das )?versprechen nicht|rechtfertigt .{0,30}gebühren nicht|verfehlt .{0,35}(?:versprechen|anlageziel)|décevant|trop cher|overpriced|disappointing|poor value)/i;
+    const praise=/(?:überzeugt(?:e|end)?\b(?! (?:uns |die tester |die redaktion )?(?:nicht|kaum|keineswegs)\b)|hervorragend|sehr gut\b|testsieger|vorbildlich|erstklassig|empfehlenswert|ausgezeichnet|bestnote|klare kaufempfehlung|excellent choix|highly recommended)/i;
+    const negate=/(?:\bnicht(?! nur\b)|\bkein(?:e|en|em|er|es)?|\bweder|\bohne|\bkeineswegs|\bkeinesfalls|\bnie|\bkaum|\bnot|\balles andere als)\b(?:\s+\S+){0,4}\s*$/i;
+    const evalVerb=/(?:kritisiert|beanstandet|bemängelt|rügt|warnt vor|rät (?:dringend )?ab von|verreißt|kritik an|critique|déconseille|warns against)\b/i;
+    const favorable=/(?:lobt|empfiehlt|lob für|zeichnet .{0,20}aus|recommande|praises)\b/i;
+    const hit=(s,rx)=>{
+      const m=rx.exec(s);
+      return !!m&&!negate.test(s.slice(0,m.index).split(/[,;]|\b(?:aber|und|doch|hingegen)\b/i).at(-1))&&!/^\s*(?:nicht(?! nur\b)|keinesfalls|keineswegs|kein(?:e|en|em|er|es)?)\b/i.test(s.slice(m.index+m[0].length));
+    };
+    let bad=false,good=false,neutralReview=false;
+    const targets=[title,...actorLines];
+    // Carry a judgment across one sentence only with an unambiguous product.
+    if(article&&actorLines.length===1&&fund.test(actorLines[0])&&brand.test(actorLines[0])){
+      const next=sentences[sentences.indexOf(actorLines[0])+1]||"";
+      const names=actorLines[0].match(/\b(?:BlackRocks?|iShares)\b/gi);
+      if(names?.length===1&&!outsider.test(actorLines[0])&&!outsider.test(next)&&!brand.test(next)
+          &&/^(?:Die Redaktion|Das Magazin|Die Tester) (?:kritisiert|kritisieren|lobt|loben|empfiehlt|empfehlen) (?:den|diesen) (?:Fonds|ETF)(?:[.!]|$| (?:für|wegen) (?:seine|dessen|die))/i.test(next)){
+        targets.push(next.replace(/ (?:den|diesen) (Fonds|ETF)/i," den "+names[0]+" $1"));
+      }
+    }
+    for(const sentence of targets){
+      if(!brand.test(sentence)||/\?\s*$/.test(sentence))continue;
+      // Only carry the same subject into a second adjective, never a new named fund.
+      const joined=sentence.replace(/,\s*(?:aber|doch|hingegen|jedoch)\s+(?=(?:(?:viel|deutlich|auch|dennoch|zugleich|gleichzeitig|leider|sehr|zu|nicht|ebenfalls|überaus|insgesamt|ausgesprochen)\s+){0,4}(?:teuer|gut|empfehlenswert|überteuert|überzeugend|vorbildlich|enttäuschend|hervorragend|mangelhaft|erstklassig|ausgezeichnet|kritikwürdig)\b)/gi," und ");
+      for(let part of joined.split(/\s*(?:[;!?]|,\s*(?:aber|dagegen|während|doch|jedoch|hingegen|wohingegen|anders als)\s+|\bund\s+(?=(?:(?:der |die |das )?(?:amundi|vanguard|dws|ubs|ishares|blackrock)\b|(?:der|die|das|ein|eine) (?:[\p{L}-]+ ){0,5}(?:[\p{L}-]*fonds|fund|etf|etp)\b)))\s*/iu)){
+        const mark=part.match(brand);
+        if(!mark||!fund.test(part)||different.test(part))continue;
+        if(/(?:\b(?:wie|ob|falls|wenn)\b.{0,30}(?:kritik|empfehlung)|\b(?:könnte|wäre|würde|angeblich)\b)/i.test(part))continue;
+        const pre=part.slice(0,mark.index).slice(-100),post=part.slice(mark.index+mark[0].length,mark.index+mark[0].length+170);
+        const topic=post.split(/(?:,\s*(?:der|die|das|[A-ZÄÖÜ][a-z]+)\s+|(?:\bim gegensatz zu\b|\banders als\b|\bverglichen mit\b|\bim vergleich zu\b))/i)[0];
+        const afterProduct=/(?:fonds|fund|etf|etp|produkt) von $/i.test(pre)?post:post.match(/^(?:[ -][A-ZÄÖÜ0-9][\wäöüßÄÖÜ&'-]*){0,7}?[ -](?:[\wäöüßÄÖÜ-]*[Ff]onds|[Ff]unds?|ETFs?|ETPs?|[Pp]rodukt|[Tt]rust)\b(.*)$/u)?.[1];
+        const denied=afterProduct!==undefined&&/^\s+(?:ausdrücklich |explizit )?(?:nicht|keineswegs|kaum)\b(?! nur)/i.test(afterProduct);
+        if(denied){neutralReview=true;continue;}
+        if(afterProduct!==undefined&&/^\s+(?:ist|sei|bleibt|gilt als) (?:nicht zu teuer|angemessen|fair bepreist|durchschnittlich|weder gut noch schlecht)/i.test(afterProduct))neutralReview=true;
+        const from=pre.split(/,\s*|\bund\b/i).at(-1);
+        if(!outsider.test(from)&&!/(?:neben|anders als|verglichen mit|vergleich zu|als bei)\s+(?:dem |der |den )?$/i.test(from)){
+          const relation=from.slice(-72);
+          if(/\bempfiehlt (?:ausdrücklich )?(?:keinesfalls|auf keinen fall|keineswegs) (?:den |das |einen kauf des )?$/i.test(relation)){
+            bad=true;
+            continue;
+          }
+          if(/\bempfiehlt (?:ausdrücklich )?(?:keinen kauf des|keinen einstieg in den|nicht den) $/i.test(relation)){
+            neutralReview=true;
+            continue;
+          }
+          if(!/[.?!]/.test(relation)&&!/(?:nicht|kein\w*|ohne)\b.{0,22}(?:kritik|lob|empfehlung)|(?:kritisiert|lobt|empfiehlt) (?:die |den |das )?[^ ]+(?:\s+[^ ]+){0,2}\s+(?:und|wie|als)\b/i.test(relation)){
+            bad ||= /\b(?:rät|raten|riet) (?:vom|von (?:dem|diesem|einem))(?: (?:fonds|etf|etp) von)?\s*$/i.test(relation)&&/^\s+ab\b/i.test(afterProduct||"")&&!negate.test(relation.split(/\brät\b/i)[0]);
+            bad ||= hit(relation,evalVerb)||hit(relation,negative)&&/(?:von|am|der|des|dem|den|für|als|fonds|etf|produkt)\s*$/i.test(relation);
+            good ||= hit(relation,favorable)||hit(relation,praise)&&/(?:von|der|des|dem|den|für|als|fonds|etf|produkt)\s*$/i.test(relation);
+          }
+        }
+        // A critique uttered by BlackRock must not be attributed to BlackRock itself.
+        if(outsider.test(topic)||/^\s*(?:warnt|kritisiert|erwartet|findet|meint|empfiehlt|hält|beurteilt|lobt|bewertet|bezeichnet|nennt|schätzt|sagt|bemängelt|sieht)\b/i.test(post))continue;
+        if(/(?:anders als|verglichen mit|im vergleich zu|als bei|gegenüber)\s+(?:dem |der |den )?$/i.test(pre))continue;
+        if(!fund.test(mark[0]+topic)&&!fund.test(pre.slice(-42)))continue;
+        if(/\b(?:alles andere als enttäuschend|keine enttäuschung)\b/i.test(topic))neutralReview=true;
+        bad ||= hit(topic,/(?:^|\s)überzeugt (?:uns |die tester |die redaktion )?nicht\b(?! nur\b)|\b(?:gebühren|kosten) (?:sind|seien) (?:nicht gerechtfertigt|zu hoch)\b/i);
+        if(/(?:nicht|kein\w*) (?:zu )?(?:den )?(?:verlierern?|gewinnern?)/i.test(topic))continue;
+        bad ||= hit(topic,negative)||hit(topic,/(?:wird|wurde|steht).{0,35}(?:kritisiert|beanstandet|in der kritik)|(?:rät|raten) .{0,24}\bab\b/i);
+        good ||= hit(topic,praise)||hit(topic,/(?:wird|wurde).{0,38}(?:gelobt|empfohlen|prämiert)/i);
+      }
+    }
+    const rubric=assessment?.rank==="Verlierern";
+    let explained=false,judgment="";
+    if(rubric&&assessment.loss&&!assessment.ambiguous){
+      // Require a genuine comparison AND a critical assessment of its value to investors.
+      const index=/(?:vergleichsindex|index[- ]?etf|referenzindex|benchmark|indexfonds|passiv\w* (?:fonds|anlage|strategie)|nasdaq[- ]?\d*[- ]?etf|msci world|\bindex\b)/i;
+      const selected=[title,...sentences].filter((s,i)=>{
+        if(outsider.test(s)||/\b(?:frag\w* (?:sich|uns)|ob|keineswegs|zu unrecht|unbegründet|zurückgewiesen|widerlegt)\b/i.test(s))return false;
+        if(i>1&&outsider.test(sentences[i-2])&&/\b(?:sein\w*|ihr\w*|dessen|deren|des fonds|dies\w*|hier|stattdessen)\b/i.test(s))return false;
+        return !/\?|(?:nicht kritisiert|kein\w* kritik|keineswegs enttäuschend|weder enttäuschend|angeblich|könnte|wäre|würde)/i.test(s);
+      });
+      const benchmark=selected.some(s=>index.test(s));
+      // Mentioning fees and a manager's promise alone is descriptive.
+      const recommendation=selected.find(s=>index.test(s)&&!/(?:kein\w*|nicht|weder|kaum)\b|(?:lobt|kritisiert|empfiehlt|warnt|sagt|rät) (?:der )?(?:BlackRock|iShares)|(?:BlackRock|iShares) (?:lobt|kritisiert|empfiehlt|warnt|rät|sagt)/i.test(s)&&
+        /(?:index|etf|indexfonds|benchmark|passive (?:anlage|strategie))\b.{0,78}?(?:(?:die|das|eine) bessere[rsnm]? (?:fundament|wahl|basis|alternative|lösung|anlage)|vorzuziehen)|(?:empfiehlt|bevorzugt|setzt lieber auf|rät (?:stattdessen )?zu).{0,48}(?:index[- ]?etf|indexfonds|passive (?:anlage|strategie))/i.test(s));
+      const groupCritique=selected.find(s=>/(?:gebühren|kosten).{0,45}(?:nicht wert|nicht gerechtfertigt|zu hoch)|(?:aktive\w* fonds|fondsmanager|manager).{0,70}(?:rechtfertig\w* .{0,40}(?:nicht|kaum)|versagen|gescheitert|verfehl\w* .{0,40}versprechen|halten .{0,35}versprechen nicht)|(?:versprechen|mehrwert|anspruch) (?:wird |wurde )?(?:verfehlt|gebrochen|nicht (?:eingelöst|erfüllt|gehalten))/i.test(s)&&!/(?:nicht (?:zu hoch|verfehlt|gebrochen)|keineswegs|weder|zu unrecht)/i.test(s));
+      explained=benchmark&&!!(recommendation||groupCritique);
+      if(explained){
+        judgment=recommendation||groupCritique;
+        // A running header or page break can precede the sentence without punctuation.
+        const begin=judgment.search(/\b(?:Ein(?:e|en)? (?:\p{L}+ )?|Der |Die |Das )(?:Index-?ETF|Indexfonds|Vergleichsindex|Benchmark|Gebühren|Kosten|Versprechen|Mehrwert|Anspruch)\b/iu);
+        if(begin>0&&!/^(?:Die Redaktion|Wir |Die Tester)/i.test(judgment))judgment=judgment.slice(begin);
+      }
+    }
+    const evaluated=bad||good||neutralReview;
+    const conflict=(bad||explained)&&good;
+    if(conflict)return {evaluated,conflict:true,reason:"Der Beitrag enthält sowohl Lob als auch Kritik am Produkt. Welche Wertung überwiegt?"};
+    if(bad||explained)return {evaluated,tone:"kritisch",judgment,reason:bad?"Der Beitrag kritisiert das Produkt von BlackRock ausdrücklich.":"Die Redaktion zählt den Fonds zu den Verlierern und stellt seinen Mehrwert gegenüber der Indexanlage infrage."};
+    if(good)return {evaluated,tone:"positiv",reason:"Der Beitrag hebt die Qualität des Produkts ausdrücklich positiv hervor."};
+    if(neutralReview)return {evaluated,tone:"neutral",reason:"Die Redaktion ordnet das Produkt ohne ausdrückliches Lob oder Kritik ein."};
+    if(assessment)return {evaluated,tone:"neutral",reason:"Die Redaktion vergleicht die Wertentwicklung. Eine zusätzliche Kritik oder Empfehlung zum Produkt ist nicht erkennbar."};
+    return {evaluated};
+  }
   const assessment=productContext();
+  const verdict=productTone(assessment);
+  const conflict=verdict.conflict||critical&&verdict.tone==="positiv";
+  if(conflict){
+    rs.toneConflict=true;
+    rs.toneReason="Der Beitrag enthält Lob und Kritik. Welche Wertung überwiegt für BlackRock?";
+  }else if(critical){
+    rs.ton="kritisch";
+    rs.toneReason=power.test(redacted)?"Der Artikel beschreibt, wie BlackRock Einfluss nimmt.":"Die Kritik im Beitrag richtet sich gegen BlackRock oder eines seiner Produkte.";
+  }else if(verdict.tone){
+    rs.ton=verdict.tone;rs.toneReason=verdict.reason;
+    if(verdict.judgment)rs.toneEvidence=verdict.judgment;
+  }else if(positive&&!verdict.evaluated&&!/\b(?:nicht|kein\w*)\s+(?:als\s+)?(?:testsieger|ausgezeichnet|prämiert|gelobt)/i.test(directTone)){
+    rs.ton="positiv";rs.toneReason="Der Beitrag lobt BlackRock oder zeichnet ein Produkt aus.";
+  }
+  if(assessment){
+    rs.evidenceLine=assessment.line;rs.evidenceHeading=assessment.heading;
+  }
   const charged=/\b(?:stimmrechtsmitteilung|stimmrechtsanteil|meldeschwelle|pflichtmitteilung|stimmrechtsmeldung|meldung über (?:die )?stimmrechte|anteilsmeldung|aktionärsliste|beteiligungsmeldung|total voting rights|déclaration de participation)\b/i;
   const pureStock=/\b(?:blackrock[- ]aktie\w*|blackrock.{0,30}mit seiner aktie|aktie\w* (?:von|der) BlackRock|aktienkurs (?:von|der) BlackRock|action BlackRock|blackrock (?:shares|stock))\b/i;
   const tableRow=article&&actorLines.length===1&&main.some((line,i)=>
@@ -1804,7 +1942,7 @@ function localProposal(input={}){
   rs.thema=TOPIC[(guessTopic(relevant,activePower)||10)-1][0];
   const roles=redacted.replace(/großaktionär\w*/gi,"großaktionäre").replace(/geldgeber\w*/gi,"geldgeber");
   const multiple=(member.test(roles)||/mit .{0,50}blackrock,.{0,86}(?:mobilisieren|finanzieren)/i.test(redacted))&&/(?:wie|darunter|unter anderem|neben|gemeinsam|einer von|auch|mehrere|und BlackRock|, BlackRock|BlackRock und|BlackRock, |dont |comme )/i.test(redacted)&&!isAction;
-  const strong=interview||marketVoice||isAction||evaluation||assessment||standalone||centered;
+  const strong=interview||marketVoice||isAction||evaluation||verdict.evaluated||assessment||standalone||centered;
   const focus=centered||titleFocus&&(isAction||interview||evaluation||article&&actorLines.length>1&&actorLines.length*2>=sentences.length);
   if(!mention&&!named.length&&!strong&&!flowOnly&&!input.complete)
     return ask("Was steht im Beitrag selbst zu BlackRock? Die Überschrift allein reicht hier nicht.");
@@ -1817,13 +1955,14 @@ function localProposal(input={}){
   if(assessment){
     if(assessment.active)rs.thema=TOPIC[5][0];
     const label=assessment.active?"den aktiv gemanagten BlackRock-Fonds":"das Produkt von BlackRock";
-    const reason=assessment.rank?"Die Redaktion zählt "+label+" im Fondsvergleich zu den "+assessment.rank+". Diese Bewertung des Produkts zählt im Bericht.":"Die Redaktion bewertet die Wertentwicklung im Vergleich mit anderen Fonds oder dem Referenzindex.";
+    const reason=assessment.rank&&verdict.tone==="kritisch"&&!verdict.conflict?"Die Redaktion bewertet "+label+" im Vergleich mit anderen Fonds. Deshalb zählt der Beitrag.":assessment.rank?"Die Redaktion zählt "+label+" im Fondsvergleich zu den "+assessment.rank+". Diese Bewertung des Produkts zählt im Bericht.":"Die Redaktion bewertet die Wertentwicklung im Vergleich mit anderen Fonds oder dem Referenzindex.";
     return {...yes(focus?"dedicated":"significant",reason),evidenceLine:assessment.line};
   }
+  if(verdict.evaluated)return yes(focus?"dedicated":"significant","Die Redaktion beurteilt ein konkretes Produkt von BlackRock.");
   if(evaluation&&!frame)return yes(focus?"dedicated":"significant","Der Beitrag bewertet ein konkretes Produkt oder beschreibt eine Änderung am Produkt.");
-  if(!flowOnly&&!evaluation&&article&&actorLines.length===1&&fund.test(redacted)&&/\d+(?:[.,]\d+)?\s*(?:%|Prozent)/i.test(redacted)&&/\b(?:verlor|verliert|brach|fällt|stieg|kletterte|sank|legte .{0,40} zu|fiel|notiert|im (?:plus|minus))\b/i.test(redacted)&&!/(?:gebühr|kosten|marktanteil|vergleich|bewertung|besser|schlechter|billiger|teurer|günstiger)/i.test(redacted))
+  if(!flowOnly&&!critical&&!evaluation&&article&&actorLines.length===1&&fund.test(redacted)&&/(?:\d+(?:[.,]\d+)?|eins?|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)\s*(?:%|Prozent)/i.test(redacted)&&/\b(?:verlor|verliert|brach|fällt|stieg|kletterte|sank|legte .{0,40} zu|fiel|notiert|im (?:plus|minus))\b/i.test(redacted)&&!/(?:gebühr|kosten|marktanteil|vergleich|bewertung|besser|schlechter|billiger|teurer|günstiger)/i.test(redacted))
     return yes("brief","Die Redaktion nennt lediglich die Wertentwicklung des Produkts ohne eine eigenständige Bewertung.","Kurs- oder Flussmeldung");
-  if(flowOnly)return yes("brief","Der Bezug beschränkt sich auf Kurse oder Mittelbewegungen eines Produkts. Es liegt keine eigene Aussage von BlackRock vor.","Kurs- oder Flussmeldung");
+  if(flowOnly&&!critical)return yes("brief","Der Bezug beschränkt sich auf Kurse oder Mittelbewegungen eines Produkts. Es liegt keine eigene Aussage von BlackRock vor.","Kurs- oder Flussmeldung");
   if(sourceOnly)return yes("brief","BlackRock ist nur als Quelle einer Grafik oder Tabelle genannt.");
   if(multiple)return yes("brief",activePower?"BlackRock übt als Teil einer Aktionärsgruppe Einfluss aus. Die Gruppennennung ist eine kritische Nebenerwähnung.":"BlackRock erscheint als einer von mehreren Beteiligten. Eine eigene Entscheidung oder Aussage ist nicht belegt.");
   if(activePower||critical||positive){
@@ -2121,7 +2260,23 @@ function asExcerpt(a,p){
   const position=needle?idx+Math.max(0,needle.search(/\b(?:BlackRock|iShares)/i)):idx;
   const lastStop=full.lastIndexOf(". ",position-1),start=Math.max(0,lastStop<0?0:lastStop+2,full.lastIndexOf("\n",idx-1)+1,position-80);
   const clip=full.slice(start,position+340).replace(/\s+/g," ").trim().replace(/([.!?])\s+[A-ZÄÖÜ].*$/u,"$1");
-  return `<aside class="asExcerpt"><strong>Fundstelle${page?" · Seite "+page:""}</strong><p>${esc(clip)}${/[.!?]$/.test(clip)?"":"…"}</p></aside>`;
+  // Show a second source only when we can locate it verbatim in this file.
+  let extra="";
+  if(p.toneEvidence){
+    const words=p.toneEvidence.match(/\S+/g)||[];
+    const anchor=words.findIndex(w=>/^(?:index[- ]?etf|indexfonds|gebühren|kosten|versprechen|mehrwert|anspruch|vergleichsindex|benchmark|nasdaq-.*etf)\b/i.test(w));
+    if(anchor>=0){
+      const tokens=words.slice(Math.max(0,anchor-7),anchor+18);
+      const pattern=tokens.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("\\s+");
+      const found=new RegExp(pattern,"i").exec(full);
+      if(found&&Math.abs(found.index-position)>clip.length){
+        const pg=(a.read.starts||[]).filter(s=>s.offset<=found.index).at(-1)?.page;
+        const quote=found[0].replace(/\s+/g," ").trim();
+        extra=`<strong>Urteil im Vergleich${pg?" · Seite "+pg:""}</strong><p>${esc(quote)}${/[.!?]$/.test(quote)?"":"…"}</p>`;
+      }
+    }
+  }
+  return `<aside class="asExcerpt"><strong>Fundstelle${page?" · Seite "+page:""}</strong>${p.evidenceHeading?`<div class="asSection">${esc(p.evidenceHeading)}</div>`:""}<p>${esc(clip)}${/[.!?]$/.test(clip)?"":"…"}</p>${extra}</aside>`;
 }
 const asProductAnswers=[
   ["Produkt wird bewertet oder empfohlen","Thema oder Stimme","Die Redaktion bewertet das Produkt von BlackRock."],
@@ -2212,6 +2367,7 @@ async function asRun(retry=false){
     a.pending=asNormalize(p);
     const match=asDupMatch(p);
     if(match&&p.z==="ja")return asResolveDuplicate(match);
+    if(p.toneConflict&&p.z==="ja")return asResolveTone();
     const bad=asIssues(p,true);
     if(bad)return asEdit(bad[0]);
     asPreview();
@@ -2273,14 +2429,33 @@ async function asReview(){
   asEl("asReview").disabled=true;
   if(await asIdentity(p)||!asOpenFor(a))return;
   if(["title","url","date","medium"].some(k=>a.pending[k]!==p[k]))a.other=false;
+  if(p.ton!==a.pending.ton||p.group!==a.pending.group||p.title!==a.pending.title||p.art!==a.pending.art){
+    p.toneReason="";p.toneConflict=false;p.evidenceHeading="";p.evidenceLine="";p.toneEvidence="";
+  }
   a.pending=p;a.edited=true;
   a.meta={medium:p.medium,title:p.title,date:p.date,url:p.url};
   const match=asDupMatch(p);
   if(p.z==="ja"&&match&&!a.other)return asResolveDuplicate(match);
   asPreview();
 }
+function asResolveTone(){
+  const a=assistState,p=a.pending;
+  asScreen("tone","Ton des Beitrags",`<h3>${esc(p.toneReason)}</h3>
+    ${asExcerpt(a,p)}
+    <div class="asChoices">${TONE.map(([v,label])=>`<button class="ghost" data-tone="${esc(v)}">${esc(label)}</button>`).join("")}</div>
+    <p class="asHint">Die Auswahl führt zur Vorschau. Erst dort bestätigst du die Übernahme.</p>${asProof()}`,
+    '<button class="ghost" onclick="asInput()">Zurück</button>');
+  for(const button of asEl("assistDialog").querySelectorAll("[data-tone]")){
+    button.onclick=()=>{
+      if(a.stage!=="tone"||!asOpenFor(a))return;
+      p.ton=button.dataset.tone;p.toneConflict=false;p.toneReason="Ton nach Prüfung der unterschiedlichen Bewertungen ausgewählt.";
+      a.edited=true;asPreview();
+    };
+  }
+}
 function asPreview(){
   const a=assistState,p=a.pending;
+  if(p.toneConflict&&p.z==="ja")return asResolveTone();
   const issue=asIssues(p,true);if(issue)return asEdit(issue[0]);
   const m=medInfo(p.medium),count=p.group===asGroups[0],record=p.z==="ja";
   const articleKind=p.art==="Anzeige"?"Anzeige":p.art==="significant"&&p.evidenceLine&&!a.edited?"Redaktionelle Produktbewertung (significant)":asLabel(ART,p.art);
@@ -2292,7 +2467,8 @@ function asPreview(){
   asScreen("preview",a.edited?"Korrigierte Vorschau":"Entscheidungsvorschau",`<h3>${p.url?sourceLink(p.url,p.title):esc(p.title)}</h3>
     <div class="asVerdict ${count?"yes":""}"><b>${esc(p.group)}</b><strong>Zählt im Bericht · ${count?"Ja":"Nein"}</strong></div>
     <p class="asWhy">${esc(p.reason)}${aside?" "+esc(aside):""}</p>
-    ${p.evidenceLine&&!a.edited?asExcerpt(a,p):""}
+    ${record&&p.toneReason?`<p class="asToneWhy" data-tone-value="${esc(p.ton)}"><strong>Ton · ${esc(p.ton)}</strong> ${esc(p.toneReason)}</p>`:""}
+    ${record&&p.evidenceLine&&!a.edited?asExcerpt(a,p):""}
     <dl class="asResult">${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
     ${target?`<div class="asDup">Original · ${sourceLink(target.u,itemTxt(target))}</div>`:""}
     ${!p.url?'<p class="asHint">Ohne Weblink. Medium, Datum und Überschrift dienen zur Zuordnung.</p>':""}
@@ -2323,7 +2499,7 @@ function asRow(a){
 }
 async function asConfirm(){
   const a=assistState;
-  if(!a||a.stage!=="preview"||a.busy||S.saving||asEl("asConfirm")?.disabled)return;
+  if(!a||a.stage!=="preview"||a.pending?.toneConflict&&a.pending.z==="ja"||a.busy||S.saving||asEl("asConfirm")?.disabled)return;
   if(!asOpenFor(a)||!token()||!myName()||myName().length>60)return asError("Bitte Monat, Zugang und Namen prüfen. Die Entscheidung wurde nicht übertragen.");
   if(a.key&&(S.sent.keys[a.key]||S.cases[a.idx]?.item_key!==a.key)||a.x&&S.draft.a[a.addition]!==a.x)return asError("Der Eintrag hat sich geändert. Bitte neu laden.");
   const p=a.pending,issue=asIssues(p,true);if(issue)return asError(issue[0]);
@@ -2336,7 +2512,8 @@ async function asConfirm(){
       throw Error("Der Monatsstand hat sich geändert oder wurde abgeschlossen. Bitte neu laden und erneut prüfen.");
     const fingerprint=await asFingerprint(p);
     const now=new Date().toISOString();
-    const meta={version:1,approved:true,edited:a.edited,group:p.group,counts:p.group===asGroups[0],reason:p.reason,
+    const explanation=p.z==="ja"&&p.toneReason?` Ton · ${p.ton}. ${p.toneReason}`:"";
+    const meta={version:1,approved:true,edited:a.edited,group:p.group,counts:p.group===asGroups[0],reason:(p.reason+explanation).length<=500?p.reason+explanation:p.reason,
       ruleVersion:"2026-12-16",method:"rules",source:a.source,confirmedAt:now};
     const doc={typ:a.key?"entscheidungen":"nachtraege",monat:a.month,von:myName(),zeit:now,app:"te-monitoring-assist-1",eintraege:[asRow(a)],assist:meta};
     button.textContent="Wird übertragen …";
