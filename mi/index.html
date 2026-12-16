@@ -247,7 +247,7 @@ function vCases(){
   const list=S.cases;
   if(!list.length)return `<div class="card"><h2>Prüfliste</h2><p>Keine Fälle in der Prüfliste. Weitere offene Treffer ohne Hinweis auf BlackRock im lesbaren Teil stehen in der Excel-Datei im Blatt Restlücken; hinter einer Bezahlschranke klärt nur PMG oder Swissdox, ob einer davon zählt.</p></div>`;
   const te=list.filter(c=>c["Zuständig"]!=="Berater"),be=list.filter(c=>c["Zuständig"]==="Berater");
-  return `<div class="card"><h2>Prüfliste ${esc(S.status.month_de)}</h2><p class="note">${list.length} Fälle, die den Bericht ändern können${S.status.offen_gesamt?` (von ${S.status.offen_gesamt} offenen)`:""}. Artikel öffnen, prüfen, dann tippen. Gespeichert wird gesammelt über die Leiste unten.</p></div>`
+  return `<div class="card"><h2>Prüfliste ${esc(S.status.month_de)}</h2><p class="note">${list.length} Fälle, die den Bericht ändern können. ${S.status.offen_text?esc(S.status.offen_text)+" ":""}Artikel öffnen, prüfen, dann tippen. Gespeichert wird gesammelt über die Leiste unten.</p></div>`
    +te.map(caseCard).join("")+(be.length?`<h3>Grenzfälle für den Berater</h3>`+be.map(caseCard).join(""):"")
    +`<datalist id="media">${S.media.map(m=>`<option value="${esc(m)}">`).join("")}</datalist>`;
 }
