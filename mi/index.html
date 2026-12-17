@@ -17,7 +17,8 @@ header{background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset
 .hrow{display:flex;align-items:center;gap:10px;max-width:960px;margin:0 auto}
 .brand{font-weight:700;font-size:17px;flex:1}
 .brand small{display:block;font-weight:400;font-size:12px;opacity:.75}
-select.month{background:#24406f;color:#fff;border:0;border-radius:8px;padding:7px 10px;font-size:14px}
+select.month{appearance:none;-webkit-appearance:none;background-color:#24406f;background-image:linear-gradient(45deg,transparent 50%,#fff 50%),linear-gradient(135deg,#fff 50%,transparent 50%);background-size:5px 5px;background-position:calc(100% - 14px) 52%,calc(100% - 9px) 52%;background-repeat:no-repeat;color:#fff;border:0;border-radius:8px;padding:8px 27px 8px 10px;font-size:14px}
+select.month option{color:#14284b;background:#fff}
 nav{display:flex;gap:2px;max-width:960px;margin:8px auto 0;overflow-x:auto;-webkit-overflow-scrolling:touch}
 nav button{flex:0 0 auto;background:none;border:0;color:#cbd5e1;font-size:14px;padding:9px 9px;border-bottom:3px solid transparent;cursor:pointer}
 nav button.on{color:#fff;border-bottom-color:#60a5fa;font-weight:600}
@@ -232,6 +233,26 @@ body:has(#assistDialog[open]){overflow:hidden}
 #assistDialog .asToneWhy[data-tone-value="kritisch"]{background:#fff1ea;color:#853510}
 #assistDialog .asToneWhy[data-tone-value="positiv"]{background:#e8f5ee;color:#165542}
 #assistDialog .asSection{font-weight:600;margin-top:5px}
+.taskPanel{padding:18px 20px}
+.taskCounts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.taskCounts button{font:inherit;text-align:left;background:#edf4ff;color:#133f83;cursor:pointer;border:1px solid #d5e4fa;border-radius:10px;padding:13px 15px}
+.taskCounts button:nth-child(2){background:#f5f7fb;color:#354966;border-color:#e4e9f1}
+.taskCounts button:nth-child(3){background:#e8f7f3;color:#075d51;border-color:#c8e8df}
+.taskCounts button:hover,.taskCounts button:focus-visible{outline:2px solid currentColor}
+.taskCounts strong,.taskCounts b,.taskCounts span{display:block}
+.taskCounts strong{font-size:28px;line-height:1.2}
+.taskCounts span{font-size:13px;margin-top:3px}
+#teamMessages{scroll-margin-top:135px;margin:8px 0 14px;overflow-wrap:anywhere}
+.teamSummary,.teamLease{display:flex;align-items:center;gap:4px 15px;flex-wrap:wrap}
+.teamSummary{border-top:1px solid var(--line);margin-top:8px}
+.teamLease{font-size:14px;color:#405678}
+.teamLease.taken{background:#fff5da;padding:10px 12px;border-radius:8px;margin-top:8px}
+.case[aria-busy=true]{cursor:wait;opacity:.72}
+.goodTeam{color:#057356}.badTeam{color:#a43417}.taskPanel .act{font-size:14px}
+@media(max-width:620px){.taskPanel{padding:13px}.taskCounts{grid-template-columns:1fr;gap:6px}
+.taskCounts button{display:grid;grid-template-columns:42px 1fr;grid-template-rows:auto auto;column-gap:12px;padding:10px}
+.taskCounts strong{grid-row:1/3;align-self:center;text-align:center;font-size:23px}
+.taskCounts span{margin-top:0}.taskPanel .leadRow h2{margin-bottom:0;font-size:16px}}
 </style>
 </head>
 <body>
@@ -248,7 +269,7 @@ body:has(#assistDialog[open]){overflow:hidden}
 <dialog id="assistDialog" aria-labelledby="asHeadline"></dialog>
 <script>
 // Die App zeigt den Stand aus dem privaten Repository und schreibt Eingaben dorthin zurück.
-// Im Browser liegen nur Name, Schlüssel und noch nicht gespeicherte Entwürfe, keine Monitoringdaten.
+// Lokal bleiben Zugang, Entwürfe und die Kennung der aktuellen Sitzung. Keine Artikeldateien.
 const OWNER="Dante-sys-arch", REPO="blackrock-monitoring", APP_BRANCH="mi-app", INBOX_BRANCH="monthly-mi/agent-v4";
 const API=`https://api.github.com/repos/${OWNER}/${REPO}`;
 const LS={token:"temon-token",name:"temon-name",month:"temon-month",draft:m=>"temon-draft-"+m,sent:m=>"temon-sent-"+m};
@@ -288,22 +309,386 @@ async function gh(path,ref,kind){
   if(!r.ok)throw new Error(`${path}: HTTP ${r.status}`);
   return kind==="blob"?r.blob():r.json();
 }
-async function putInbox(name,obj,message){
-  const t=token();if(!t)throw new Error("Kein Zugang eingerichtet (Tab Zugang).");
-  const body={message,content:b64(JSON.stringify(obj,null,1)),branch:INBOX_BRANCH};
-  const r=await fetch(`${API}/contents/ops/inbox/${S.month}/${name}`,{method:"PUT",headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json","Content-Type":"application/json"},body:JSON.stringify(body)});
-  if(r.status===401)throw new Error("Schlüssel ungültig oder abgelaufen (Tab Zugang).");
-  if(r.status===403||r.status===404)throw new Error("Der Schlüssel darf nicht schreiben. Bitte einen Schlüssel mit „Contents: Read and write“ anlegen (Tab Zugang).");
-  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(`HTTP ${r.status} ${j.message||""}`);}
+// Pro Tab eine eigene Kennung. Ein echter Reload setzt die eigene Sitzung fort.
+function teamSession(){
+  const id=crypto.randomUUID();
+  try{
+    const key="temon-session",type=performance.getEntriesByType("navigation")[0]?.type;
+    const value=(type==="reload"&&sessionStorage.getItem(key))||id;
+    sessionStorage.setItem(key,value);return value;
+  }catch{return id;}
 }
+const TEAM_ID=teamSession(),LEASE_MS=10*60e3;
+const teamPath=m=>"ops/team/"+m+".json";
+const emptyBoard=()=>({version:1,locks:{},pending:{}});
+let board=emptyBoard(),teamProblem="",teamChanged=false,teamWork=Promise.resolve(),teamActive=Date.now(),teamBusy=false;
+let draftBase={d:{},a:[]},teamReceipts={},teamOffset=0,teamCycle=0;
+const teamNow=()=>Date.now()+teamOffset;
+const teamSerial=fn=>{const p=teamWork.then(fn);teamWork=p.catch(()=>{});return p;};
+const teamWait=i=>new Promise(r=>setTimeout(r,140*(i+1)+Math.random()*240));
+function teamContext(m,cycle){
+  if(!token()||S.month!==m||teamCycle!==cycle||!S.status||S.loading)throw Error("Ansicht gewechselt. Bitte den Fall erneut öffnen.");
+}
+async function teamApi(path,method="GET",body){
+  const t=token();if(!t)throw Error("Bitte den Zugang einrichten.");
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+  try{
+    const url=API+"/"+path+(method==="GET"?(path.includes("?")?"&":"?")+"t="+Date.now():"");
+    const r=await fetch(url,{method,signal:controller.signal,cache:"no-store",
+      headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json","Content-Type":"application/json"},
+      body:body?JSON.stringify(body):undefined});
+    const clock=Date.parse(r.headers.get("date"));if(Number.isFinite(clock))teamOffset=clock-Date.now();
+    if(!r.ok){
+      const reason=r.status===401?"Der Zugang ist abgelaufen.":r.status===403?"Zugriff verweigert oder zu viele Anfragen. Bitte den Zugang prüfen.":"Teamabgleich fehlgeschlagen (HTTP "+r.status+").";
+      throw Object.assign(Error(reason),{status:r.status});
+    }
+    return await r.json();
+  }finally{clearTimeout(timer);}
+}
+async function teamRead(m,ref=INBOX_BRANCH){
+  let f;
+  try{f=await teamApi("contents/"+teamPath(m)+"?ref="+encodeURIComponent(ref));}
+  catch(e){if(e.status===404)return {value:emptyBoard(),sha:null};throw e;}
+  const value=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content),c=>c.charCodeAt(0))));
+  if(!f.sha||value?.version!==1||![value.locks,value.pending].every(x=>x&&typeof x==="object"&&!Array.isArray(x)))
+    throw Error("Der gemeinsame Stand ist unvollständig. Bitte neu laden.");
+  return {value,sha:f.sha};
+}
+function teamLock(k,b=board){
+  const lock=b.locks[k];return lock&&lock.until>teamNow()?lock:null;
+}
+function teamForeign(k,b=board){
+  const x=teamLock(k,b);return x&&x.owner!==TEAM_ID?x:null;
+}
+// Eine Quittung gilt ausschließlich für die konkrete Einreichung und Zeile.
+function teamResult(id,row,i,receipts=teamReceipts){
+  const result=receipts[id]?.rows?.find(x=>x.index===i&&(!row.item_key||x.item_key===row.item_key));
+  return ["accepted","rejected","conflict"].includes(result?.status)?result:null;
+}
+function teamPending(b=board,receipts=teamReceipts){
+  const out=[];
+  for(const [id,p] of Object.entries(b.pending))p.rows.forEach((row,i)=>{
+    if(!teamResult(id,row,i,receipts))out.push({...row,id,typ:p.typ,at:p.at,by:p.by});
+  });
+  return out;
+}
+function teamTrim(b,receipts){
+  for(const k of Object.keys(b.locks))if(!teamLock(k,b))delete b.locks[k];
+  for(const [id,p] of Object.entries(b.pending))
+    if(p.rows.length&&p.rows.every((row,i)=>teamResult(id,row,i,receipts)))delete b.pending[id];
+}
+function teamCaseSig(c){return c?.revision||"";}
+async function teamVersion(c){
+  // Same canonical, compact JSON as the inbox. Ignore list order and the displayed number.
+  const sorted=x=>Array.isArray(x)?x.map(sorted):x&&typeof x==="object"?
+    Object.fromEntries(Object.keys(x).sort().map(k=>[k,sorted(x[k])])):x;
+  const fields=["item_key","medium","title","date","url","agent","index","finding","reason","check","where","route","origin","proposal"];
+  const data=JSON.stringify(fields.map(k=>sorted(c[k]??null)));
+  const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(data));
+  return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+async function teamVersions(cs){
+  const raw=[...cs.cases,...(cs.archive||[]),...(cs.agent||[])];
+  await Promise.all(raw.map(async c=>{c.revision=await teamVersion(c);}));
+}
+function teamMine(c){
+  const k=c.item_key,d=S.draft.d[k];
+  return !c.index&&!teamDone(k)&&!S.sent.keys[k]&&teamLock(k)?.owner===TEAM_ID&&d?.z&&d.basis===teamCaseSig(c);
+}
+function teamInstall(b,receipts=teamReceipts){
+  board=b;teamReceipts=receipts;teamProblem="";
+  const keys={};
+  for(const p of teamPending())if(p.item_key)keys[p.item_key]=p.at;
+  S.sent={keys};
+}
+// An optional refreshed version can differ elsewhere in the month. Pin the
+// evidence of each affected article rather than locking the entire month.
+async function teamLive(m,keys,strict=false){
+  const live=await gh(m+"/status.json");
+  if(live.month!==m||live.versandt_am)throw Error("Der Monat ist abgeschlossen oder hat gewechselt. Bitte neu laden.");
+  const changed=live.built_at!==S.status?.built_at||live.run_url!==S.status?.run_url;
+  if(changed){
+    if(strict||!keys.length)throw Error("Der Monatsstand hat sich geändert. Bitte neu laden und erneut prüfen.");
+    const cs=await gh(m+"/cases.json");checkedCounts(live,cs);
+    await teamVersions(cs);const current=normalizeCases(cs);
+    for(const k of keys){
+      const fresh=current.find(c=>c.item_key===k);
+      if(!fresh||teamCaseSig(fresh)!==teamCaseSig(S.cases.find(c=>c.item_key===k)))
+        throw Error("Der Fall wurde geändert oder bereits erledigt. Bitte neu laden und prüfen.");
+    }
+  }
+  return live;
+}
+function teamEnsureFree(b,k){
+  const other=teamForeign(k,b);
+  if(other)throw Error((other.by||"Ein Teammitglied")+" bearbeitet diesen Artikel bereits.");
+  if(teamPending(b).some(r=>r.item_key===k))throw Error("Die Entscheidung wurde bereits eingereicht. Bitte den Abgleich abwarten.");
+}
+function teamNotice(message){
+  const el=document.getElementById("teamNotice");
+  if(el){el.textContent=message;el.hidden=!message;}
+}
+function teamError(e){
+  const message=e.message||"Bitte die Verbindung prüfen.";
+  if(assistState){asError(message);return;}
+  S.err=message;render();window.scrollTo(0,0);
+}
+function teamEdit(keys,mode="claim"){
+  const m=S.month,cycle=teamCycle;
+  return teamSerial(async()=>{
+    teamContext(m,cycle);
+    if(!myName().trim())throw Error("Bitte unter Zugang deinen Namen eintragen.");
+    for(let i=0;i<5;i++){
+      const {value:b,sha}=await teamRead(m);
+      teamContext(m,cycle);
+      const old=JSON.stringify(b);teamTrim(b,teamReceipts);
+      for(const k of keys){
+        const lock=teamLock(k,b);
+        if(mode==="release"){if(lock?.owner===TEAM_ID)delete b.locks[k];continue;}
+        if(mode==="renew"&&lock?.owner!==TEAM_ID)continue;
+        if(teamForeign(k,b)||teamPending(b).some(r=>r.item_key===k))teamInstall(b);
+        teamEnsureFree(b,k);
+        b.locks[k]={owner:TEAM_ID,by:myName().trim().slice(0,60),until:teamNow()+LEASE_MS};
+      }
+      if(mode==="claim")await teamLive(m,keys);
+      teamContext(m,cycle);
+      if(old!==JSON.stringify(b)){
+        try{
+          await teamApi("contents/"+teamPath(m),"PUT",{branch:INBOX_BRANCH,...(sha?{sha}:{}),
+            message:mode==="release"?"MI: Bearbeitung freigeben":"MI: Bearbeitung reservieren",
+            content:b64(JSON.stringify(b))});
+        }catch(e){if([409,422].includes(e.status)&&i<4){await teamWait(i);continue;}throw e;}
+      }
+      teamContext(m,cycle);
+      const changed=new Set(mode==="renew"?[]:keys);
+      for(const k of new Set([...Object.keys(board.locks),...Object.keys(b.locks)])){
+        if(board.locks[k]?.owner!==b.locks[k]?.owner)changed.add(k);
+      }
+      const previous=S.sent.keys;
+      teamInstall(b);
+      for(const k of new Set([...Object.keys(previous),...Object.keys(S.sent.keys)])){
+        if(previous[k]!==S.sent.keys[k])changed.add(k);
+      }
+      teamUpdateCards([...changed]);return;
+    }
+  });
+}
+async function teamStart(k,action){
+  if(S.saving||S.loading||S.status?.versandt_am||S.sent.keys[k]||teamDone(k)||S.itemError)return;
+  const m=S.month,cycle=teamCycle;
+  const c=S.cases.find(c=>c.item_key===k);if(!c||c.index||S.claiming)return;
+  S.claiming=k;teamActive=Date.now();S.err="";
+  const el=document.getElementById("decision-"+S.cases.indexOf(c));
+  if(el){el.setAttribute("aria-busy","true");el.inert=true;}
+  try{
+    if(teamLock(k)?.owner!==TEAM_ID)await teamEdit([k]);
+    teamContext(m,cycle);
+    if(S.saving||S.sent.keys[k]||teamDone(k))return;
+    if(S.draft.d[k]?.z&&!S.draft.d[k].basis){S.draft.d[k].basis=teamCaseSig(c);saveDraft();}
+    if(action)action();else teamUpdateCards([k]);
+  }catch(e){if(m===S.month&&cycle===teamCycle)teamError(e);}
+  finally{S.claiming="";if(el){el.removeAttribute("aria-busy");el.inert=false;}}
+}
+function teamPause(k){
+  if(S.saving)return;
+  teamEdit([k],"release").catch(teamError);
+}
+function teamLeaseText(k){
+  const l=teamLock(k);
+  if(!l)return '<button class="textAction" onclick="teamStart(\''+k+'\')">'+(S.draft.d[k]?.z?"Entwurf fortsetzen":"Fall übernehmen")+'</button>';
+  if(l.owner!==TEAM_ID)return '<strong>'+esc(l.by)+'</strong> bearbeitet diesen Fall.';
+  return 'Du bearbeitest diesen Fall. <button class="textAction" onclick="teamPause(\''+k+'\')">Pausieren</button>';
+}
+function teamUpdateCards(keys){
+  if(S.tab!=="cases"||!S.status||S.loading)return;
+  for(const k of keys){
+    const i=S.cases.findIndex(c=>c.item_key===k),el=document.getElementById("decision-"+i);
+    if(i>=0&&el)el.outerHTML=caseCard(S.cases[i]);
+  }
+  const hit=document.getElementById("reviewHit");if(hit)hit.textContent=listCount();
+  const summary=document.getElementById("teamSummary");if(summary)summary.outerHTML=teamSummary();
+  renderBar();
+}
+// One fast-forward creates the inbox document and the team-visible pending
+// state together. If another edit wins, retry against its actual commit.
+async function putInbox(name,doc){
+  const m=doc.monat,cycle=teamCycle,keys=(doc.eintraege||[]).map(r=>r.item_key).filter(Boolean);
+  const rows=(doc.eintraege||[]).map(r=>({item_key:r.item_key||"",title:String(r.Titel||"Nachtrag").slice(0,160)}));
+  if(!rows.length)rows.push({item_key:"",title:"Bericht"});
+  const pending={at:doc.zeit,by:doc.von.slice(0,60),typ:doc.typ,rows};
+  if(doc.typ==="entscheidungen"&&keys.length)doc.case_versions=Object.fromEntries(keys.map(k=>[k,teamCaseSig(S.cases.find(c=>c.item_key===k))]));
+  const json=JSON.stringify(doc,null,1);
+  return teamSerial(async()=>{
+    for(let i=0;i<5;i++){
+      teamContext(m,cycle);
+      const head=await teamApi("commits/"+encodeURIComponent(INBOX_BRANCH));
+      const base=head?.commit?.tree?.sha;
+      if(!head?.sha||!base)throw Error("Der gemeinsame Stand konnte nicht geprüft werden.");
+      const {value:b}=await teamRead(m,head.sha);
+      teamContext(m,cycle);
+      if(b.pending[name]||teamReceipts[name]){teamInstall(b);return;}
+      teamTrim(b,teamReceipts);
+      for(const k of keys){
+        teamEnsureFree(b,k);
+        // Resuming an expired, unclaimed draft is safe in this same atomic commit.
+        if(S.draft.d[k]?.basis&&S.draft.d[k].basis!==teamCaseSig(S.cases.find(c=>c.item_key===k)))
+          throw Error("Der Artikel hat sich seit dem Entwurf geändert. Bitte die Entscheidung erneut prüfen.");
+      }
+      const closing=doc.versandt||doc.status==="zur Abnahme";
+      if((closing&&teamPending(b).length)||Object.values(b.pending).some(p=>p.closing))
+        throw Error("Es gibt noch ausstehende Bestätigungen. Bitte den Abgleich abwarten.");
+      if(closing)pending.closing=true;
+      const live=await teamLive(m,keys);
+      teamContext(m,cycle);
+      if(live.receipts?.[name]){teamInstall(b,live.receipts);return;}
+      for(const k of keys)delete b.locks[k];
+      b.pending[name]=pending;
+      const entry=(path,content)=>({path,mode:"100644",type:"blob",content});
+      const tree=await teamApi("git/trees","POST",{base_tree:base,tree:[
+        entry(teamPath(m),JSON.stringify(b)),entry("ops/inbox/"+m+"/"+name,json)]});
+      if(!tree?.sha)throw Error("Eingang konnte nicht vorbereitet werden.");
+      const commit=await teamApi("git/commits","POST",{message:"MI: Eingabe "+m,tree:tree.sha,parents:[head.sha]});
+      if(!commit?.sha)throw Error("Eingang konnte nicht vorbereitet werden.");
+      teamContext(m,cycle);
+      try{
+        await teamApi("git/refs/heads/"+INBOX_BRANCH,"PATCH",{sha:commit.sha,force:false});
+      }catch(e){
+        // A lost HTTP response may follow a successful write. Never replay
+        // blindly or clear the pending flag based on elapsed time.
+        if([409,422].includes(e.status)&&i<4){await teamWait(i);continue;}
+        try{
+          const {value:check}=await teamRead(m);
+          if(check.pending[name]){teamInstall(check);return;}
+          const st=await gh(m+"/status.json");
+          if(st.receipts?.[name]){teamInstall(check,st.receipts);return;}
+        }catch{}
+        throw Error("Übermittlung unklar. Bitte den Teamstand neu laden und den Eingang prüfen, bevor du erneut sendest.");
+      }
+      teamInstall(b,live.receipts||teamReceipts);return;
+    }
+  });
+}
+function teamGroups(){
+  const pending=teamPending().filter(p=>p.typ!=="bericht");
+  const open=S.cases.filter(c=>!S.sent.keys[c.item_key]&&!teamDone(c.item_key));
+  return {te:open.filter(c=>!c.agent),agent:open.filter(c=>c.agent),pending};
+}
+function teamDone(k){
+  return S.completed?.has(k);
+}
+function teamReceiptMatches(id,row){
+  const submitted=board.pending[id];
+  if(!["accepted","rejected","conflict"].includes(row.status))return false;
+  if(!submitted)return true;
+  const planned=submitted.rows[row.index];
+  return !!planned&&(!planned.item_key||planned.item_key===row.item_key);
+}
+function teamRows(){
+  const entries=[];
+  for(const [id,p] of Object.entries(teamReceipts)){
+    for(const row of p.rows||[])if(teamReceiptMatches(id,row))entries.push({...row,id,typ:p.typ,at:p.at,by:p.von});
+  }
+  return entries.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+}
+function teamGo(group){
+  S.filters={...cleanFilters(),group};go("cases");
+}
+function teamMessages(){
+  const rows=teamRows(),waiting=teamPending();
+  const line=(r,wait=false)=>{
+    const label=wait?"Eingereicht":r.status==="accepted"?"Übernommen":r.status==="conflict"?"Konflikt":"Abgelehnt";
+    const i=S.cases.findIndex(c=>c.item_key===r.item_key);
+    const title=r.title||S.cases[i]?.title||board.pending[r.id]?.rows?.[r.index]?.title||r.item_key||
+      (r.typ==="bericht"?"Bericht":"Nachtrag "+(r.index+1));
+    return `<div class="act"><b class="${wait?"":r.status==="accepted"?"goodTeam":"badTeam"}">${label}</b> · ${esc(r.by)} · ${esc(fWhen(r.at))}
+      <div>${esc(title)}</div>${!wait&&r.reason?`<div class="note">${esc(r.reason)}</div>`:""}
+      ${wait&&teamNow()-Date.parse(r.at)>20*60e3?'<div class="badTeam">Bestätigung steht noch aus. Bitte die Verarbeitung prüfen und nicht erneut senden.</div>':""}
+      ${!wait&&i>=0&&r.status!=="accepted"?`<button class="textAction" onclick="jumpCase(${i})">Zum Fall</button>`:""}</div>`;
+  };
+  return `<div id="teamMessages" aria-live="polite">${waiting.map(r=>line(r,true)).join("")}
+    ${rows.length?`<details class="archive" ${rows.slice(0,3).some(r=>r.status!=="accepted")?"open":""}><summary>Rückmeldungen zu den Eingaben (${rows.length})</summary>${rows.map(r=>line(r)).join("")}</details>`:""}</div>`;
+}
+function teamDashboard(){
+  const {te,agent,pending}=teamGroups();
+  const mine=te.filter(c=>teamLock(c.item_key)).length;
+  return `<section class="card taskPanel"><div class="row leadRow"><h2>Prüfliste · ${esc(S.status.month_de)}</h2>
+    <button class="textAction" onclick="loadAll()">Aktualisieren</button></div>
+    <div class="taskCounts">
+    <button onclick="teamGo('te')"><strong id="teamTE">${te.length}</strong><b>Offen für TE</b><span>${mine?mine+" davon in Bearbeitung":te.length?"Aufgaben ansehen":"Alles erledigt"}</span></button>
+    <button onclick="teamGo('agent')"><strong id="teamAgent">${agent.length}</strong><b>Beim Agenten</b><span>Keine Aufgabe für TE</span></button>
+    <button onclick="focusEntry('teamMessages')"><strong id="teamPending">${pending.length}</strong><b>Eingereicht</b><span>${pending.length?"Bestätigung steht aus":"Keine Bestätigung offen"}</span></button></div>
+    ${teamMessages()}
+    <button class="ghost" onclick="teamGo('')">Gesamte Prüfliste öffnen</button></section>`;
+}
+function teamPoll(){
+  if(!token()||S.loading||!S.status||S.saving||teamBusy||S.tab==="access")return;
+  const m=S.month,cycle=teamCycle;
+  teamBusy=true;
+  return teamSerial(async()=>{
+    teamContext(m,cycle);
+    const [snapshot,st]=await Promise.all([teamRead(m),gh(m+"/status.json")]);
+    if(m!==S.month||cycle!==teamCycle||S.saving)return;
+    const was=JSON.stringify([board,teamReceipts]),previous=board,prevSent=S.sent.keys;
+    const oldReceipts=teamReceipts,newResults=new Set();
+    const changed=st.built_at!==S.status.built_at||st.run_url!==S.status.run_url||!!st.versandt_am!==!!S.status.versandt_am;
+    if(changed&&S.tab==="home"&&!assistState){await loadAll();return;}
+    teamChanged=changed;
+    teamInstall(snapshot.value,st.receipts||{});
+    const affected=new Set([...Object.keys(previous.locks),...Object.keys(board.locks),...Object.keys(prevSent),...Object.keys(S.sent.keys)]);
+    for(const [id,p] of Object.entries(teamReceipts)){
+      if(!S.status.receipts?.[id])for(const row of p.rows||[]){
+        if(!teamReceiptMatches(id,row))continue;
+        if(row.item_key&&row.status==="accepted")S.completed.add(row.item_key);
+        if(row.item_key&&!oldReceipts[id]){affected.add(row.item_key);newResults.add(row.item_key);}
+      }
+    }
+    for(const k of Object.keys(board.locks))if(!teamLock(k))delete board.locks[k];
+    const edited=[...affected].filter(k=>{
+      const old=previous.locks[k],next=teamLock(k);
+      return old?.owner!==next?.owner||old?.by!==next?.by||prevSent[k]!==S.sent.keys[k]||newResults.has(k);
+    });
+    if(S.tab==="home"&&(was!==JSON.stringify([board,teamReceipts])||edited.length))render();
+    if(S.tab==="cases"){
+      teamUpdateCards(edited);
+      const messages=document.getElementById("teamMessages");
+      if(messages&&was!==JSON.stringify([board,teamReceipts]))messages.outerHTML=teamMessages();
+      const empty=document.getElementById("noHits");if(empty)empty.hidden=S.cases.some(matchCase);
+      const input=document.getElementById("reviewHit");if(input)input.textContent=listCount();
+    }
+    const nav=document.querySelector("#nav button:nth-child(2)");
+    if(nav){const n=S.status?.versandt_am?0:teamGroups().te.length;nav.innerHTML="Prüfliste"+(n?'<span class="cnt">'+n+'</span>':"");}
+    teamNotice(teamChanged?"Neuer Monatsstand verfügbar. Deine Entwürfe bleiben beim Neuladen erhalten.":"");
+    if(!assistState?.busy&&assistState?.key&&(teamForeign(assistState.key)||S.sent.keys[assistState.key]||teamDone(assistState.key)))
+      asError("Dieser Fall wird schon bearbeitet oder wurde eingereicht. Bitte den Stand neu laden.");
+    if(Date.now()-teamActive<4*60e3){
+      const renewal=Object.entries(board.locks).filter(([k,l])=>l.owner===TEAM_ID&&teamLock(k)&&l.until-teamNow()<4*60e3).map(([k])=>k);
+      if(renewal.length)teamEdit(renewal,"renew").catch(()=>teamNotice("Reservierung konnte nicht verlängert werden. Bitte die Verbindung prüfen."));
+    }
+  }).catch(()=>{if(m===S.month&&cycle===teamCycle){
+    teamProblem="Teamstand konnte nicht aktualisiert werden. Vor der Abgabe wird der Stand erneut geprüft.";
+    teamNotice(teamProblem);
+  }}).finally(()=>{teamBusy=false;});
+}
+function teamSummary(){
+  const {te,agent,pending}=teamGroups();
+  return `<div id="teamSummary" class="teamSummary"><button class="textAction" onclick="teamGo('te')">${te.length} für TE</button>
+    <button class="textAction" onclick="teamGo('agent')">${agent.length} beim Agenten</button>
+    <button class="textAction" onclick="teamGo('pending')">${pending.length} eingereicht</button>
+    <button class="textAction" onclick="teamGo('')">Alle Fälle</button>
+    <button class="textAction" onclick="loadAll()">Neu laden</button></div>`;
+}
+for(const t of ["pointerdown","keydown","input"])document.addEventListener(t,()=>{teamActive=Date.now();},{passive:true});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)teamPoll();});
+setInterval(()=>{if(!document.hidden)teamPoll();},25000);
 
 // ---------- Laden
 function beginLoad(){
-  if(assistState)asClose(true);
+  teamCycle++;teamChanged=false;teamProblem="";board=emptyBoard();teamReceipts={};S.completed=new Set();S.flash="";
+  if(assistState)asClose(true);S.sentTk=null;
   S.loading=true;S.err="";S.status=null;S.counts=null;S.cases=[];S.filters=cleanFilters();S.research=[];S.byKey=new Map();S.imp=null;S.itemError="";render();
 }
 async function loadAll(){
-  if(S.saving)return;
+  if(S.saving||S.claiming)return;
   beginLoad();
   try{
     const idx=await gh("index.json");S.index=idx.months||[];S.alerts=idx.guthaben||[];
@@ -385,18 +770,30 @@ async function loadMonth(){
   const missing=[!S.items&&S.month,!S.prevItems&&pm].filter(Boolean);
   if(missing.length)S.itemError=`Dublettenprüfung nicht möglich. Die Vergleichsdaten für ${missing.join(" und ")} fehlen. Entscheidungen und Nachträge bleiben bis zum erneuten Laden als Entwürfe auf diesem Gerät.`;
   try{S.draft=JSON.parse(ls(LS.draft(S.month))||"null")||{d:{},a:[]};}catch(e){S.draft={d:{},a:[]};}
-  try{S.sent=JSON.parse(ls(LS.sent(S.month))||"null")||{keys:{},at:""};}catch(e){S.sent={keys:{},at:""};}
-  if(S.sent.at&&st.built_at&&Date.parse(st.built_at)>Date.parse(S.sent.at)+60e3){S.sent={keys:{},at:""};ls(LS.sent(S.month),null);} // neu gebaut: Vermerk erledigt
+  draftBase=structuredClone(S.draft);
+  // A new monthly build is never evidence that a specific input succeeded.
+  const snapshot=await teamRead(S.month);
+  const check=await gh(S.month+"/status.json");
+  if(check.built_at!==st.built_at||check.run_url!==st.run_url||check.versandt_am!==st.versandt_am)throw Error("Der Stand wurde gerade aktualisiert. Bitte noch einmal laden.");
+  teamInstall(snapshot.value,st.receipts||{});
   S.status=st;S.counts=counts;
   S.research=[...(cs.research||[])].sort((a,b)=>a.n-b.n);
   S.byKey=new Map(S.research.map(x=>[x.key,x]));
-  S.cases=normalizeCases(cs);
+  await teamVersions(cs);S.cases=normalizeCases(cs);
   if(S.cases.some(c=>!/^[A-Za-z0-9_-]+$/.test(c.item_key)))throw new Error("Ungültige Fallkennung.");
   migrateDrafts();
   S.printHints=cs.print_hints||[];S.searchHits=cs.search_hits;
 }
 async function pickMonth(m){if(S.saving)return;S.flash="";S.sentTk=null;S.month=m;ls(LS.month,m);beginLoad();try{await loadMonth();}catch(e){S.err="Laden fehlgeschlagen: "+e.message;}S.loading=false;render();}
-function saveDraft(){ls(LS.draft(S.month),JSON.stringify(S.draft));}
+function saveDraft(){
+  // Apply only this tab's edits. Never replace a different article edited in another tab.
+  let saved;try{saved=JSON.parse(ls(LS.draft(S.month)))||{d:{},a:[]};}catch{saved={d:{},a:[]};}
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  for(const [k,d] of Object.entries(S.draft.d))if(!same(d,draftBase.d[k]))saved.d[k]=d;
+  for(const k of Object.keys(draftBase.d))if(!S.draft.d[k]&&same(saved.d[k],draftBase.d[k]))delete saved.d[k];
+  if(!same(S.draft.a,draftBase.a))saved.a=S.draft.a;
+  ls(LS.draft(S.month),JSON.stringify(saved));draftBase=structuredClone(S.draft);
+}
 function nDraft(){return Object.keys(S.draft.d).length+S.draft.a.length;}
 
 // ---------- Darstellung
@@ -405,10 +802,12 @@ function render(){
   m.disabled=S.loading||S.saving;
   m.innerHTML=S.index.map(x=>`<option value="${esc(x.month)}"${x.month===S.month?" selected":""}>${esc(x.month_de||x.month)}</option>`).join("")||`<option>–</option>`;
   document.getElementById("sub").textContent=S.status?`BlackRock DACH · ${S.status.month_de}`:"Monitoring";
-  const tabs=[["home","Start",allAlerts().length?"!":0],["cases","Prüfliste",S.status?.versandt_am?0:countOpen()],["add","Nachtrag",S.draft.a.length],["report","Bericht"],["access","Zugang"]];
-  document.getElementById("nav").innerHTML=tabs.map(([k,l,n])=>`<button class="${S.tab===k?"on":""}" onclick="go('${k}')">${l}${n?`<span class="cnt${n==="!"?" al":""}">${n}</span>`:""}</button>`).join("");
+  const tabs=[["home","Start",allAlerts().length?"!":0],["cases","Prüfliste",S.status?.versandt_am?0:teamGroups().te.length],["add","Nachtrag",S.draft.a.length],["report","Bericht"],["access","Zugang"]];
+  document.getElementById("nav").innerHTML=tabs.map(([k,l,n])=>`<button class="${S.tab===k?"on":""}" onclick="navTo('${k}')">${l}${n?`<span class="cnt${n==="!"?" al":""}">${n}</span>`:""}</button>`).join("");
   const el=document.getElementById("main");
   let h=S.flash?`<div class="msg m-ok">${esc(S.flash)}</div>`:"";
+  const notice=teamProblem||(teamChanged?"Neuer Monatsstand verfügbar. Deine Entwürfe bleiben beim Neuladen erhalten.":"");
+  h+='<div id="teamNotice" class="msg m-warn" role="status" '+(notice?"":"hidden")+'>'+esc(notice)+'</div>';
   if(S.err)h+=`<div class="msg m-bad">${esc(S.err)}</div>`;
   if(S.itemError&&S.tab!=="access")h+=`<div class="msg m-bad">${esc(S.itemError)} <button class="ghost" onclick="loadAll()">Neu laden</button></div>`;
   if(S.loading)h+=`<div class="card note">Lade …</div>`;
@@ -416,7 +815,12 @@ function render(){
   else h+=({home:vHome,cases:vCases,add:vAdd,report:vReport,access:vAccess}[S.tab]||vHome)();
   el.innerHTML=h;renderBar();
 }
-function go(t){if(S.saving)return;S.tab=t;S.flash="";render();window.scrollTo(0,0);}
+function navTo(t){
+  if(t!=="cases")return go(t);
+  const groups=teamGroups();
+  teamGo(groups.te.length?"te":groups.pending.length?"pending":"");
+}
+function go(t){if(S.saving)return;S.tab=t;S.flash="";window.scrollTo(0,0);if(teamChanged&&t==="home"){loadAll();return;}render();}
 
 const LIVE={open:"Offen",manual:"Einzelprüfung TE",archive:"Archivabgleich",agent:"Nachrecherche beim Agenten",lead:"Recherchehinweis",resolved:"Entschieden"};
 function safeUrl(value){
@@ -518,13 +922,16 @@ function migrateDrafts(){
   if(changed)saveDraft();
 }
 function pendingDrafts(){
-  return S.cases.filter(c=>!c.index&&!S.sent.keys[c.item_key]&&S.draft.d[c.item_key]?.z);
+  return S.cases.filter(teamMine);
 }
 function searchable(c){
   return [c.nr,c.item_key,c.medium,c.display,c.title,c.date,fDate(c.date),c.url,c.where,c.check,c.finding,c.reason].join(" ").toLocaleLowerCase("de");
 }
 function matchCase(c){
   const f=S.filters;
+  if(f.group==="pending"&&!S.sent.keys[c.item_key])return false;
+  if(f.group==="te"&&(c.agent||S.sent.keys[c.item_key]||teamDone(c.item_key)))return false;
+  if(f.group==="agent"&&(!c.agent||S.sent.keys[c.item_key]||teamDone(c.item_key)))return false;
   if(f.priority&&(c.priority||"none")!==f.priority)return false;
   if(f.route&&c.route!==f.route)return false;
   if(f.draft&&(!S.draft.d[c.item_key]?.z||S.sent.keys[c.item_key]))return false;
@@ -534,9 +941,10 @@ function matchCase(c){
 }
 function listCount(){
   const n=S.cases.filter(matchCase).length;
-  return n===countOpen()?countLabel(n):n+" von "+countOpen()+" Fällen angezeigt";
+  return S.filters.group==="te"?n+" für TE":S.filters.group==="agent"?n+" beim Agenten":S.filters.group==="pending"?n+" eingereicht":n+" Fälle in der Liste";
 }
 function applyFilter(k,v){
+  if(k==="route"&&v)S.filters.group=v==="Agent"?"agent":"te";
   S.filters[k]=v;
   let shown=0;
   S.cases.forEach((c,i)=>{
@@ -558,7 +966,7 @@ function showDrafts(){
   if(pending.length===1)revealDecision(pending[0].item_key);
 }
 function reviewHeader(){
-  const f=S.filters,n=countOpen(),pending=S.cases.filter(c=>S.sent.keys[c.item_key]).length;
+  const f=S.filters,n=countOpen();
   const priorities=["1","2","3","none"].filter(p=>S.cases.some(c=>(c.priority||"none")===p));
   const routes=[...new Set(S.cases.map(c=>c.route))].sort();
   return `<section class="card listHead" id="reviewStart">
@@ -573,9 +981,8 @@ function reviewHeader(){
        ${S.counts.unified?`<button class="textAction" onclick="dl('pruefliste')">Prüfliste als Excel</button>`:""}
        <button class="textAction" onclick="go('add');focusEntry('importSection')">Archivexport abgleichen</button></div>
        <p class="note">Die Überschrift öffnet das Original. Lass den Artikel auswerten oder entscheide selbst. Ein Vorschlag wird erst nach deiner Bestätigung übernommen.${S.cases.some(c=>c.agent)?" Wo der Agent noch recherchiert, ist keine manuelle Prüfung nötig.":""}</p>
-       ${pending?`<div class="msg m-ok">${pending} in Verarbeitung. Die Gesamtzahl ändert sich nach dem nächsten Datenabgleich. <button class="ghost" onclick="loadAll()">Neu laden</button></div>`:""}`:
-       '<p>Für diesen Monat gibt es keine offenen Fälle.</p>'}
-    </section>
+       ${teamSummary()}${S.filters.group==="pending"?teamMessages():""}`:""}
+  </section>
     <div id="noHits" class="card" ${!n||S.cases.some(matchCase)?"hidden":""}>Keine passenden Fälle. <button class="ghost" onclick="resetList()">Alle anzeigen</button></div>`;
 }
 function priorEvidence(){
@@ -586,27 +993,21 @@ function priorEvidence(){
    ${S.searchHits?`<p class="note">${S.searchHits} Rohfunde aus der Suche. Darin können mehrere Treffer zum selben Beitrag enthalten sein.</p>`:""}
    ${S.printHints.map(x=>`<div class="act"><b>${esc(x.medium)}</b> · ${esc(x.edition)}<p>${esc(x.check)}</p></div>`).join("")}</details>`;
 }
-function vOpen(){
-  return `<section class="card summaryOne"><div><h2>Prüfliste · ${esc(S.status.month_de)}</h2><strong>${countLabel(countOpen())}</strong></div>
-  <button class="btn" onclick="S.filters=cleanFilters();go('cases')">Prüfliste öffnen</button></section>`;
-}
-
 function vHome(){
   if(!token())return `<div class="card"><h2>Willkommen</h2><p>Für den Start einmal im Tab <b>Zugang</b> Name und Schlüssel eintragen.</p><div class="row" style="margin-top:10px"><button class="btn" onclick="go('access')">Zum Zugang</button></div></div>`;
   const s=S.status;if(!s)return vAlerts();
-  const open=S.cases.filter(c=>!S.sent.keys[c.item_key]).length;
+  const open=teamGroups().te.length;
   const st=(cls,sym,title,text,btn)=>`<div class="step"><div class="dot ${cls}">${sym}</div><div style="flex:1"><b>${title}</b><span class="note">${text}</span>${btn||""}</div></div>`;
   const reviewDone=!s.ungeprueft;
   let next;
   if(s.versandt_am)next=`Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Dieser Monat ist abgeschlossen.`;
-  else if(!reviewDone)next="Warten: Die inhaltliche Prüfung der Treffer läuft noch. Danach wird das Paket neu gebaut.";
-  else if(open)next="Artikel in der Prüfliste öffnen und nur bei ausreichendem Beleg entscheiden. Angefangene Entscheidungen bleiben auf diesem Gerät gespeichert.";
-  else if(S.cases.length)next="Die gespeicherten Entscheidungen werden eingearbeitet. Danach bitte neu laden.";
-  else if(countOpen())next="Die Gesamtzahl enthält auch Fälle ohne Einzelangaben aus einem älteren Stand.";
+  else if(open)next="Unter „Offen für TE“ findest du die Artikel für das Team. Du kannst jederzeit einzelne Fälle bearbeiten.";
+  else if(teamPending().length)next="Die Bestätigung der eingereichten Eingaben steht noch aus. Bitte nicht erneut senden.";
+  else if(!reviewDone||S.counts.agent)next="Für TE ist derzeit alles erledigt. Die Prüfung durch den Agenten ist noch offen.";
+  else if(countOpen())next="Der ältere Monatsstand enthält noch Fälle ohne Einzelangaben.";
   else if(s.bericht_status!=="zur Abnahme")next="Bericht lesen, Takeaway bei Bedarf anpassen und zur Abnahme geben.";
   else next="Der Bericht liegt beim Berater zur Abnahme.";
-  const pend=Object.keys(S.sent.keys).length;
-  return `${vAlerts()}${s.versandt_am?"":vOpen()}<div class="card"><h2>Nächster Schritt</h2><p>${esc(next)}</p>${pend?`<p class="note" style="margin-top:6px">${pend} gespeicherte Eingaben werden gerade eingearbeitet (etwa 10 Minuten). Danach „Neu laden“.</p>`:""}</div>
+  return `${vAlerts()}${s.versandt_am?teamMessages():teamDashboard()}<div class="card"><h2>Nächster Schritt</h2><p>${esc(next)}</p></div>
   <div class="card"><h2>Stand ${esc(s.month_de)}</h2>
    ${st("ok","✓","Monatslauf",` Paket vom ${fWhen(s.built_at)} Uhr`)}
    ${st(reviewDone&&!S.counts.agent?"ok":"warn",reviewDone&&!S.counts.agent?"✓":"2","Erstprüfung durch den Agenten",reviewDone?(S.counts.agent?" Nachrecherche offen":" keine unbewerteten Treffer"):` ${s.ungeprueft} Treffer noch ungeprüft`)}
@@ -651,7 +1052,11 @@ function decisionForm(c,d){
 }
 function caseCard(c){
   const k=c.item_key, d=S.draft.d[k]||{}, sent=S.sent.keys[k];
-  const idx=S.cases.indexOf(c);
+  const idx=S.cases.indexOf(c),other=teamForeign(k),mine=teamLock(k)?.owner===TEAM_ID;
+  const last=teamRows().find(x=>x.item_key===k);
+  const prior=last&&last.status!=="accepted"&&!sent?`<p class="msg m-warn">${last.status==="conflict"?"Konflikt":"Abgelehnt"} · ${esc(last.reason||"Bitte die Eingabe prüfen.")}</p>`:"";
+  const changed=d.basis&&d.basis!==teamCaseSig(c);
+  const reservation=!sent&&!c.index&&!teamDone(k)?`<div class="teamLease${other?" taken":""}">${teamLeaseText(k)}</div>`:"";
   const title=c.title||"Artikel öffnen";
   const article=safeUrl(c.url)?`<a href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener noreferrer">${esc(title)} <span aria-hidden="true">↗</span></a>`:esc(title);
   return `<article class="card case${sent?" sent":""}" id="decision-${idx}" data-row="${idx}" ${matchCase(c)?"":"hidden"}>
@@ -668,11 +1073,12 @@ function caseCard(c){
    </dl>
    ${traceFor(k)}
    ${c.agent?'<p class="note mine">Kein Auftrag an TE. Die Nachrecherche läuft beim Agenten.</p>':""}
-   ${sent?`<p class="note mine">Gespeichert am ${esc(fWhen(sent))}. Wird eingearbeitet.</p>`:c.index?"":`${assistLaunch(idx)}<p class="manualTag">Manuell entscheiden</p><div class="seg" role="group" aria-label="Entscheidung zu ${esc(title)}">
+   ${prior}${reservation}
+   ${teamDone(k)?'<p class="goodTeam">Übernommen. Bitte den Monatsstand neu laden.</p>':sent?`<p class="note mine">Eingereicht von ${esc(teamPending().find(r=>r.item_key===k)?.by)} · ${esc(fWhen(sent))}. Bestätigung steht aus.</p>`:c.index||other?"":changed?`<p class="msg m-warn">Der Artikel hat sich seit dem Entwurf geändert. Bitte neu prüfen. <button class="ghost" onclick="setZ('${k}','')">Alten Entwurf verwerfen</button></p>`:`${assistLaunch(idx)}<p class="manualTag">Manuell entscheiden</p><div class="seg" role="group" aria-label="Entscheidung zu ${esc(title)}">
      <button class="ja${d.z==="ja"?" on":""}" aria-pressed="${d.z==="ja"}" onclick="setZ('${k}','ja')">Erfassen</button>
      <button class="nein${d.z==="nein"?" on":""}" aria-pressed="${d.z==="nein"}" onclick="setZ('${k}','nein')">Nicht erfassen</button>
      <button class="dub${d.z==="Dublette"?" on":""}" aria-pressed="${d.z==="Dublette"}" onclick="setZ('${k}','Dublette')">Dublette</button></div>
-     ${d.z?decisionForm(c,d):""}`}
+     ${d.z&&mine?decisionForm(c,d):""}`}
   </article>`;
 }
 function caseEntry(c,d){const p=c.proposal||{};return {link:c["Link (Pflicht)"],medium:d.medium??c["Medium (wie in Medien/Aliasse)"],date:d.date??c["Datum (TT.MM.JJJJ)"],
@@ -751,9 +1157,14 @@ function clearIssue(form){
   field?.removeAttribute("aria-invalid");field?.removeAttribute("aria-describedby");
 }
 function setZ(k,z){
+  if(z)return teamStart(k,()=>chooseDecision(k,z));
+  if(!teamForeign(k)&&!S.saving){chooseDecision(k,"");if(teamLock(k)?.owner===TEAM_ID)teamPause(k);}
+}
+function chooseDecision(k,z){
   if(S.saving||S.sent.keys[k]||S.status?.versandt_am||!S.cases.some(c=>c.item_key===k&&!c.index))return;
   const d=S.draft.d[k]||{};
-  if(z&&d.z===z){revealDecision(k);return;}
+  if(z&&d.z===z){refreshDecision(k);return;}
+  if(z)d.basis=teamCaseSig(S.cases.find(c=>c.item_key===k));
   if(!z)delete S.draft.d[k];else{d.z=z;S.draft.d[k]=d;}
   saveDraft();refreshDecision(k);
 }
@@ -790,7 +1201,7 @@ function decisionRows(only){
   const rows=[],bad=[],issues=[];
   for(const [k,d] of Object.entries(S.draft.d)){
     if(only&&only!==k)continue;
-    const c=S.cases.find(x=>x.item_key===k);if(!c||!d.z||S.sent.keys[k]||c.index)continue;
+    const c=S.cases.find(x=>x.item_key===k);if(!c||!d.z||S.sent.keys[k]||teamDone(k)||c.index||(!only&&!teamMine(c)))continue;
     const reject=(field,text)=>{bad.push(c.medium+" · "+text);issues.push({k,field,text});};
     if(d.z==="nein"&&!d.note?.trim()){reject("note","Bitte einen kurzen Grund für den Ausschluss angeben.");continue;}
     if(d.z==="Dublette"&&(!safeUrl(d.dub)||normUrl(d.dub)===normUrl(c.url))){reject("dub","Bitte auf den bereits erfassten anderen Beitrag verlinken.");continue;}
@@ -1055,7 +1466,7 @@ function openStatus(){
 function vReport(){
   const s=S.status;if(!s)return "";
   const f=s.files||{},tp=s.takeaway_pruefung||{},tkBad=(tp.issues||[]).length,gw=((s.gegenprobe||{}).hinweise)||[],can=!s.ungeprueft;
-  const open=S.cases.filter(c=>!S.sent.keys[c.item_key]).length;
+  const open=teamGroups().te.length;
   const badge=s.bericht_status==="zur Abnahme"?"p-ok":s.bericht_status==="zur Prüfung"?"p-warn":"p-mut";
   return `<div class="card"><h2>Bericht ${esc(s.month_de)}</h2><p>Status: <span class="pill ${badge}">${esc(s.bericht_status)}</span>${s.bericht_status_von?` <span class="note">${esc(s.bericht_status_von)}, ${fWhen(s.bericht_status_am)}</span>`:""}</p>
    ${!s.versandt_am&&openStatus()?`<div class="msg m-warn" style="margin-top:10px">${esc(openStatus())} <button class="textAction" onclick="S.filters=cleanFilters();go('cases')">Zur Prüfliste</button></div>`:""}
@@ -1066,7 +1477,7 @@ function vReport(){
    <div class="row" style="margin-top:10px">${f.bericht_pdf?`<button class="btn" onclick="dl('bericht_pdf')">Bericht (PDF)</button>`:""}${f.bericht_pptx?`<button class="ghost" onclick="dl('bericht_pptx')">PowerPoint</button>`:""}
    ${f.datenbank?`<button class="ghost" onclick="dl('datenbank')">Datenbank (Excel)</button>`:""}${f.pruefliste&&S.counts.unified?`<button class="ghost" onclick="dl('pruefliste')">Prüfliste (Excel)</button>`:""}</div></div>
   ${s.versandt_am?"":`<div class="card"><h2>Takeaway</h2><p class="note">Den Takeaway schreibt Claude aus den Beiträgen und Zahlen des Monats: je ein Satz zu Deutschland und Österreich, zur Schweiz und zu den kommerziellen Schwerpunkten, inhaltlich und mit Zahlen. Nur ändern, wenn etwas nicht stimmt oder fehlt: Englisch, höchstens 500 Zeichen. Leer lassen, dann gilt der Entwurf.</p>
-   <label class="f">Takeaway im Bericht${s.takeaway_von?` (zuletzt von ${esc(s.takeaway_von)})`:""}<textarea id="tk" maxlength="500" oninput="document.getElementById('tkn').textContent=this.value.length+' von 500 Zeichen'">${esc(S.sentTk!==null?S.sentTk:(s.takeaway_von?s.takeaway:""))}</textarea></label><p class="note" id="tkn">${(S.sentTk!==null?S.sentTk:(s.takeaway_von?s.takeaway:"")).length} von 500 Zeichen</p>${S.sentTk!==null?`<p class="note">Gespeichert, erscheint nach dem Neubau im Bericht.</p>`:""}
+   <label class="f">Takeaway im Bericht${s.takeaway_von?` (zuletzt von ${esc(s.takeaway_von)})`:""}<textarea id="tk" maxlength="500" oninput="document.getElementById('tkn').textContent=this.value.length+' von 500 Zeichen'">${esc(S.sentTk!==null?S.sentTk:(s.takeaway_von?s.takeaway:""))}</textarea></label><p class="note" id="tkn">${(S.sentTk!==null?S.sentTk:(s.takeaway_von?s.takeaway:"")).length} von 500 Zeichen</p>${S.sentTk!==null?`<p class="note">Eingereicht. Bitte die Bestätigung unter „Start“ prüfen.</p>`:""}
    <p class="note" style="margin-top:6px"><b>${s.takeaway_quelle==="Claude"?"Entwurf von Claude":"Entwurf des Agenten"}:</b> ${esc(s.takeaway_regel||s.takeaway)}</p>
    <div class="row" style="margin-top:10px"><button class="btn" ${S.saving?"disabled":""} onclick="sendReport({takeaway:document.getElementById('tk').value.trim()})">Takeaway speichern</button></div></div>`}
   <div class="card"><h2>Prioritäten im Bericht</h2>${(s.prioritaeten||[]).map(p=>`<div class="act">${esc(typeof p==="string"?p:JSON.stringify(p))}</div>`).join("")||`<p class="note">keine</p>`}
@@ -1091,10 +1502,10 @@ async function send(typ,eintraege,extra){
   S.saving=true;S.err="";document.getElementById("month").disabled=true;document.getElementById("main").inert=true;renderBar();
   try{
     const doc=Object.assign({typ,monat:S.month,von:myName(),zeit:new Date().toISOString(),app:"te-monitoring-1"},eintraege?{eintraege}:{},extra||{});
-    const what=typ==="entscheidungen"?`${eintraege.length} Entscheidungen`:typ==="nachtraege"?`${eintraege.length} Nachträge`:"Bericht";
-    await putInbox(`app-${stamp()}-${Math.random().toString(36).slice(2,9)}-${myName().replace(/[^A-Za-z0-9]+/g,"").slice(0,12)||"TE"}.json`,doc,`App: ${what} (${myName()})`);
+
+    await putInbox("app-"+stamp()+"-"+crypto.randomUUID()+".json",doc);
     S.saving=false;return true;
-  }catch(e){S.saving=false;S.err="Nicht gespeichert: "+e.message;render();window.scrollTo(0,0);return false;}
+  }catch(e){S.saving=false;S.err=e.message;render();window.scrollTo(0,0);return false;}
   finally{document.getElementById("main").inert=false;document.getElementById("month").disabled=false;}
 }
 async function saveDecisions(only){
@@ -1108,24 +1519,25 @@ async function saveDecisions(only){
     revealDecision(first.k,first);
     return;
   }
-  if(!rows.length)return;
+  if(!rows.length){
+    if(!only&&Object.keys(S.draft.d).length){S.err="Bitte zuerst den pausierten Entwurf fortsetzen.";render();}
+    return;
+  }
   if(await send("entscheidungen",rows)){
-    const now=new Date().toISOString();
-    rows.forEach(r=>{S.sent.keys[r.item_key]=now;delete S.draft.d[r.item_key];});
-    S.sent.at=now;ls(LS.sent(S.month),JSON.stringify(S.sent));saveDraft();
+    for(const r of rows)delete S.draft.d[r.item_key];
+    saveDraft();
     if(!pendingDrafts().length)S.filters.draft=false;
-    S.flash=`${rows.length===1?"Eine Entscheidung":rows.length+" Entscheidungen"} gespeichert. Der Agent baut Prüfliste und Bericht neu.`;render();
+    S.flash=`${rows.length===1?"Eine Entscheidung":rows.length+" Entscheidungen"} eingereicht. Die Bestätigung findest du unter „Start“.`;render();
     if(only)focusEntry("decision-"+S.cases.findIndex(c=>c.item_key===only));else window.scrollTo(0,0);
   }
 }
 async function saveAdditions(){
   const {rows,bad}=additionRows();if(bad.length){S.err="Bitte ergänzen: "+bad.join("; ");render();return;}
   if(!rows.length)return;
-  if(await send("nachtraege",rows)){S.draft.a=[];saveDraft();S.flash=`${rows.length} Nachträge gespeichert. Sie erscheinen nach dem Neubau in etwa 10 Minuten in Datenbank und Bericht.`;render();}
+  if(await send("nachtraege",rows)){S.draft.a=[];saveDraft();S.flash=`${rows.length} Nachträge eingereicht. Die Bestätigung findest du unter „Start“.`;render();}
 }
 async function sendReport(x){
-  if(await send("bericht",null,x)){if("takeaway" in x)S.sentTk=x.takeaway;S.flash=x.versandt?"Gespeichert: Der Bericht ist als versandt markiert. Die App nimmt für diesen Monat keine Eingaben mehr an.":x.status==="zur Abnahme"?"Gespeichert: Der Bericht geht zur Abnahme an den Berater. Der neue Stand ist sichtbar, sobald der Agent die Dateien neu gebaut hat.":
-    x.status?"Gespeichert: Bericht wieder Arbeitsstand.":"Takeaway gespeichert. Der Bericht wird in etwa 10 Minuten neu gebaut.";render();}
+  if(await send("bericht",null,x)){if("takeaway" in x)S.sentTk=x.takeaway;S.flash="Änderung eingereicht. Die Bestätigung findest du unter „Start“.";render();}
 }
 function renderBar(){
   const b=document.getElementById("bar");let h="";
@@ -1995,6 +2407,12 @@ function asOpenFor(a){
   return a===assistState&&S.month===a.month&&!S.status?.versandt_am&&!S.itemError&&!S.loading;
 }
 function openAssist(idx=-1,addition=-1){
+  if(assistState||S.saving)return;
+  const c=S.cases[idx];
+  if(c)return teamStart(c.item_key,()=>teamAssist(idx,addition));
+  teamAssist(idx,addition);
+}
+function teamAssist(idx=-1,addition=-1){
   if(assistState||S.saving||S.loading||!S.status||S.status.versandt_am||S.itemError)return;
   const c=idx>=0?S.cases[idx]:null,x=addition>=0?S.draft.a[addition]:null;
   if(idx>=0&&(!c||c.index||S.sent.keys[c.item_key])||addition>=0&&!x)return;
@@ -2008,6 +2426,7 @@ function openAssist(idx=-1,addition=-1){
 function asClose(force=false){
   const a=assistState;if(!a||a.busy&&!force)return;
   assistState=null;a.ctrl.abort();
+  if(!force&&a.key&&!S.sent.keys[a.key]&&!S.draft.d[a.key]?.z)teamPause(a.key);
   const dlg=asEl("assistDialog");
   if(dlg.open)dlg.close();
   dlg.replaceChildren();a.files=[];a.read=null;a.text="";
@@ -2175,12 +2594,13 @@ async function asIdentity(p){
       if(!a.x&&!current.index&&!S.sent.keys[current.item_key]){
         const use=document.createElement("button");use.className="btn";use.id="asUseEvidence";
         use.textContent="Beleg am Fall auswerten";
-        use.onclick=()=>{
+        use.onclick=()=>teamStart(current.item_key,()=>{
+          if(!asOpenFor(a))return;
           a.c=current;a.idx=idx;a.key=current.item_key;a.existing=!!S.draft.d[a.key]?.z;
           a.meta={medium:current.medium||p.medium,date:current.date||p.date,title:current.title||p.title,url:current.url||p.url};
           a.pending=null;a.other=false;a.edited=false;
           asInput("Der Beleg liegt jetzt am vorhandenen Prüffall. Bitte die Zuordnung prüfen.");
-        };
+        });
         asEl("asOpenCase").className="ghost";asEl("asOpenCase").after(use);
       }
       return true;
@@ -2507,9 +2927,6 @@ async function asConfirm(){
   const controls=asEl("assistDialog").querySelectorAll("button");controls.forEach(b=>b.disabled=true);
   const button=asEl("asConfirm");button.textContent="Stand wird geprüft …";
   try{
-    const live=await gh(a.month+"/status.json");
-    if(!asOpenFor(a)||live.month!==a.month||live.versandt_am||live.built_at!==S.status.built_at||live.run_url!==S.status.run_url)
-      throw Error("Der Monatsstand hat sich geändert oder wurde abgeschlossen. Bitte neu laden und erneut prüfen.");
     const fingerprint=await asFingerprint(p);
     const now=new Date().toISOString();
     const explanation=p.z==="ja"&&p.toneReason?` Ton · ${p.ton}. ${p.toneReason}`:"";
@@ -2518,9 +2935,9 @@ async function asConfirm(){
     const doc={typ:a.key?"entscheidungen":"nachtraege",monat:a.month,von:myName(),zeit:now,app:"te-monitoring-assist-1",eintraege:[asRow(a)],assist:meta};
     button.textContent="Wird übertragen …";
     a.id=a.id||("app-"+stamp()+"-"+crypto.randomUUID()+".json");
-    await putInbox(a.id,doc,"App: bestätigte Einzelauswertung "+a.month);
+    await putInbox(a.id,doc);
     if(a.key){
-      S.sent.keys[a.key]=now;S.sent.at=now;ls(LS.sent(a.month),JSON.stringify(S.sent));delete S.draft.d[a.key];
+      delete S.draft.d[a.key];
       if(!pendingDrafts().length)S.filters.draft=false;
     }else{
       if(a.x)S.draft.a.splice(a.addition,1);
@@ -2529,7 +2946,7 @@ async function asConfirm(){
       ls(key,JSON.stringify([...sent,fingerprint].slice(-250)));
     }
     saveDraft();a.busy=false;S.saving=false;asClose();
-    S.flash="Bestätigt und übermittelt. Der Agent prüft die Eingabe und aktualisiert den Monatsstand.";S.err="";
+    S.flash="Eingereicht. Die Bestätigung findest du unter „Start“.";S.err="";
     render();
     if(a.key&&!asEl("decision-"+a.idx)?.hidden)focusEntry("decision-"+a.idx);else window.scrollTo(0,0);
   }catch(e){
