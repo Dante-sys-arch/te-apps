@@ -390,6 +390,41 @@ body:has(#assistDialog[open]){overflow:hidden}
 .c7Links ul{padding-left:18px}
 .c7Links summary{cursor:pointer;color:#1b5999;font-weight:600}
 .c7Links button{white-space:normal;text-align:left;overflow-wrap:anywhere}
+.auditMetrics7{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.auditMetrics7 div{background:#f1f6f7;padding:12px;border-radius:10px;display:grid;align-content:start;gap:3px}
+.auditMetrics7 strong{font-size:23px;font-variant-numeric:tabular-nums;color:var(--navy);letter-spacing:-.7px}
+.auditMetrics7 small,.auditMetrics7 span{font-size:13px;color:var(--mut)}
+.auditMetrics7 span{font-weight:600;color:var(--ink)}
+.auditDay7,.evidenceRow7{display:grid;gap:6px 12px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.auditDay7{grid-template-columns:1fr 2fr 2fr auto;font-size:14px}
+.auditDay7 .textAction{min-height:36px}
+.auditDay7 small{font-size:13px;color:var(--mut)}
+.evidenceRow7{grid-template-columns:1fr 1.75fr 1fr;scroll-margin-top:100px}
+.evidenceRow7 label.f{margin:0;min-width:0}
+.evidenceRow7 select,#coverageFilter7 select{text-overflow:ellipsis}
+.evidenceRow7 span.note,.evidenceRow7 b{display:block}
+#coverageFilter7,#evidence7,#coverageList7{scroll-margin-top:96px}
+#coverage7 .archive summary{min-height:42px}
+#coverage7 h3{margin-top:18px}
+#coverage7 .proof{margin:8px 0}
+#coverage7 .note{font-weight:400}
+#coverage7 .archive p,.evidence7 p{margin-block:6px}
+.auditActions7{margin:10px 0}
+@media(max-width:850px){
+  .auditMetrics7,.auditDay7{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .auditDay7 .textAction{justify-self:end}
+  .evidenceRow7{grid-template-columns:1fr 1fr}
+  .evidenceRow7>div{grid-column:1/-1}
+}
+@media(max-width:580px){
+  .auditMetrics7{gap:6px}.auditMetrics7 div{padding:9px}
+  .auditMetrics7 strong{font-size:20px}
+  .auditDay7,.evidenceRow7{grid-template-columns:minmax(0,1fr)}
+  .auditDay7 .textAction{justify-self:start}
+  #coverageFilter7{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #coverageFilter7 label:has(input){grid-column:1/-1}
+  #coverageFilter7 select{padding-inline:6px}
+}
 .control7 .leadRow{justify-content:space-between}
 .control7 .hitChips button{font-size:14px}
 .control7 .row{flex-wrap:wrap}
@@ -1212,6 +1247,8 @@ for(const t of ["pointerdown","keydown","input"])document.addEventListener(t,()=
 function refreshDashboard(){
   if(document.hidden)return;
   teamPoll();
+  if(S.status&&!S.loading&&!S.saving&&["home","control","overview"].includes(S.tab)&&
+    S.auditDate7!==berlinDate7(teamNow())){render();return}
   if(S.tab==="home")articleTick();
 }
 document.addEventListener("visibilitychange",refreshDashboard);
@@ -1404,16 +1441,17 @@ function shell9(){
 }
 function monthHeading9(s){
   const r=stat7(),stamp=articleTime(s.built_at);
-  const problem=r.late?"Bestätigung überfällig":r.stale?"Recherche nicht aktuell":r.hard?"Abweichungen prüfen":r.incomplete?"Prüfstand unvollständig":r.low?"Minutenreserve erreicht":"";
+  const problem=r.late?"Bestätigung überfällig":r.stale?"Recherche nicht aktuell":r.gaps?"Suchabdeckung prüfen":r.hard?"Abweichungen prüfen":r.incomplete?"Prüfstand unvollständig":r.low?"Minutenreserve erreicht":"";
   const label=s.month_de||S.month;
   return `<div class="title9"><div><div class="eyebrow9">Medienmonitoring</div>
     <h1 id="monthHeading9">${esc(label)}${icon9("down")}</h1></div>
     <div class="time9"><span>${icon9("clock")}${Number.isFinite(stamp)?"Datenstand "+articleStamp(stamp)+" Uhr":"Datenstand fehlt"}</span>
-    ${problem&&!s.versandt_am?`<button class="status9" onclick="ctrlOpen7('${r.hard&&!r.stale&&!r.late?"quality":"operations"}')">${esc(problem)}${icon9("right")}</button>`:""}</div></div>`;
+    ${problem&&!s.versandt_am?`<button class="status9" onclick="ctrlOpen7('${r.late?"operations":r.gaps?"coverage":r.hard?"quality":"operations"}')">${esc(problem)}${icon9("right")}</button>`:""}</div></div>`;
 }
 
 // ---------- Darstellung
 function render(){
+  S.auditDate7=berlinDate7(teamNow());
   const dialog=document.getElementById("articleDialog9");
   if(dialog?.open&&(!token()||S.loading||S.tab!=="home"))dialog.close();
   const m=document.getElementById("month");
@@ -1781,14 +1819,15 @@ function vHome(){
   const s=S.status;if(!s)return vAlerts();
   const open=teamGroups().te.length;
   const st=(cls,sym,title,text,btn)=>`<div class="step"><div class="dot ${cls}">${sym}</div><div style="flex:1"><b>${title}</b><span class="note">${text}</span>${btn||""}</div></div>`;
-  const reviewDone=!s.ungeprueft;
+  const reviewDone=!s.ungeprueft,gate=ctrlGate7(),approved=s.versandt_am||gate.approved&&!gate.stop;
   let next;
   if(s.versandt_am)next=`Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Dieser Monat ist abgeschlossen.`;
   else if(open)next="Unter „Offen für TE“ findest du die Artikel für das Team. Du kannst jederzeit einzelne Fälle bearbeiten.";
   else if(teamPending().length)next="Die Bestätigung der eingereichten Eingaben steht noch aus. Bitte nicht erneut senden.";
   else if(!reviewDone||S.counts.agent)next="Für TE ist derzeit alles erledigt. Die Prüfung durch den Agenten ist noch offen.";
   else if(countOpen())next="Der ältere Monatsstand enthält noch Fälle ohne Einzelangaben.";
-  else if(s.bericht_status!=="zur Abnahme")next="Bericht lesen, Takeaway bei Bedarf anpassen und zur Abnahme geben.";
+  else if(gate.stop)next="Unter „Kontrolle“ die offenen Punkte für die Abnahme prüfen.";
+  else if(!approved)next="Bericht lesen, Takeaway bei Bedarf anpassen und zur Abnahme geben.";
   else next="Der Bericht liegt beim Berater zur Abnahme.";
   return `${vAlerts()}${monthHeading9(s)}${articlePanel()}
   ${controlHome7()}${hitHome()}
@@ -1798,7 +1837,7 @@ function vHome(){
    ${st(stat7().stale?"warn":"ok",stat7().stale?"!":"✓","Monatspaket",` Stand vom ${fWhen(s.built_at)} Uhr`)}
    ${st(reviewDone&&!S.counts.agent?"ok":"warn",reviewDone&&!S.counts.agent?"✓":"2","Erstprüfung durch den Agenten",reviewDone?(S.counts.agent?" Nachrecherche offen":" keine unbewerteten Treffer"):` ${s.ungeprueft} Treffer noch ungeprüft. Diese Zahl ist kein zusätzlicher Arbeitsauftrag an TE.`)}
    ${st(countOpen()?"warn":"ok",countOpen()?"3":"✓","Prüfliste",countOpen()?" siehe Zuständigkeiten oben":" abgeschlossen")}
-   ${st(s.bericht_status==="zur Abnahme"?"ok":"wait",s.bericht_status==="zur Abnahme"?"✓":"4","Bericht",` ${esc(s.bericht_status)}${s.bericht_status_von?" ("+esc(s.bericht_status_von)+", "+fWhen(s.bericht_status_am)+")":""}`,`<div style="margin-top:6px"><button class="ghost" onclick="go('report')">Zum Bericht</button></div>`)}
+   ${st(approved?"ok":"wait",approved?"✓":"4","Bericht",` ${esc(s.bericht_status)}${s.bericht_status_von?" ("+esc(s.bericht_status_von)+", "+fWhen(s.bericht_status_am)+")":""}`,`<div style="margin-top:6px"><button class="ghost" onclick="go('report')">Zum Bericht</button></div>`)}
   </div>
   <div class="card"><h2>Letzte Aktivitäten</h2>${(s.aktivitaet||[]).slice(0,12).map(a=>`<div class="act"><span>${fWhen(a.at)} · ${esc(a.von)}:</span> ${esc(a.was)}</div>`).join("")||`<p class="note">Noch keine Eingaben über die App.</p>`}
    <div class="row" style="margin-top:10px"><button class="ghost" onclick="loadAll()">Neu laden</button></div></div>`;
@@ -2294,7 +2333,7 @@ function vReport(){
   const s=S.status;if(!s)return "";
   const f=s.files||{},tp=s.takeaway_pruefung||{},tkBad=(tp.issues||[]).length,gw=((s.gegenprobe||{}).hinweise)||[],gate=ctrlGate7(),can=!gate.stop;
   const open=teamGroups().te.length;
-  const badge=s.bericht_status==="zur Abnahme"?"p-ok":s.bericht_status==="zur Prüfung"?"p-warn":"p-mut";
+  const badge=gate.approved&&!gate.stop?"p-ok":["zur Prüfung","zur Abnahme"].includes(s.bericht_status)?"p-warn":"p-mut";
   return `${report9()}<div class="card"><h2>Bericht ${esc(s.month_de)}</h2><p>Status: <span class="pill ${badge}">${esc(s.bericht_status)}</span>${s.bericht_status_von?` <span class="note">${esc(s.bericht_status_von)}, ${fWhen(s.bericht_status_am)}</span>`:""}</p>
    ${!s.versandt_am&&openStatus()?`<div class="msg m-warn" style="margin-top:10px">${esc(openStatus())} <button class="textAction" onclick="S.filters=cleanFilters();go('cases')">Zur Prüfliste</button></div>`:""}
    ${s.ungeprueft?`<div class="msg m-warn" style="margin-top:10px">Die inhaltliche Prüfung ist noch nicht fertig (${s.ungeprueft} Treffer). Der Bericht ist bis dahin nur ein Vorentwurf.</div>`:""}
@@ -2309,8 +2348,15 @@ function vReport(){
    <div class="row" style="margin-top:10px"><button class="btn" ${S.saving?"disabled":""} onclick="sendReport({takeaway:document.getElementById('tk').value.trim()})">Takeaway speichern</button></div></div>`}
   <div class="card"><h2>Prioritäten im Bericht</h2>${(s.prioritaeten||[]).map(p=>`<div class="act">${esc(typeof p==="string"?p:JSON.stringify(p))}</div>`).join("")||`<p class="note">keine</p>`}
    <p class="note" style="margin-top:6px">Änderungen an den Prioritäten bitte im PowerPoint.</p></div>
-  <div class="card"><h2>Abgabe</h2>${s.versandt_am?"":`<p class="msg ${gate.stop?"m-bad":"m-warn"}">${esc(gate.text)}</p><button class="textAction" onclick="ctrlOpen7('quality')">Gegenprüfung öffnen</button>`}${s.versandt_am?`<p>Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Versandte Zahlen bleiben, deshalb nimmt die App für diesen Monat keine Eingaben mehr an. Funde, die erst jetzt auftauchen, zählen nicht mehr.</p>`:s.bericht_status==="zur Abnahme"?`<p>Der Bericht liegt beim Berater zur Abnahme.</p><div class="row" style="margin-top:10px"><button class="ghost" onclick="sendReport({status:'Arbeitsstand'})">Zurück auf Arbeitsstand</button><button class="btn" ${can&&!S.saving?"":"disabled"} onclick="ctrlConfirm7(true)">An BlackRock versandt</button></div><p class="note" style="margin-top:6px">Erst wählen, wenn der Bericht verschickt ist. Danach nimmt die App für diesen Monat keine Eingaben mehr an.</p>`:
-   `<p class="note">Vor der Abnahme die Prüfliste und den Takeaway prüfen.</p><div class="row" style="margin-top:10px"><button class="btn" ${can&&!S.saving?"":"disabled"} onclick="ctrlConfirm7()">Zur Abnahme geben</button></div>`}</div>`;
+  <div class="card"><h2>Abgabe</h2>
+   ${s.versandt_am?`<p>Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Dieser Monat ist abgeschlossen.</p>`:`
+    <p class="msg ${gate.stop?"m-bad":"m-warn"}">${esc(gate.text)}</p>
+    <button class="textAction" onclick="ctrlOpen7('quality')">Gegenprüfung und Archivnachweise öffnen</button>
+    <p class="note">${gate.approved?"Der Bericht liegt beim Berater zur Abnahme. Erst nach dem tatsächlichen Versand abschließen.":s.bericht_status==="zur Abnahme"?"Die bisherige Abnahme gilt für diesen Stand nicht mehr.":"Bitte die Kernaussage und alle Hinweise vor der Abnahme prüfen."}</p>
+    <div class="row" style="margin-top:10px">
+      ${s.bericht_status==="zur Abnahme"?`<button class="ghost" onclick="sendReport({status:'Arbeitsstand'})">Zurück auf Arbeitsstand</button>`:""}
+      <button class="btn" ${can&&!S.saving?"":"disabled"} onclick="ctrlConfirm7(${gate.approved?"true":""})">${gate.approved?"An BlackRock versandt":s.bericht_status==="zur Abnahme"?"Erneut zur Abnahme geben":"Zur Abnahme geben"}</button>
+    </div>`}</div>`;
 }
 async function dl(key){
   const name=(S.status.files||{})[key];if(!name)return;
@@ -4868,6 +4914,196 @@ if(window.location?.search&&new URLSearchParams(window.location.search).get("ans
 /* coverage7:start */
 // A green search interval says nothing about archive access, article eligibility or unreviewed cases.
 let coverage7State=null;
+function berlinDate7(ms){
+  return new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin"}).format(ms);
+}
+// Treat the search horizon and the time of the latest successful request independently.
+// All date ranges refer to publication days in Berlin, including across clock changes.
+function auditHorizon7(payload){
+  const now=typeof teamNow==="function"?teamNow():Date.now();
+  const iso=berlinDate7;
+  const today=iso(now),month=S.month,day=n=>month+"-"+String(n).padStart(2,"0");
+  const [year,m]=month.split("-").map(Number),last=new Date(Date.UTC(year,m,0)).getUTCDate();
+  const ended=month<today.slice(0,7),current=month===today.slice(0,7);
+  const expected=ended?last:current?Number(today.slice(-2))-1:0;
+  let days=Number(payload?.through?.slice?.(-2))||0;
+  if(days<0||days>last||day(days)!==payload?.through)days=0;
+  const built=Date.parse(payload?.built_at),a=payload?.audit;
+  const bound=payload?.version===1&&payload.month===month&&payload.built_at===S.status?.built_at&&
+    Array.isArray(payload.rows)&&payload.rows.length>0&&payload.summary?.total===payload.rows.length;
+  const range=expected>days?[[day(days+1),day(expected)]]:[];
+  const state={today,ended,current,expected,days,range,day,through:days?day(days):"",audit:null};
+  if(!bound||!Number.isFinite(built)||built>now+60000||days>expected||a?.version!==1||a.month!==month||Date.parse(a.built_at)!==built)return state;
+  const builtDate=iso(built),builtToday=builtDate.startsWith(month+"-")?builtDate:"";
+  const count=n=>Number.isSafeInteger(n)&&n>=0;
+  const rows=a.rows,ids=new Set(payload.rows.map(r=>r.id));
+  const stats=r=>r&&["attempts","errors","caps","retries"].every(k=>count(r[k]));
+  const secondary=r=>stats(r)&&["sites","current","leads","actionable","unmatched"].every(k=>count(r[k]))&&r.current<=r.sites;
+  const validRanges=r=>Array.isArray(r)&&r.every(v=>Array.isArray(v)&&v.length===2&&v[0]<=v[1]);
+  if(!Array.isArray(rows)||rows.length!==ids.size||new Set(rows.map(r=>r?.id)).size!==ids.size||
+    rows.length!==a.summary?.total||a.days!==days||(a.through||"")!==state.through||(a.today||"")!==builtToday||
+    days!==(builtToday?Number(builtDate.slice(-2))-1:month<builtDate.slice(0,7)?last:0)||
+    a.month_complete!==(days===last)||typeof a.journal!=="boolean"||
+    !Array.isArray(a.families)||!["BlackRock","iShares","Produkte","Sprecher","Themen"].every(f=>a.families.includes(f))||
+    !stats(a.summary)||!secondary(a.secondary)||!Array.isArray(a.calendar)||a.calendar.length!==days+Number(!!builtToday)||
+    a.calendar.some((v,i)=>!v||v.date!==day(i+1)||!["checked","base","extended"].every(k=>count(v[k])&&v[k]<=rows.length))||
+    rows.some(r=>!r||!ids.has(r.id)||!Array.isArray(r.sites)||!validRanges(r.missing)||!stats(r)||!secondary(r.secondary)||
+      !Array.isArray(r.gaps)||r.gaps.some(g=>!g||!validRanges(g.missing)||!Array.isArray(g.flags))||
+      !["checked","base","extended"].every(k=>count(r[k])&&r[k]<=days)||r.checked>Math.min(r.base,r.extended)||
+      (days&&r.checked===days&&(r.missing.length||r.gaps.length||!r.sites.length)))||
+    a.summary.complete!==rows.filter(r=>days>0&&r.checked===days).length||
+    !Array.isArray(a.blockers)||!Array.isArray(a.evidence_required)||
+    new Set(a.evidence_required.map(x=>x?.id)).size!==a.evidence_required.length||
+    a.evidence_required.some(x=>!x||!ids.has(x.id)||!x.medium)||
+    a.ready!==(!a.blockers.length&&!a.evidence_required.length))return state;
+  const evidence=new Map(a.evidence_required.map((x,i)=>[x.id,i]));
+  if(rows.some(r=>r.evidence_required!==evidence.has(r.id)||(r.checked<days||!r.sites.length||r.secondary.current<r.secondary.sites||
+    r.hints>0||r.technical>0||r.print_hints>0||r.secondary.manual>0)&&!evidence.has(r.id)))return state;
+  state.audit=a;state.evidence=evidence;state.byId=new Map(rows.map(r=>[r.id,r]));
+  state.fresh=a.journal&&!range.length&&(ended||a.today===today);
+  return state;
+}
+function auditRange7(ranges){
+  return (ranges||[]).map(([a,b])=>a===b?fDate(a):fDate(a)+" bis "+fDate(b)).join(", ");
+}
+function auditStamp7(value){
+  const ms=Date.parse(value);
+  return Number.isFinite(ms)?articleStamp(ms)+" Uhr":"nicht belegt";
+}
+function auditLine7(state,payload){
+  const a=state.audit;
+  if(!a?.journal)return payload?.verified&&payload.through?
+    `Basissuche bis ${fDate(payload.through)} · ${payload.summary.green+payload.summary.amber} von ${payload.summary.total} Medien mit Abfragen. Nachweis aller fünf Suchgruppen fehlt.`:
+    "Die Tagesabdeckung ist noch nicht belegt.";
+  const n=a.summary;
+  const through=state.days?`Bis ${fDate(a.through)} · ${n.complete} von ${n.total} Medien an allen Tagen mit fünf Suchgruppen geprüft. Beide Marken an einzelnen oder allen Tagen · ${a.rows.filter(x=>x.base>0).length} Medien.`:"Noch kein abgeschlossener Tag.";
+  if(state.range.length)return through+" Nachweis fehlt für "+auditRange7(state.range)+".";
+  return through+(state.current&&a.today===state.today?` Heute vorläufig ${n.today_checked} von ${n.total} Medien.`:"")+
+    ` Zweitsuche · ${a.secondary.current} von ${a.secondary.sites} Websites aktuell, ${a.secondary.actionable+(a.secondary.manual||0)} Hinweise offen.`;
+}
+function auditActivity7(r){
+  return `${r.attempts} Versuche · ${r.retries} Wiederholungen · ${r.errors} Fehler · ${r.caps} Treffergrenzen`;
+}
+function auditOverview7(state){
+  const a=state.audit,n=a.summary,s=a.secondary,f=a.fetches;
+  const metric=(title,val,note)=>`<div><span>${title}</span><strong>${esc(val)}</strong><small>${esc(note)}</small></div>`;
+  const ratio=x=>x+" / "+n.total,known=state.days>0&&a.journal;
+  const today=a.today===state.today,open=s.actionable+(s.manual||0);
+  const rows=Array.from({length:state.expected+Number(state.current)},(_,i)=>{
+    const v=a.calendar[i],date=state.day(i+1),provisional=date===state.today;
+    const valid=a.journal&&v&&(i<state.days||provisional);
+    return `<div class="auditDay7"><b>${esc(fDate(date))}${provisional?" · vorläufig":""}</b>
+      ${valid?`<span>${esc(ratio(v.checked))} Medien · fünf Gruppen</span>
+      <small>Marken ${esc(v.base)} · Zusatzsuche ${esc(v.extended)}</small>`:
+      `<span>Tagesnachweis fehlt</span><small>${v&&a.journal?"Nur vorläufige Prüfung im Paket":""}</small>`}
+      <button class="textAction" type="button" onclick="auditDay7(${i+1})">Lücken anzeigen</button></div>`;
+  }).join("");
+  const runs=Array.isArray(a.runs)?a.runs:[];
+  const dailyRuns=runs.map(v=>`<p><b>${esc(fDate(v.date))}</b> · ${esc(auditActivity7(v))} · ${esc(v.secondary)} Indexabfragen · ${esc(v.fallback)} Titelsuchen</p>`).join("");
+  const some=a.rows.filter(r=>r.base>0).length;
+  return `${!a.journal?'<p class="msg m-warn">Kein belastbares Suchprotokoll für diesen Monat. Die Recherche bleibt offen.</p>':""}
+    ${known?`<p><b>${some} von ${n.total} Medien</b> mit beiden Marken an mindestens einem Tag bis ${esc(fDate(a.through))} geprüft.</p>`:""}
+    <div class="auditMetrics7">
+      ${metric("Fünf Suchgruppen",known?ratio(n.complete):"–",state.days?"alle Tage bis "+fDate(a.through):"noch kein abgeschlossener Tag")}
+      ${metric("Marken täglich",known?ratio(n.base):"–","BlackRock und iShares")}
+      ${metric("Zusatzsuche täglich",known?ratio(n.extended):"–","Produkte, Sprecher, Themen")}
+      ${metric("Zweitsuche",a.journal?s.current+" / "+s.sites:"–",state.fresh?"aktuelle Verlagsindizes":"Verlagsindizes zum Datenstand")}
+    </div>
+    ${today&&a.journal?`<p><b>Heute, ${esc(fDate(a.today))}</b> · ${esc(n.today_checked)} von ${n.total} Medien vorläufig mit allen fünf Gruppen geprüft.</p>`:""}
+    <p class="note">Für einen vollständigen Tag müssen alle Websites und Landesausgaben nach Tagesende erfolgreich geprüft sein. Einzelne Artikel können fehlen.</p>
+    ${!s.attempts?'<p class="note">Für die unabhängige Zweitsuche liegt noch kein Abruf vor.</p>':""}
+    <div class="row auditActions7">
+      <button type="button" class="ghost" onclick="coveragePick7('','missing')">Suchlücken</button>
+      ${s.attempts?`<button type="button" class="ghost" onclick="coveragePick7('','leads')">Offene Hinweise · ${esc(open)}</button>`:""}
+      <button type="button" class="ghost" onclick="coveragePick7('','nosite')">Ohne Website · ${esc(n.no_site)}</button>
+    </div>
+    <details class="archive"><summary>Abdeckung je Erscheinungstag</summary>
+      <p class="note">Die Zusatzsuche umfasst alle drei weiteren Gruppen. Ergebnisse des laufenden Tages bleiben vorläufig.</p>
+      ${rows||"<p>Noch kein Erscheinungstag im Protokoll.</p>"}</details>
+    <details class="archive"><summary>Suchbegriffe und Nachrecherche</summary>
+      ${a.families.map(x=>`<p><b>${esc(x)}</b> · ${esc(a.terms?.[x]||"Suchtext fehlt")}</p>`).join("")}
+      <h3>Suchabfragen</h3><p>${esc(auditActivity7(n))}</p>
+      <p class="note">Letzter Versuch · ${esc(auditStamp7(n.latest_attempt))} · Letzter Erfolg · ${esc(auditStamp7(n.latest_success))}</p>
+      ${a.fallback?`<h3>Titelsuche für Medien ohne Website</h3><p>${esc(auditActivity7(a.fallback))} · ${esc(a.fallback.results)} Treffer</p>
+        <p class="note">Für diese Medien bleibt der Archivnachweis erforderlich.</p>`:""}
+      <h3>Artikelabrufe</h3>${f?.available?`<p>${esc(f.attempts)} Versuche · ${esc(f.retries)} Wiederholungen · ${esc(f.pending)} ausstehend · ${esc(f.exhausted)} mit ausgeschöpften Versuchen · ${esc(f.boundaries)} Zugriffsgrenzen</p>`:"<p>Kein Abrufprotokoll für diesen Stand.</p>"}
+      <h3>Ausführungstage</h3><p class="note">Hier stehen die tatsächlichen Suchläufe einschließlich späterer Nachrecherchen. Frühere Fehler bleiben nach erfolgreicher Wiederholung sichtbar.</p>
+      ${dailyRuns||"<p>Keine Ausführung belegt.</p>"}</details>
+    <details class="archive"><summary>Unabhängige Zweitsuche · ${s.attempts?esc(open)+" offene Hinweise":"unbelegt"}</summary>
+      <p>${esc(s.current)} von ${esc(s.sites)} Verlagsindizes ${state.fresh?"aktuell":"zum Datenstand"} geprüft. ${esc(s.leads)} eindeutige Hinweise, davon ${esc(s.unmatched)} zum Zeitpunkt der Prüfung neu.</p>
+      <p>${esc(auditActivity7(s))} · ${esc(s.deferred||0)} zurückgestellt</p>
+      ${open?`<p>${esc(s.actionable)} zur Nachrecherche oder Entscheidung · ${esc(s.manual||0)} zur Archivprüfung</p>`:""}
+      <p class="note">Letzte erfolgreiche Prüfung · ${esc(auditStamp7(s.latest_success))}. Die Medienliste zeigt offene Indexprüfungen und zugeordnete Aufgaben.</p></details>`;
+}
+function auditDay7(number){
+  const form=document.getElementById("coverageFilter7");
+  if(!form)return;
+  coveragePick7("","missing",number);
+  form.scrollIntoView({block:"start"});
+}
+function auditMissing7(state,r,day){
+  if(!state.audit?.journal||!r)return true;
+  if(!day)return !!state.range.length||r.checked<state.days||!r.sites.length;
+  const date=state.day(day);
+  if(date===state.today)return date!==state.audit.today||!r.today_checked;
+  return day>state.days||!r.sites.length||r.missing.some(([from,to])=>from<=date&&to>=date);
+}
+function auditMatch7(state,r,filters){
+  const day=Number(filters.day);
+  switch(filters.audit){
+    case "missing":return auditMissing7(state,r,day);
+    case "done":return !auditMissing7(state,r,day)&&(day>0||state.days>0);
+    case "secondary":return r&&(!state.fresh||r.secondary.current<r.secondary.sites)&&r.sites.length>0;
+    case "leads":return r?.secondary.actionable>0||r?.secondary.manual>0;
+    case "nosite":return r&&!r.sites.length;
+    case "proof":return state.evidence.has(r?.id);
+    case "errors":return r&&[r,r.secondary,r.fallback].some(v=>v?.errors||v?.caps);
+    case "retries":return r&&[r,r.secondary,r.fallback].some(v=>v?.retries);
+  }
+  return true;
+}
+function auditBadge7(state,r,day){
+  if(!r||!state.audit.journal)return ["mut","Nicht belegt"];
+  if(!r.sites.length)return ["warn","Archivprüfung"];
+  const date=day&&state.day(day),missing=auditMissing7(state,r,day);
+  if(date===state.today)return missing?["warn","Heute offen"]:["mut","Vorläufig"];
+  if(!day&&!state.expected)return ["mut","Monatsbeginn"];
+  if(missing)return ["warn",day?"Suchlücke":"Suchlücken"];
+  return ["ok",day?"Fünf Gruppen gesucht":"Fünf Gruppen täglich gesucht"];
+}
+function auditDetail7(state,r,labels){
+  if(!r)return "";
+  const s=r.secondary,f=r.fallback,idx=state.evidence.get(r.id);
+  const proof=state.days&&state.audit.journal&&r.proof?.length?auditRange7(r.proof):"keine";
+  const issues=(list,title)=>list.map(g=>`<p><b>${esc([title||g.site,g.family].filter(Boolean).join(" · ")||"Archiv")}</b>
+    · ${esc(g.flags.map(flag=>(labels.get(flag)||flag)+" · "+auditRange7(g.reasons?.[flag]||g.missing)).join(" / "))}</p>`).join("");
+  const stamp=t=>esc(auditStamp7(t));
+  return `<div class="proof">
+    ${r.sites.length?`<p>${esc(r.sites.join(", "))}</p>`:"<p>Keine eigene durchsuchbare Website. Bitte die Ausgabe im Archiv prüfen.</p>"}
+    <p>Marken · ${esc(r.base)} von ${state.expected} Tagen · Zusatzsuche · ${esc(r.extended)} von ${state.expected} Tagen</p>
+    <p><b>Alle fünf Suchgruppen belegt</b> · ${esc(proof)}</p>
+    ${r.missing.length?`<p><b>Tage mit Lücken</b> · ${esc(auditRange7(r.missing))}</p>`:""}
+    ${state.range.length?`<p><b>Protokoll fehlt</b> · ${esc(auditRange7(state.range))}</p>`:""}
+    ${r.sites.length?issues(r.gaps):""}
+    ${r.sites.length&&state.audit.today===state.today?`<p>Heute vorläufig · ${r.today_checked?"alle fünf Suchgruppen":r.today_missing?.length?"offen für "+esc(r.today_missing.join(", ")):"nicht belegt"}</p>`:""}
+    ${r.sites.length?`<p><b>Suchläufe</b> · ${esc(auditActivity7(r))}</p>
+      ${r.attempt_dates?.length?`<p>Ausgeführt · ${esc(auditRange7(r.attempt_dates))}</p>`:""}
+      <p class="note">Letzter Versuch · ${stamp(r.latest_attempt)} · Letzter Erfolg · ${stamp(r.latest_success)}</p>
+      <p><b>Zweitsuche</b> · ${esc(s.current)} von ${esc(s.sites)} Verlagsindizes ${state.fresh?"aktuell":"zum Datenstand"} geprüft</p>
+      ${s.open_sites?.length?`<p>Offen · ${esc(s.open_sites.join(", "))}</p>`:""}
+      <p>${esc(auditActivity7(s))} · ${esc(s.deferred||0)} zurückgestellt</p>
+      ${s.attempts?`<p>${esc(s.leads)} Hinweise · ${esc(s.unmatched)} neu · ${esc(s.actionable)} zur Nachrecherche oder Entscheidung · ${esc(s.manual||0)} zur Archivprüfung</p>`:""}
+      <p class="note">Letzter Versuch · ${stamp(s.latest_attempt)} · Letzter Erfolg · ${stamp(s.latest_success)}</p>`:
+      f?`<p><b>Ergänzende Titelsuche</b> · ${esc(auditActivity7(f))} · ${esc(f.results)} Treffer</p>
+        <p class="note">Letzter Versuch · ${stamp(f.latest_attempt)} · Letzter Erfolg · ${stamp(f.latest_success)}</p>
+        ${issues(f.gaps||[],"Titelsuche")}
+        ${state.audit.today===state.today&&f.today_missing?.length?`<p>Titelsuche heute offen · ${esc(f.today_missing.join(", "))}</p>`:""}`:""}
+    ${r.hints?`<p>Index- oder Hefthinweise zur Archivprüfung · ${esc(r.hints)}</p>`:""}
+    ${r.print_hints?`<p>Hinweise auf Printausgaben · ${esc(r.print_hints)}</p>`:""}
+    ${r.technical?`<p>Offene technische Fälle außerhalb der Prüfliste · ${esc(r.technical)}</p>`:""}
+    ${idx!==undefined&&!S.status?.versandt_am?`<button type="button" class="textAction" onclick="evidenceOpen7(${idx})">Archivnachweis zur Abnahme</button>`:""}
+    </div>`;
+}
 function coverageModel7(payload){
   const valid=payload?.version===1&&payload.month===S.month&&payload.built_at===S.status?.built_at&&
     Array.isArray(payload.rows)&&payload.rows.length>0&&payload.rows.length===payload.summary?.total&&
@@ -4877,9 +5113,10 @@ function coverageModel7(payload){
       (r.level!=="green"||r.days>0&&r.checked===r.days&&!r.missing.length&&!r.gaps.length))&&
     new Set(payload.rows.map(r=>r.id)).size===payload.rows.length;
   const known=valid&&payload.verified===true&&typeof payload.through==="string"&&payload.through.startsWith(S.month+"-");
+  const horizon=auditHorizon7(valid?payload:null);
   const byId=new Map(),names=new Map();
   function add(data){
-    const row={...data,tasks:[]};
+    const row={...data,tasks:[],audit:horizon.byId?.get(data.id)};
     byId.set(row.id,row);names.set(String(row.name).trim().toLowerCase(),row.id);return row;
   }
   const fallback=(id,name,market="",tier="")=>add({id,name,market,tier,level:"unknown",
@@ -4906,7 +5143,7 @@ function coverageModel7(payload){
   const order={red:0,amber:1,unknown:2,green:3};
   const rows=[...byId.values()].sort((a,b)=>order[a.level]-order[b.level]||b.tasks.length-a.tasks.length||
     (a.tier||"3").localeCompare(b.tier||"3")||a.name.localeCompare(b.name,"de"));
-  return {known,month:S.month,built:S.status?.built_at,through:known?payload.through:"",rows,panelCount};
+  return {known,month:S.month,built:S.status?.built_at,through:known?payload.through:"",rows,panelCount,horizon};
 }
 function coverageSummary7(model){
   const count=level=>model.rows.filter(r=>r.level===level).length;
@@ -4918,32 +5155,37 @@ function coverageSummary7(model){
   const detail=best?`Für ${noun(bestRows.length)} sind jeweils ${best} von ${bestRows[0].days} Tagen vollständig belegt.`:"";
   const supplements=elsewhere?`Für ${noun(elsewhere)} ohne bestätigte Basisabfrage sind andere Suchwege dokumentiert.`:"";
   const covered=count("green")+count("amber");
-  const text=model.known?
+  const state=model.horizon;
+  const age=state.range.length&&(model.known||state.audit)?`<p class="msg m-warn">Kein Tagesnachweis für ${esc(auditRange7(state.range))}. Alle Zahlen gelten für den früheren Datenstand.</p>`:"";
+  const text=state.audit?auditOverview7(state):model.known?
+    `<p class="msg m-warn">Früherer Stand mit Basissuche. Zusatzsuche und unabhängige Zweitsuche sind für diesen Stand nicht vollständig nachgewiesen.</p>`+
     `<p><b>${covered} von ${model.panelCount} Medien</b> mit mindestens einer bestätigten Basisabfrage bis ${esc(fDate(model.through))}.</p>
-     <div class="row" style="margin:10px 0">${[["green","ok","vollständig"],["amber","warn","teilweise"],["red","bad","ohne bestätigte Basisabfrage"],["unknown","mut","nicht prüfbar"]].map(([k,style,title])=>`<span class="pill p-${style}">${count(k)} ${title}</span>`).join("")}</div>
+     <div class="row" style="margin:10px 0">${[["green","mut","vollständig (Basis)"],["amber","warn","teilweise"],["red","bad","ohne bestätigte Basisabfrage"],["unknown","mut","nicht prüfbar"]].map(([k,style,title])=>`<span class="pill p-${style}">${count(k)} ${title}</span>`).join("")}</div>
      ${detail||supplements?`<p style="font-size:14px;margin:6px 0">${detail} ${supplements}</p>`:""}
-     <p class="note">Grün erfordert für jede Website und Landesausgabe beide Begriffe bei Google News, BlackRock und iShares. Jeder Tag muss nach Tagesende ohne Treffergrenze geprüft worden sein. Das belegt keine vollständige Erfassung aller Artikel.</p>`:
+     <p class="note">Für die Basissuche müssen BlackRock und iShares bei Google News je Website und Landesausgabe nach Tagesende ohne Treffergrenze geprüft sein.</p>`:
     `<p class="msg m-warn">${model.built?`Stand ${esc(fDate(model.built))}. `:""}Für diesen Stand ist keine belastbare Tagesabdeckung verfügbar. Die Liste zeigt bekannte Aufgaben. Aus fehlenden Aufgaben lässt sich keine vollständige Suche ableiten.</p>`;
   const tasks=model.rows.flatMap(r=>r.tasks);
   const hits=t=>tasks.filter(x=>x.type===t).length;
-  return `${text}<h3>Offene Aufgaben im geladenen Stand</h3>
+  return `${age}${text}<h3>Offene Aufgaben im geladenen Stand</h3>
     <div class="row" style="margin:8px 0">${[["pmg","PMG"],["swissdox","Swissdox"],["other","Sonstige TE-Prüfung"],["agent","Agent"],["hints","Hinweise"]].filter(([k])=>hits(k)||["pmg","swissdox"].includes(k)).map(([k,l])=>`<button type="button" class="ghost" onclick="coveragePick7('${k}')">${l} · ${hits(k)}</button>`).join("")}</div>
     <p class="note">PMG und Swissdox zeigen konkrete Prüfaufträge. Die Zahlen sagen nichts darüber aus, ob alle Archivtreffer vorliegen.</p>`;
 }
 function coverageList7(model,filters={},limit=20){
-  const letters={green:["ok","Vollständig"],amber:["warn","Teilweise"],red:["bad","Basisabfrage fehlt"],unknown:["mut","Nicht prüfbar"]};
+  const state=model.horizon,day=Number(filters.day);
+  const letters={green:["mut","Basis bis "+fDate(model.through)],amber:["warn","Teilweise"],red:["bad","Basisabfrage fehlt"],unknown:["mut","Nicht prüfbar"]};
   const types={pmg:"PMG",swissdox:"Swissdox",other:"TE",agent:"Agent",hints:"Hinweis"};
   const labels=new Map(Object.entries({capped:"Treffergrenze",error:"Suchfehler",early:"nur am Erscheinungstag gesucht",
     unchecked:"keine passende Abfrage belegt",no_site:"keine separat durchsuchbare Website",no_days:"noch kein abgeschlossener Tag",no_journal:"kein passendes Tagesprotokoll"}));
   const routes=new Map(Object.entries({pplx:"Ergänzende Suche",sitemap:"Verlagsverzeichnis",sitemap_full:"Monatsverzeichnis",topic_page:"Themenseite"}));
   const query=(filters.query||"").toLowerCase().trim();
-  const match=r=>(!filters.market||r.market===filters.market||filters.market==="CH"&&r.market.startsWith("CH"))&&
+  const match=r=>(!filters.market||r.market===filters.market||filters.market==="CH"&&r.market?.startsWith("CH"))&&
+    (!state.audit||auditMatch7(state,r.audit,filters))&&
     (!filters.level||r.level===filters.level)&&(!filters.route||r.tasks.some(t=>t.type===filters.route))&&
-    (!filters.tier||r.tier===filters.tier)&&(!query||r.name.toLowerCase().includes(query));
+    (!filters.tier||r.tier===filters.tier)&&(!query||[r.name,...(r.audit?.sites||[])].some(x=>String(x).toLowerCase().includes(query)));
   const selected=model.rows.filter(match);
   const intervals=ranges=>(ranges||[]).map(([a,b])=>a===b?fDate(a):fDate(a)+" bis "+fDate(b)).join(", ");
   function detail(r){
-    const [style,level]=letters[r.level];
+    const q=r.audit,[style,level]=state.audit?auditBadge7(state,q,day):letters[r.level];
     const compact=Object.entries(types).map(([k,l])=>{const n=r.tasks.filter(t=>t.type===k).length;return n?l+" "+n:""}).filter(Boolean).join(" · ");
     const issues=r.flags.map(v=>labels.get(v)).filter(Boolean);
     const details=r.gaps.map(v=>`<p>${esc(v.site)} · ${esc(v.family)} · ${esc(intervals(v.missing))} · ${esc((v.flags||[]).map(x=>labels.get(x)).filter(Boolean).join(", "))}</p>`).join("");
@@ -4951,24 +5193,28 @@ function coverageList7(model,filters={},limit=20){
     const jobs=r.tasks.filter(t=>!filters.route||t.type===filters.route);
     return `<details class="archive" style="margin:2px 0">
       <summary>${esc(r.name)} <span class="pill p-${style}">${level}</span>
-      <span class="note" style="display:block">${esc([r.market,r.tier?"Tier "+r.tier:"",r.level!=="unknown"?r.checked+" von "+r.days+" Tagen":"",compact].filter(Boolean).join(" · "))}</span></summary>
-      ${r.missing.length?`<p><b>Tage mit Lücken</b> · ${esc(intervals(r.missing))}</p>`:""}
+      <span class="note" style="display:block">${esc([r.market,r.tier?"Tier "+r.tier:"",
+        q?`${q.checked} von ${state.expected} Tagen`:r.level!=="unknown"?r.checked+" von "+r.days+" Tagen (Basis)":"",
+        q?.secondary.actionable||q?.secondary.manual?`${q.secondary.actionable+(q.secondary.manual||0)} offen aus Zweitsuche`:"",
+        q?.secondary.open_sites?.length?"Indexprüfung offen":"",compact].filter(Boolean).join(" · "))}</span></summary>
+      ${q?auditDetail7(state,q,labels):`${r.missing.length?`<p><b>Tage mit Lücken</b> · ${esc(intervals(r.missing))}</p>`:""}
       ${issues.length?`<p class="note">${esc(issues.join(" · "))}</p>`:""}
       ${details?`<div class="proof" style="margin:8px 0">${details}</div>`:""}
-      ${r.latest?`<p class="note">Letzte erfolgreiche Teilabfrage am ${esc(fDate(r.latest))}</p>`:""}
+      ${r.latest?`<p class="note">Letzte erfolgreiche Teilabfrage am ${esc(fDate(r.latest))}</p>`:""}`}
       ${extra?`<p class="note">Weitere protokollierte Suchen · ${esc(extra)}</p>`:""}
-      ${jobs.map(({i,type})=>{const c=S.cases[i];return c?`<div class="act"><b>${types[type]}</b> · ${esc(c.date?fDate(c.date):"Datum offen")} · ${esc(c.title||c.display||"Prüfung offen")}<p class="note">${esc(c.check||c.reason||"")}</p><button class="textAction" type="button" onclick="jumpCase(${i})">In der Prüfliste öffnen</button></div>`:""}).join("")}
+      ${jobs.map(({i,type})=>{const c=S.cases[i];return c?`<div class="act"><b>${types[type]}${q?.secondary.actionable_keys?.includes(c.item_key)?" · Zweitsuche":""}</b> · ${esc(c.date?fDate(c.date):"Datum offen")} · ${esc(c.title||c.display||"Prüfung offen")}<p class="note">${esc(c.check||c.reason||"")}</p><button class="textAction" type="button" onclick="jumpCase(${i})">In der Prüfliste öffnen</button></div>`:""}).join("")}
     </details>`;
   }
   return `<p class="note" role="status" style="margin:10px 0">${selected.length===1?"1 Medium":selected.length+" Medien"} in der Auswahl · ${selected.reduce((sum,r)=>sum+r.tasks.filter(t=>!filters.route||t.type===filters.route).length,0)} offene Aufgaben und Hinweise</p>
     ${selected.slice(0,limit).map(detail).join("")}
     ${selected.length>limit?`<button type="button" class="ghost" onclick="coverageRefresh7(${limit+20})">Weitere Medien anzeigen</button>`:""}`;
 }
-function coveragePick7(route){
+function coveragePick7(route,audit="",day=""){
   const f=document.getElementById("coverageFilter7");
   if(!f)return;
-  for(const e of f.querySelectorAll("input,select"))e.value=e.name==="route"?route:"";
+  for(const e of f.querySelectorAll("input,select"))e.value=({route,audit,day})[e.name]||"";
   coverageRefresh7();
+  f.scrollIntoView({block:"start"});
 }
 function coverageRefresh7(limit=20){
   const m=coverage7State,filters={};
@@ -4979,16 +5225,19 @@ function coverageRefresh7(limit=20){
   out.innerHTML=coverageList7(m,filters,limit);
 }
 function coverageView(payload){
-  const m=coverage7State=coverageModel7(payload);
+  const m=coverage7State=coverageModel7(payload),state=m.horizon;
   const select=(k,title,items)=>`<label class="f" style="min-width:0">${title}<select name="${k}" style="min-width:0" onchange="coverageRefresh7()"><option value="">Alle</option>${items.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`;
   return `<section class="card" id="coverage7" style="overflow-wrap:anywhere;scroll-margin-top:124px">
     <h2>Welche Medien wurden durchsucht?</h2>${coverageSummary7(m)}
+    <h3>Medien und Suchnachweise</h3>
     <div id="coverageFilter7" class="grid">
+      ${state.audit?select("day","Erscheinungstag",Array.from({length:state.expected+Number(state.current)},(_,i)=>[i+1,fDate(state.day(i+1))]))+
+        select("audit","Suchstatus",[["missing","Suchlücken"],["done","Alle fünf Gruppen"],["secondary","Indexprüfung offen"],["leads","Offene Hinweise aus Zweitsuche"],["nosite","Ohne Website"],["proof","Archivnachweis nötig"],["errors","Fehler oder Treffergrenze"],["retries","Wiederholungen"]]):""}
       ${select("market","Land",[["DE","Deutschland"],["AT","Österreich"],["CH","Schweiz"],["CH-DE","Schweiz DE"],["CH-FR","Schweiz FR"]])}
       ${select("tier","Medienkategorie",[["1","Tier 1"],["2","Tier 2"]])}
-    ${select("level","Basissuche",[["red","Basisabfrage fehlt"],["amber","Teilweise"],["green","Vollständig"],["unknown","Nicht prüfbar"]])}
+      ${state.audit?"":select("level","Basissuche",[["red","Basisabfrage fehlt"],["amber","Teilweise"],["green","Vollständig"],["unknown","Nicht prüfbar"]])}
       ${select("route","Prüfauftrag",[["pmg","PMG"],["swissdox","Swissdox"],["agent","Agent"],["hints","Hinweise"],["other","Sonstige TE-Prüfung"]])}
-      <label class="f" style="min-width:0">Medium<input name="query" type="search" autocomplete="off" placeholder="Name" oninput="coverageRefresh7()"></label>
+      <label class="f" style="min-width:0">Medium<input name="query" type="search" autocomplete="off" placeholder="${state.audit?"Name oder Website":"Name"}" oninput="coverageRefresh7()"></label>
     </div>
     <div id="coverageList7">${coverageList7(m)}</div>
   </section>`;
@@ -5350,9 +5599,12 @@ function stat7(){
   const review=d?.quality,hard=!!(st.gegenprobe?.fehler||st.takeaway_pruefung?.issues?.length||review?.level==="blocked"||
     review?.checks?.some(x=>x.level==="blocked"));
   const incomplete=S.controlError7||!review||!["inventory","integrity","workbook","slides","pdf","narrative"].every(k=>review.checks.some(c=>c.id===k));
-  const urgent=!!(stale||late||incomplete||hard||S.itemError||S.alerts?.length);
-  const b=h?.budget,low=b&&b.limit-b.used<=b.reserve+150;
-  return {d,h,st,current,late,stale,review,hard,incomplete,urgent,low,when:stamp(last),built:stamp(articleTime(st.built_at))};
+  const horizon=auditHorizon7(d?.coverage),a=horizon.audit;
+  const gaps=!st.versandt_am&&(!horizon.fresh||a.evidence_required.length>0||a.secondary.actionable>0||
+    current&&a.summary.today_checked<a.summary.total-a.summary.no_site);
+  const urgent=!!(stale||late||incomplete||hard||gaps||S.itemError||S.alerts?.length);
+  const b=h?.budget,low=b&&b.limit-b.used<=b.reserve+220;
+  return {d,h,st,current,late,stale,review,hard,incomplete,urgent,low,gaps,horizon,when:stamp(last),built:stamp(articleTime(st.built_at))};
 }
 function ctrlOpen7(which="operations"){
   controlTab7=which;go("control");
@@ -5360,13 +5612,14 @@ function ctrlOpen7(which="operations"){
 function controlHome7(){
   const r=stat7(),c=r.d?.coverage;
   const line=r.st.versandt_am?"Monat abgeschlossen":r.late?(r.late===1?"Eine Eingabe wartet auf Bestätigung":"Eingaben warten auf Bestätigung"):r.stale?"Recherche nicht aktuell":r.hard?"Zahlen vor der Freigabe prüfen":
-    r.incomplete?"Prüfstand unvollständig":r.low?"Minutenreserve erreicht":r.review?.level==="review"?"Prüfhinweise vorhanden":"Monatskontrolle";
-  const stat=c?.verified&&c.through?`Für ${c.summary.green+c.summary.amber} von ${c.summary.total} Medien sind Suchabfragen belegt. Bei ${c.summary.green} Medien ist die Basissuche bis ${esc(fDate(c.through))} lückenlos belegt.`:"Die Tagesabdeckung ist noch nicht belegt.";
+    r.incomplete?"Prüfstand unvollständig":r.gaps?"Suchabdeckung prüfen":r.low?"Minutenreserve erreicht":r.review?.level==="review"?"Prüfhinweise vorhanden":"Monatskontrolle";
+  const stat=esc(auditLine7(r.horizon,c));
   return `<section id="controlHome7" class="card c7Top ${r.urgent?"urgent":""}"><div>
     <div class="row"><i aria-hidden="true"></i><h2>${esc(line)}</h2></div>
     <p>Letzter erfolgreicher Suchabruf · ${esc(r.when)}</p>
     <p class="note">${r.late?esc(r.late)+" länger als zwei Stunden unbestätigt. ":""}${stat}</p>
-    </div><div class="row"><button id="manage7" class="btn" onclick="go('overview')">Monatsanalyse</button>
+    </div><div class="row"><button class="btn" onclick="ctrlOpen7('coverage')">Quellen und Tage</button>
+    <button id="manage7" class="ghost" onclick="go('overview')">Monatsanalyse</button>
     <button class="ghost" id="control7" onclick="ctrlOpen7()">Kontrolle öffnen</button></div></section>`;
 }
 function cause7(c){
@@ -5432,6 +5685,82 @@ function ctrlOperations7(){
     ${(h?.services||[]).map(x=>`<p class="note">${esc(fWhen(x.at))} · ${esc(x.part)} wurde damals wegen ${x.code==="key_rejected"?"eines Zugriffsproblems":"fehlenden Guthabens oder eines Limits"} angehalten. Das ist keine aktuelle Saldoauskunft.</p>`).join("")}
     </section>${teamPending().length?`<section class="card">${teamMessages()}</section>`:""}${ctrlQueue7()}`;
 }
+// One archive reference and outcome per medium. Drafts remain in this tab.
+// A changed report invalidates every earlier selection, even if the source text is unchanged.
+const evidenceDrafts7=new Map();
+function evidenceDraft7(){
+  const key="temon-proof-"+S.month+"-"+myName().trim();
+  if(!evidenceDrafts7.has(key)){
+    let entries=[];
+    try{entries=JSON.parse(sessionStorage.getItem(key))||[];}catch{}
+    evidenceDrafts7.set(key,new Map(Array.isArray(entries)?entries.filter(x=>Array.isArray(x)&&x.length===2):[]));
+  }
+  return {key,rows:evidenceDrafts7.get(key)};
+}
+function proofSource7(source){
+  const value=String(source||"").trim().replace(/\s+/g," ");
+  return value.length>=8&&value.length<=200&&value.split(" ").length<=25&&
+    !/(:\/\/|www\.|@|data:|%PDF-|[\x00-\x1f\x7f]|[A-Za-z0-9+/]{160,}={0,2})/i.test(source)?value:"";
+}
+function evidenceRead7(a){
+  const rows=evidenceDraft7().rows,done=[];
+  for(const {id} of a.evidence_required){
+    const row=rows.get(id),source=proofSource7(row?.source);
+    if(row?.built===S.status.built_at&&source&&["no_hits","reconciled"].includes(row.result))done.push({id,source,result:row.result});
+  }
+  return done;
+}
+function evidenceInput7(i){
+  const a=validControl7()?.coverage?.audit,item=a?.evidence_required?.[i],el=document.getElementById("proof7-"+i);
+  if(!item||!el||S.saving||el.dataset.built!==S.status.built_at)return;
+  const {key,rows}=evidenceDraft7(),source=el.querySelector("input").value,result=el.querySelector("select").value;
+  rows.set(item.id,{source,result,built:S.status.built_at});
+  try{sessionStorage.setItem(key,JSON.stringify([...rows]));}catch{
+    document.getElementById("evidenceSave7").textContent="Zwischenspeichern ist blockiert. Ein Neuladen löscht diese Eingaben.";
+  }
+  const msg=el.querySelector("[role=status]");
+  msg.textContent=!source?"Fundstelle fehlt":!proofSource7(source)?"Fundstelle prüfen · Vorgaben siehe oben":!result?"Ergebnis fehlt":"Eingetragen";
+  const gate=ctrlGate7();
+  const status=document.getElementById("gate7");
+  status.textContent=gate.text;status.className="msg "+(gate.stop?"m-bad":"m-warn");
+  document.getElementById("proofCount7").textContent=gate.evidence.length+" von "+a.evidence_required.length;
+}
+function evidenceOpen7(i){
+  ctrlOpen7("quality");
+  const el=document.getElementById("proof7-"+i)||document.getElementById("evidence7");
+  if(el){el.closest("details").open=true;el.scrollIntoView({block:"start"});el.querySelector("input")?.focus({preventScroll:true})}
+}
+function evidenceView7(r,gate){
+  const a=r.horizon.audit;
+  if(!a?.evidence_required.length)return "";
+  const n=a.evidence_required.length;
+  if(!r.horizon.ended||!a.month_complete)return `<p class="note">Derzeit ${n===1?"benötigt ein Medium":"benötigen "+n+" Medien"} einen Archivnachweis. Einzelnachweise können nach Monatsende erfasst werden.</p>`;
+  if(gate.approved||r.st.versandt_am){
+    const saved=Array.isArray(r.st.control_ack?.evidence)?r.st.control_ack.evidence:[];
+    return `<details id="evidence7" class="archive"><summary>Archivnachweise der Abnahme · ${n}</summary>
+      ${a.evidence_required.map(({id,medium})=>{
+        const entry=saved.find(x=>x.id===id);
+        return `<p><b>${esc(medium)}</b> · ${entry?esc(entry.source)+" · "+(entry.result==="no_hits"?"Keine weiteren Treffer":"Treffer abgeglichen"):"Siehe Abnahmeprotokoll"}</p>`;
+      }).join("")}</details>`;
+  }
+  const draft=evidenceDraft7().rows,done=new Set(gate.evidence.map(x=>x.id));
+  const fields=a.evidence_required.map(({id,medium,market},i)=>{
+    const row=draft.get(id),old=row&&row.built!==r.st.built_at;
+    const result=old?"":row?.result;
+    return `<div class="evidenceRow7" id="proof7-${i}" data-built="${esc(r.st.built_at)}">
+      <div><b>${esc(medium)} · ${esc(market)}</b><span role="status" class="note">${done.has(id)?"Eingetragen":old?"Neuer Stand · erneut prüfen":"Nachweis offen"}</span></div>
+      <label class="f">Fundstelle im Archiv<input value="${esc(row?.source||"")}" type="text" maxlength="200" autocomplete="off" placeholder="Archiv, Ausgabe und Belegnummer" oninput="evidenceInput7(${i})"></label>
+      <label class="f">Prüfergebnis<select onchange="evidenceInput7(${i})"><option value="">Bitte wählen</option>
+      <option value="no_hits" ${result==="no_hits"?"selected":""}>Keine weiteren Treffer</option>
+      <option value="reconciled" ${result==="reconciled"?"selected":""}>Treffer abgeglichen</option></select></label>
+    </div>`;
+  }).join("");
+  return `<details class="archive evidence7" id="evidence7"><summary>Archivnachweise · <span id="proofCount7">${done.size} von ${n}</span></summary>
+    <p>Für jedes Medium alle fünf Suchgruppen im gesamten Monat prüfen. Offene Hinweise aus Verlagsindizes, Printausgaben und fehlgeschlagenen Abrufen abgleichen. Neue Artikel vor der Abnahme nachtragen.</p>
+    <p class="note">Konkrete Fundstelle mit 8 bis 200 Zeichen und höchstens 25 Wörtern. Keine Links, persönlichen Daten oder Artikeltexte.</p>
+    <p id="evidenceSave7" class="note">Entwürfe bleiben in diesem Tab. Die Nachweise werden mit der Abnahme eingereicht. Bei einem neuen Stand jede Fundstelle erneut prüfen.</p>${fields}
+    <button class="ghost" type="button" onclick="go('report')">Zum Bericht</button></details>`;
+}
 function ctrlReview7(){
   const r=stat7(),q=r.review,groups=teamGroups(),c=r.d?.coverage;
   const flags=ctrlGate7();
@@ -5439,38 +5768,58 @@ function ctrlReview7(){
   const labels={blocked:"Widerspruch",review:"Prüfen",ok:"Geprüft"};
   return `<section class="card"><div class="row leadRow"><h2>Kontrolle vor der Abnahme</h2>
     <button class="ghost" onclick="go('report')">Zum Bericht</button></div>
-    <p class="msg ${flags.stop?"m-bad":"m-warn"}">${esc(flags.text)}</p>
+    <p id="gate7" role="status" class="msg ${flags.stop?"m-bad":"m-warn"}">${esc(flags.text)}</p>
+    ${flags.blockers?.length>1?`<details class="c7Links" open><summary>Offene Punkte der Monatskontrolle</summary>
+      <ul>${flags.blockers.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></details>`:""}
     ${r.d?.legacy?'<p class="note">Nachprüfung der gespeicherten Dateien. Später eingereichte Entscheidungen sind erst nach ihrer Verarbeitung enthalten.</p>':""}
     <div class="row"><span class="pill p-mut">${groups.te.length} für TE</span><span class="pill p-mut">${groups.agent.filter(c=>!c.index).length} beim Agenten</span><span class="pill p-mut">${teamPending().length} eingereicht</span></div>
-    <p class="note">${c?.verified?`${esc(c.summary.tier1_gaps)} Tier-1-Medien mit Lücken in der Basissuche, ${esc(c.summary.tier1_unknown)} ohne gesicherten Nachweis. Die Suche ist separat zu bewerten.`:"Vollständige Zeiträume sind nicht belegt."}
+    <p class="note">${esc(auditLine7(r.horizon,c))}
       <button class="textAction" onclick="ctrlOpen7('coverage')">Quellen prüfen</button></p>
+    ${evidenceView7(r,flags)}
     ${list.map(ch=>`<article class="c7Check"><div class="row"><span class="pill p-${ch.level==="ok"?"ok":ch.level==="blocked"?"bad":"warn"}">${esc(labels[ch.level])}</span>
       <b>${esc(ch.label)}</b></div><p>${esc(ch.detail)}</p>${ctrlCases7(ch.keys)}</article>`).join("")}
     ${!list.length?'<p class="note">Die vollständige Qualitätsprüfung ist für diesen Stand noch nicht verfügbar.</p>':""}</section>`;
 }
 function ctrlGate7(){
-  const r=stat7(),p=teamPending().length,reasons=[];
-  if(r.st.versandt_am)return {stop:true,text:"Dieser Monat ist abgeschlossen."};
+  const r=stat7(),p=teamPending().length,reasons=[],a=r.horizon.audit,closing=r.d?.closing;
+  if(r.st.versandt_am)return {stop:true,text:"Dieser Monat ist abgeschlossen.",evidence:[],approved:false};
+  const verified=!!(a&&r.horizon.ended&&r.horizon.fresh&&a.month_complete&&r.d.coverage.verified===true);
+  const known=Array.isArray(closing?.blockers)&&typeof closing.approval_valid==="boolean";
+  const saved=r.st.control_ack;
+  const approved=!!(verified&&known&&closing.approval_valid&&r.st.bericht_status==="zur Abnahme"&&saved?.reviewed===true&&
+    Array.isArray(saved.evidence)&&saved.evidence.length===a.evidence_required.length&&
+    a.evidence_required.every(({id})=>saved.evidence.some(x=>x.id===id&&proofSource7(x.source)&&["no_hits","reconciled"].includes(x.result))));
+  const evidence=verified&&!approved?evidenceRead7(a):[];
   if(r.incomplete||S.itemError)reasons.push("Qualitätsprüfung unvollständig");
+  if(!a||!known||r.d?.legacy&&!closing?.blockers?.length)reasons.push("Vollständige Monatskontrolle neu erstellen");
+  if(a?.secondary.actionable&&!a.blockers.length)reasons.push("Offene Fundstellen der Zweitsuche prüfen");
+  if(!r.horizon.ended)reasons.push("Abnahme erst nach dem letzten Monatstag");
+  else if(!verified)reasons.push("Tagesnachweis bis Monatsende fehlt");
   if(r.st.ungeprueft)reasons.push(r.st.ungeprueft+" Treffer noch unbewertet");
   if(p)reasons.push(p+(p===1?" Eingabe":" Eingaben")+" ohne Bestätigung");
   if(teamChanged||teamProblem)reasons.push("Teamstand neu laden");
   if(r.hard)reasons.push("Widersprüche in den Berichtszahlen oder im Takeaway");
+  const blockers=[...new Set([...(known?closing.blockers:[]),...(a?.blockers||[])])];
+  // Show matching server checks once, including all details in the quality view.
+  if(blockers.length)reasons.push(blockers.length===1?String(blockers[0]).replace(/\.$/,""):blockers.length+" offene Punkte in der Monatskontrolle");
+  const missing=verified&&!approved?a.evidence_required.length-evidence.length:0;
+  if(missing)reasons.push(missing===1?"1 Archivnachweis fehlt":missing+" Archivnachweise fehlen");
   const stop=!!reasons.length;
   if(!stop){
-    if(openStatus())reasons.push(openStatus());
-    if(r.stale)reasons.push("Recherche nicht aktuell");
+    if(r.st.bericht_status==="zur Abnahme"&&!approved)reasons.push("Erneute Abnahme für diesen Stand erforderlich");
     if(r.review.summary.review)reasons.push(r.review.summary.review+" Prüfhinweise");
-    if(!r.d?.coverage?.verified||r.d.coverage.rows.some(x=>x.level!=="green"))reasons.push("Quellenabdeckung prüfen");
   }
-  return {stop,text:reasons.length?(stop?"Abgabe gesperrt. ":"Vor Freigabe prüfen. ")+reasons.join(" · ")+".":"Keine offenen Hinweise in den verfügbaren Prüfungen."};
+  return {stop,approved,evidence,blockers,text:reasons.length?(stop?"Abgabe gesperrt. ":"Vor Freigabe prüfen. ")+reasons.join(" · ")+".":"Alle verbindlichen Prüfungen sind belegt."};
 }
 function ctrlConfirm7(sent=false){
   const gate=ctrlGate7();
-  if(gate.stop){ctrlOpen7("quality");return}
-  const msg=sent?"Ist dieser geprüfte Bericht wirklich schon an BlackRock verschickt? Damit wird der Monat geschlossen.":"Sind die Prüfhinweise und verbleibenden Lücken geprüft? Diesen Stand zur Abnahme geben?";
+  if(gate.stop||sent!==gate.approved){ctrlOpen7("quality");return}
+  const msg=sent?"Ist dieser geprüfte Bericht wirklich schon an BlackRock verschickt? Damit wird der Monat geschlossen.":
+    "Ich habe die Kernaussage, alle Prüfhinweise und die Suchabdeckung einschließlich der Archivnachweise geprüft. Diesen Stand zur Abnahme geben?";
   if(!confirm(gate.text+"\n\n"+msg))return;
-  sendReport({...(sent?{versandt:true}:{status:"zur Abnahme"}),control_ack:{built_at:S.status.built_at,reviewed:true}});
+  const control_ack={built_at:S.status.built_at,reviewed:true};
+  if(!sent&&gate.evidence.length)control_ack.evidence=gate.evidence;
+  sendReport({...(sent?{versandt:true}:{status:"zur Abnahme"}),control_ack});
 }
 function vControl7(){
   if(!S.status||!token())return "";
@@ -5516,7 +5865,7 @@ function vOverview7(){
   const r=stat7(),m=monitor7;
   if(!m.done)return '<div class="card" role="status"><h2>Monatsüberblick</h2><p class="note">Beiträge und Vergleichszeitraum werden abgeglichen …</p></div>';
   if(!m.now?.valid)return '<div class="card"><h2>Monatsüberblick</h2><p>Die Einzelbeiträge konnten nicht sicher mit diesem Monatsstand abgeglichen werden. Die Kennzahlen bleiben offen.</p><button class="ghost" onclick="loadAll()">Erneut laden</button></div>';
-  const note=[r.stale?"Recherche nicht aktuell":"",r.late?r.late+(r.late===1?" Eingabe":" Eingaben")+" ohne Bestätigung":"",r.incomplete?"Prüfstand unvollständig":r.hard?"Abweichungen im Bericht":"",r.st.ungeprueft?r.st.ungeprueft+" unbewertete Treffer":""].filter(Boolean).join(" · ");
+  const note=[r.stale?"Recherche nicht aktuell":"",r.gaps?"Suchabdeckung prüfen":"",r.late?r.late+(r.late===1?" Eingabe":" Eingaben")+" ohne Bestätigung":"",r.incomplete?"Prüfstand unvollständig":r.hard?"Abweichungen im Bericht":"",r.st.ungeprueft?r.st.ungeprueft+" unbewertete Treffer":""].filter(Boolean).join(" · ");
   return `<section class="card c7Top ${note?"urgent":""}"><div><b>${esc(note||"Monatsstand")}</b>
     <p class="note">Letzter erfolgreicher Suchabruf · ${esc(r.when)}</p></div>
     <button class="ghost" onclick="ctrlOpen7('quality')">Abnahme prüfen</button></section>
