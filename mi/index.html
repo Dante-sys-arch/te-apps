@@ -328,6 +328,73 @@ body:has(#assistDialog[open]){overflow:hidden}
 .hitPick{max-height:300px;overflow:auto;margin:9px 0}.hitPick label{display:flex;align-items:baseline;gap:9px;padding:8px 0;border-top:1px solid #d6e0ed}.hitPick input{flex:0 0 17px}
 #hitView :is(#hitGaps,#hitJobs,#hitResults){scroll-margin-top:124px}
 @media(max-width:600px){.hitInputs{grid-template-columns:1fr;gap:1px}.hitHome .row{width:100%}#hitView .two{grid-template-columns:1fr}.hitChips button{padding:6px 10px}.hitHome .row>*{flex:1;padding:9px 6px}}
+.mg7{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mg7 .leadRow h2{margin-bottom:0}
+.mg7 .note{color:#4d6079;margin:6px 0}
+.mg7 .mgKeys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.mg7 .mgKeys>div{background:#f4f7fb;border:1px solid #dfe7f2;border-radius:10px;padding:12px 14px}
+.mg7 .mgKeys span,.mg7 .mgLabel{font-weight:600;color:#254064;font-size:14px}
+.mg7 .mgKeys strong{display:block;color:var(--navy);font-size:28px;line-height:1.28;margin:2px 0}
+.mg7 small{display:block;color:#4a5e78;font-size:12px}
+.mg7 table{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 10px}
+.mg7 td,.mg7 th{text-align:right;border-bottom:1px solid var(--line);padding:8px 7px}
+.mg7 thead th{background:#f5f8fc;font-weight:600;font-size:13px;color:#405577}
+.mg7 th:first-child{text-align:left}
+.mg7 th[scope="row"]{color:#263d5a;font-weight:500}
+.mg7 .mgRef{font-size:14px;background:#f2f6fb;padding:9px 10px;border-radius:7px;margin:10px 0 0}
+.mg7 details>summary{cursor:pointer;min-height:40px;padding:10px 0;font-size:14px;font-weight:600;color:#14478d}
+.mg7 .trace{margin-bottom:0}
+.mg7 .mgColumns{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.mg7 .mgColumns .card{min-width:0}
+.mg7 .mgColumns .articleRow{grid-template-columns:minmax(0,1fr);gap:4px}
+.mg7 .mgColumns .articleRow>div:first-child{display:flex;align-items:baseline;gap:0 10px;flex-wrap:wrap}
+.mg7 .mgLine{margin:0;border-top:1px solid var(--line)}
+.mg7 .mgLine>summary,.mg7 div.mgLine{padding:10px 0}
+.mg7 div.mgLine{padding-left:15px}
+.mg7 .mgLabel{display:inline-flex;justify-content:space-between;align-items:baseline;vertical-align:top;gap:8px;width:calc(100% - 25px)}
+.mg7 .mgLabel b{flex:none}
+.mg7 .mgTrack{display:block;background:#edf2f8;height:6px;border-radius:4px;overflow:hidden;margin:6px 0}
+.mg7 .mgTrack i{display:block;height:100%;background:#265eaa;border-radius:4px}
+.mg7 .mgColumns .card+ .card .mgTrack i{background:#007963}
+.mg7 .mgLine small{font-weight:400}
+@media(max-width:720px){
+  .mg7 .mgKeys{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mg7 .mgKeys>div{padding:9px 11px}
+  .mg7 .mgColumns{display:block}
+}
+@media(max-width:480px){
+  .mg7 .card{padding:12px}
+  .mg7 table,.mg7 thead th{font-size:12px}
+  .mg7 td,.mg7 th{padding:7px 3px}
+  .mg7 .mgKeys strong{font-size:24px}
+  .mg7 .mgKeys span{font-size:13px}
+}
+@media(max-width:360px){
+  .mg7 .card{padding:10px}
+  .mg7 td,.mg7 th{padding:7px 2px}
+  .mg7 thead th{font-size:11px}
+}
+
+.c7Top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-left:4px solid #3475cd}
+.c7Top.urgent{border-left-color:#c25e10}
+.c7Top h2,.control7 .leadRow h2{margin:0}
+.c7Top p,.c7Check p{margin:5px 0 0}
+.control7,.c7Top,.c7Links{overflow-wrap:anywhere}
+.c7Times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.c7Times div{background:#f0f5fb;border-radius:10px;padding:12px}
+.c7Times strong{display:block;color:var(--navy);margin-top:5px}
+.c7Times span,.c7Links{font-size:13px;color:#425675}
+.c7Check{padding:14px 0;border-top:1px solid var(--line);font-size:14px}
+.c7Links{margin:10px 0 0}
+.c7Links li{margin:8px 0}
+.c7Links ul{padding-left:18px}
+.c7Links summary{cursor:pointer;color:#1b5999;font-weight:600}
+.c7Links button{white-space:normal;text-align:left;overflow-wrap:anywhere}
+.control7 .leadRow{justify-content:space-between}
+.control7 .hitChips button{font-size:14px}
+.control7 .row{flex-wrap:wrap}
+@media(max-width:600px){.c7Times{grid-template-columns:1fr}.c7Top .row{flex-wrap:wrap}.control7 .hitChips{display:grid;grid-template-columns:1fr 1fr}.c7Check .row{align-items:flex-start}.c7Check .row b{flex:1 1 155px}}
+
 </style>
 </head>
 <body>
@@ -712,7 +779,7 @@ function teamPoll(){
     const was=JSON.stringify([board,teamReceipts]),previous=board,prevSent=S.sent.keys;
     const oldReceipts=teamReceipts,newResults=new Set();
     const changed=st.built_at!==S.status.built_at||st.run_url!==S.status.run_url||!!st.versandt_am!==!!S.status.versandt_am;
-    if(changed&&S.tab==="home"&&!assistState){await loadAll();return;}
+    if(changed&&["home","control","overview"].includes(S.tab)&&!assistState){await loadAll();return;}
     teamChanged=changed;
     teamInstall(snapshot.value,st.receipts||{});
     const affected=new Set([...Object.keys(previous.locks),...Object.keys(board.locks),...Object.keys(prevSent),...Object.keys(S.sent.keys)]);
@@ -729,7 +796,7 @@ function teamPoll(){
       return old?.owner!==next?.owner||old?.by!==next?.by||prevSent[k]!==S.sent.keys[k]||newResults.has(k);
     });
     if(S.tab==="hits"&&hitActive(H)&&!H.busy&&H.edit<0&&!assistState&&(changed||was!==JSON.stringify([board,teamReceipts])))hitRecheck(H);
-    if(S.tab==="home"&&(was!==JSON.stringify([board,teamReceipts])||edited.length))render();
+    if(["home","control","overview"].includes(S.tab)&&(was!==JSON.stringify([board,teamReceipts])||edited.length))render();
     if(S.tab==="cases"){
       teamUpdateCards(edited);
       const messages=document.getElementById("teamMessages");
@@ -772,6 +839,7 @@ setInterval(refreshDashboard,25000);
 
 // ---------- Laden
 function beginLoad(){
+  resetMonitor7();
   teamCycle++;teamChanged=false;teamProblem="";board=emptyBoard();teamReceipts={};S.completed=new Set();S.flash="";
   if(assistState)asClose(true);S.sentTk=null;
   S.loading=true;S.err="";S.status=null;S.counts=null;S.cases=[];S.filters=cleanFilters();S.research=[];S.byKey=new Map();S.imp=null;S.itemError="";render();
@@ -873,6 +941,7 @@ async function loadMonth(){
   if(S.cases.some(c=>!/^[A-Za-z0-9_-]+$/.test(c.item_key)))throw new Error("Ungültige Fallkennung.");
   migrateDrafts();
   S.printHints=cs.print_hints||[];S.searchHits=cs.search_hits;
+  await loadControl7(st);
 }
 async function pickMonth(m){if(S.saving||S.loading)return;
   if(window.location?.search?.includes("monat=")){
@@ -896,7 +965,7 @@ function render(){
   m.disabled=S.loading||S.saving;
   m.innerHTML=S.index.map(x=>`<option value="${esc(x.month)}"${x.month===S.month?" selected":""}>${esc(x.month_de||x.month)}</option>`).join("")||`<option>–</option>`;
   document.getElementById("sub").textContent=S.status?`BlackRock DACH · ${S.status.month_de}`:"Monitoring";
-  const tabs=[["home","Start",allAlerts().length?"!":0],["cases","Prüfliste",S.status?.versandt_am?0:teamGroups().te.length],["add","Nachtrag",S.draft.a.length],["hits","Abgleich"],["report","Bericht"],["access","Zugang"]];
+  const tabs=[["home","Start",allAlerts().length?"!":0],["cases","Prüfliste",S.status?.versandt_am?0:teamGroups().te.length],["add","Nachtrag",S.draft.a.length],["hits","Abgleich"],["overview","Überblick"],["control","Kontrolle"],["report","Bericht"],["access","Zugang"]];
   document.getElementById("nav").innerHTML=tabs.map(([k,l,n])=>`<button class="${S.tab===k?"on":""}" onclick="navTo('${k}')">${l}${n?`<span class="cnt${n==="!"?" al":""}">${n}${k==="cases"?" TE":""}</span>`:""}</button>`).join("");
   const el=document.getElementById("main");
   let h=S.flash?`<div class="msg m-ok">${esc(S.flash)}</div>`:"";
@@ -906,7 +975,7 @@ function render(){
   if(S.itemError&&S.tab!=="access")h+=`<div class="msg m-bad">${esc(S.itemError)} <button class="ghost" onclick="loadAll()">Neu laden</button></div>`;
   if(S.loading)h+=`<div class="card note">Lade …</div>`;
   else if(!S.status&&S.tab!=="access"&&token())h+='<div class="card"><button class="ghost" onclick="loadAll()">Neu laden</button></div>';
-  else h+=({home:vHome,hits:vHits,cases:vCases,add:vAdd,report:vReport,access:vAccess}[S.tab]||vHome)();
+  else h+=({home:vHome,hits:vHits,overview:vOverview7,control:vControl7,cases:vCases,add:vAdd,report:vReport,access:vAccess}[S.tab]||vHome)();
   el.innerHTML=h;renderBar();
 }
 function navTo(t){
@@ -1217,11 +1286,11 @@ function vHome(){
   else if(countOpen())next="Der ältere Monatsstand enthält noch Fälle ohne Einzelangaben.";
   else if(s.bericht_status!=="zur Abnahme")next="Bericht lesen, Takeaway bei Bedarf anpassen und zur Abnahme geben.";
   else next="Der Bericht liegt beim Berater zur Abnahme.";
-  return `${vAlerts()}${s.versandt_am?"":teamDashboard()}${articlePanel()}${hitHome()}
+  return `${vAlerts()}${controlHome7()}${s.versandt_am?"":teamDashboard()}${articlePanel()}${hitHome()}
   ${teamPending().length||teamRows().length?'<div class="card">'+teamMessages()+'</div>':""}
   <div class="card"><h2>Nächster Schritt</h2><p>${esc(next)}</p></div>
   <div class="card"><h2>Stand ${esc(s.month_de)}</h2>
-   ${st("ok","✓","Monatslauf",` Paket vom ${fWhen(s.built_at)} Uhr`)}
+   ${st(stat7().stale?"warn":"ok",stat7().stale?"!":"✓","Monatspaket",` Stand vom ${fWhen(s.built_at)} Uhr`)}
    ${st(reviewDone&&!S.counts.agent?"ok":"warn",reviewDone&&!S.counts.agent?"✓":"2","Erstprüfung durch den Agenten",reviewDone?(S.counts.agent?" Nachrecherche offen":" keine unbewerteten Treffer"):` ${s.ungeprueft} Treffer noch ungeprüft. Diese Zahl ist kein zusätzlicher Arbeitsauftrag an TE.`)}
    ${st(countOpen()?"warn":"ok",countOpen()?"3":"✓","Prüfliste",countOpen()?" siehe Zuständigkeiten oben":" abgeschlossen")}
    ${st(s.bericht_status==="zur Abnahme"?"ok":"wait",s.bericht_status==="zur Abnahme"?"✓":"4","Bericht",` ${esc(s.bericht_status)}${s.bericht_status_von?" ("+esc(s.bericht_status_von)+", "+fWhen(s.bericht_status_am)+")":""}`,`<div style="margin-top:6px"><button class="ghost" onclick="go('report')">Zum Bericht</button></div>`)}
@@ -1261,6 +1330,7 @@ function decisionForm(c,d){
   </div>`;
 }
 function caseCard(c){
+  const why7=cause7(c);
   const k=c.item_key, d=S.draft.d[k]||{}, sent=S.sent.keys[k];
   const idx=S.cases.indexOf(c),other=teamForeign(k),mine=teamLock(k)?.owner===TEAM_ID;
   const last=teamRows().find(x=>x.item_key===k);
@@ -1275,10 +1345,10 @@ function caseCard(c){
    <h4>${article}</h4>
    ${!safeUrl(c.url)?'<p class="note">Kein bestätigter Direktlink vorhanden.</p>':""}
    <dl class="facts">
-     <dt>Bisherige Recherche</dt><dd>${esc(c.finding)}</dd>
-     <dt>Warum offen?</dt><dd>${esc(c.reason)}</dd>
-     <dt>${c.agent?"Prüfauftrag an den Agenten":"Was prüfen?"}</dt><dd><strong>${esc(c.check)}</strong></dd>
-     <dt>Wo prüfen?</dt><dd>${esc(c.where)}</dd>
+     <dt>Bisherige Recherche</dt><dd>${esc(why7?.[0]||c.finding)}</dd>
+     <dt>Warum offen?</dt><dd>${esc(why7?.[1]||c.reason)}</dd>
+     <dt>${c.agent?"Prüfauftrag an den Agenten":"Was prüfen?"}</dt><dd><strong>${esc(why7?.[2]||c.check)}</strong></dd>
+     <dt>Wo prüfen?</dt><dd>${esc(why7?.[3]||c.where)}</dd>
      ${c.proposal_text?`<dt>Vorschlag</dt><dd>${esc(c.proposal_text)}</dd>`:""}
    </dl>
    ${traceFor(k)}
@@ -1677,7 +1747,7 @@ function openStatus(){
 }
 function vReport(){
   const s=S.status;if(!s)return "";
-  const f=s.files||{},tp=s.takeaway_pruefung||{},tkBad=(tp.issues||[]).length,gw=((s.gegenprobe||{}).hinweise)||[],can=!s.ungeprueft;
+  const f=s.files||{},tp=s.takeaway_pruefung||{},tkBad=(tp.issues||[]).length,gw=((s.gegenprobe||{}).hinweise)||[],gate=ctrlGate7(),can=!gate.stop;
   const open=teamGroups().te.length;
   const badge=s.bericht_status==="zur Abnahme"?"p-ok":s.bericht_status==="zur Prüfung"?"p-warn":"p-mut";
   return `<div class="card"><h2>Bericht ${esc(s.month_de)}</h2><p>Status: <span class="pill ${badge}">${esc(s.bericht_status)}</span>${s.bericht_status_von?` <span class="note">${esc(s.bericht_status_von)}, ${fWhen(s.bericht_status_am)}</span>`:""}</p>
@@ -1694,8 +1764,8 @@ function vReport(){
    <div class="row" style="margin-top:10px"><button class="btn" ${S.saving?"disabled":""} onclick="sendReport({takeaway:document.getElementById('tk').value.trim()})">Takeaway speichern</button></div></div>`}
   <div class="card"><h2>Prioritäten im Bericht</h2>${(s.prioritaeten||[]).map(p=>`<div class="act">${esc(typeof p==="string"?p:JSON.stringify(p))}</div>`).join("")||`<p class="note">keine</p>`}
    <p class="note" style="margin-top:6px">Änderungen an den Prioritäten bitte im PowerPoint.</p></div>
-  <div class="card"><h2>Abgabe</h2>${s.versandt_am?`<p>Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Versandte Zahlen bleiben, deshalb nimmt die App für diesen Monat keine Eingaben mehr an. Funde, die erst jetzt auftauchen, zählen nicht mehr.</p>`:s.bericht_status==="zur Abnahme"?`<p>Der Bericht liegt beim Berater zur Abnahme.</p><div class="row" style="margin-top:10px"><button class="ghost" onclick="sendReport({status:'Arbeitsstand'})">Zurück auf Arbeitsstand</button><button class="btn" ${S.saving?"disabled":""} onclick="markSent()">An BlackRock versandt</button></div><p class="note" style="margin-top:6px">Erst wählen, wenn der Bericht verschickt ist. Danach nimmt die App für diesen Monat keine Eingaben mehr an.</p>`:
-   `<p class="note">Vor der Abnahme die Prüfliste und den Takeaway prüfen.</p><div class="row" style="margin-top:10px"><button class="btn" ${can&&!S.saving?"":"disabled"} onclick="giveUp(${open})">Zur Abnahme geben</button></div>`}</div>`;
+  <div class="card"><h2>Abgabe</h2>${s.versandt_am?"":`<p class="msg ${gate.stop?"m-bad":"m-warn"}">${esc(gate.text)}</p><button class="textAction" onclick="ctrlOpen7('quality')">Gegenprüfung öffnen</button>`}${s.versandt_am?`<p>Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Versandte Zahlen bleiben, deshalb nimmt die App für diesen Monat keine Eingaben mehr an. Funde, die erst jetzt auftauchen, zählen nicht mehr.</p>`:s.bericht_status==="zur Abnahme"?`<p>Der Bericht liegt beim Berater zur Abnahme.</p><div class="row" style="margin-top:10px"><button class="ghost" onclick="sendReport({status:'Arbeitsstand'})">Zurück auf Arbeitsstand</button><button class="btn" ${can&&!S.saving?"":"disabled"} onclick="ctrlConfirm7(true)">An BlackRock versandt</button></div><p class="note" style="margin-top:6px">Erst wählen, wenn der Bericht verschickt ist. Danach nimmt die App für diesen Monat keine Eingaben mehr an.</p>`:
+   `<p class="note">Vor der Abnahme die Prüfliste und den Takeaway prüfen.</p><div class="row" style="margin-top:10px"><button class="btn" ${can&&!S.saving?"":"disabled"} onclick="ctrlConfirm7()">Zur Abnahme geben</button></div>`}</div>`;
 }
 async function dl(key){
   const name=(S.status.files||{})[key];if(!name)return;
@@ -1704,8 +1774,6 @@ async function dl(key){
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nice;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
   }catch(e){S.err="Datei nicht abrufbar: "+e.message;render();}
 }
-function markSent(){if(!confirm("Ist der Bericht an BlackRock verschickt? Danach nimmt die App für diesen Monat keine Eingaben mehr an."))return;sendReport({versandt:true});}
-function giveUp(open){if((openStatus()||open)&&!confirm(`${openStatus()||("Offene Prüfaufträge für TE: "+open+".")} Trotzdem zur Abnahme geben?`))return;sendReport({status:"zur Abnahme"});}
 
 // ---------- Speichern
 async function send(typ,eintraege,extra){
@@ -1798,7 +1866,7 @@ async function saveAccess(){
   if(!token()){m.innerHTML=`<div class="msg m-bad">Bitte den Schlüssel einfügen.</div>`;return;}
   S.flash="Zugang eingerichtet. Lesen klappt; ob Schreiben klappt, zeigt die erste Eingabe.";S.tab="home";await loadAll();
 }
-function dropAccess(){if(confirm("Schlüssel von diesem Gerät entfernen?")){hitReset();ls(LS.token,null);S.flash="Schlüssel entfernt.";render();}}
+function dropAccess(){if(confirm("Schlüssel von diesem Gerät entfernen?")){hitReset();resetMonitor7();ls(LS.token,null);S.flash="Schlüssel entfernt.";render();}}
 function newKey(){
   const who=document.getElementById("kn").value.trim().slice(0,24),km=document.getElementById("km");
   if(!who){km.innerHTML=`<div class="msg m-bad">Bitte bei „Für wen?“ den Vornamen eintragen.</div>`;return;}
@@ -1814,7 +1882,7 @@ async function readEvidence(files,notify=()=>{},signal,lists=false) {
   files=Array.from(files||[]);
   const aborted=()=>new DOMException("Lesen abgebrochen.","AbortError");
   if(signal?.aborted)throw aborted();
-  if(!files.length)return lists==="archive"||lists==="sheet"?{sheets:{}}:{text:"",pages:0,warnings:[],blocked:false,...(lists===true?{parts:[]}:{})};
+  if(!files.length)return lists==="archive"||lists==="sheet"||lists==="monitor"?{sheets:{}}:{text:"",pages:0,warnings:[],blocked:false,...(lists===true?{parts:[]}:{})};
   if(files.length>24||files.reduce((n,f)=>n+f.size,0)>80*1024*1024)
     throw Error("Bitte höchstens 24 Dateien mit zusammen 80 MB auswählen.");
   if(files.some(f=>!f.size))throw Error("Eine Datei ist leer. Bitte die Auswahl prüfen.");
@@ -2104,8 +2172,11 @@ async function readEvidence(files,notify=()=>{},signal,lists=false) {
       // Excel is parsed off the UI thread, within the same opaque, offline sandbox.
       // No workbook parser, worksheet HTML, formulas or macros run in the app.
       function excelWorker(){
-        self.onmessage=async({data:{files,archive}})=>{
-          const allowed={
+        self.onmessage=async({data:{files,archive,monitor}})=>{
+          const allowed=monitor?{
+            "Beiträge":["Nr.","Datum","Tier","Markt","Erfasst? (Regel 1)","Art","Prominent (ändern)","Prominent (Vorschlag)","Sprecher 1","Sprecher 2","Sprecher 3","Weitere Sprecher","Tonalität","Schwerpunkt (Agent)","Zählt im Bericht (Agent)","Einordnung (Agent)"],
+            "Evidenz":["Nr.","item_key"]
+          }:{
             "Evidenz":["item_key","Erfasst?","Datum","Medium","Abruf","Suchwege","Regelversion","Fundweg","Prüfzeitpunkt","Link (kanonisch)","Fundstelle (URL)"],
             "Ausschlüsse":["item_key","Entscheidung","Datum","Medium","Titel","Link"],
             "Restlücken":["item_key","Art","Hinweise auf BlackRock","Link","Konkreter Grund"]
@@ -2142,7 +2213,9 @@ async function readEvidence(files,notify=()=>{},signal,lists=false) {
                 const select=archive?dataRows[0].map((h,i)=>allowed[name].includes(h)?i:-1).filter(i=>i>=0):null;
                 let key=name,n=2;
                 while(Object.hasOwn(sheets,key))key=name+" ("+(n++)+")";
-                sheets[key]=dataRows.map((row,n)=>(select?select.map(i=>{
+                const include=dataRows[0].indexOf(name==="Beiträge"?"Erfasst? (Regel 1)":"Erfasst?");
+                if(monitor&&include<0)bad();
+                sheets[key]=(monitor?dataRows.filter((r,i)=>!i||r[include]==="ja"):dataRows).map((row,n)=>(select?select.map(i=>{
                   const field=dataRows[0][i];
                   if(n&&field==="Konkreter Grund")
                     return /TDM(?:Rep)?-Vorbehalt|Nutzungsvorbehalt|ai-input=no|tdm_reservation/i.test(row[i])?"Nutzungsvorbehalt":"";
@@ -2172,12 +2245,12 @@ async function readEvidence(files,notify=()=>{},signal,lists=false) {
           return await new Promise((resolve,reject)=>{
             job.onmessage=({data})=>data.failure?reject(Error(data.failure)):resolve(data);
             job.onerror=()=>reject(Error("Die Excel-Datei konnte nicht ausgelesen werden."));
-            job.postMessage({files,archive:lists==="archive"});
+            job.postMessage({files,archive:lists==="archive"||lists==="monitor",monitor:lists==="monitor"});
           });
         }finally{job.terminate();}
       }
       try{
-        if(lists==="archive"||lists==="sheet"){
+        if(lists==="archive"||lists==="sheet"||lists==="monitor"){
           port.postMessage({result:await readSheets()});
           return;
         }
@@ -3068,6 +3141,7 @@ async function asRun(retry=false){
     const text=[article.text,a.text].filter(Boolean).join("\n\n");
     if(text.length>180000){asInput("Der Text ist zu lang. Bitte nur den einzelnen Artikel oder die relevanten Passagen verwenden.");return;}
     const mode=a.read||a.mode==="article"||a.text.length>700?"article":"note";
+    a.learningBase=null;
     const p=localProposal({...article.meta,text,wholeFile:article.wholeFile,month:a.month,mode,complete:a.complete,noHit:a.noHit,source:a.source});
     if(p.blocked){
       asInput(p.question||"Artikeldaten und Beleg passen nicht zusammen. Bitte die Quelle prüfen.");
@@ -3095,6 +3169,7 @@ async function asRun(retry=false){
     if(p.toneConflict&&p.z==="ja")return asResolveTone();
     const bad=asIssues(p,true);
     if(bad)return asEdit(bad[0]);
+    learningStart(a,p,"local");
     asPreview();
   }catch(e){
     if(!asOpenFor(a)||e.name==="AbortError")return;
@@ -3198,6 +3273,7 @@ function asPreview(){
     ${target?`<div class="asDup">Original · ${sourceLink(target.u,itemTxt(target))}</div>`:""}
     ${!p.url?'<p class="asHint">Ohne Weblink. Medium, Datum und Überschrift dienen zur Zuordnung.</p>':""}
     ${asProof()}
+    ${learningNote(a,p)}
     <p class="asHint">Zählregeln vom 16.12.2026 · Vor deiner Bestätigung wird nichts übernommen.</p>
     ${a.existing?'<p class="msg m-warn">Bestätigen ersetzt den manuellen Entwurf dieses Artikels.</p>':""}`,
     `<button class="ghost" id="asBack" onclick="asInput()">Zurück</button><button class="textAction" id="asEdit" onclick="asEdit()">Entscheidung korrigieren</button><button class="btn" id="asConfirm" onclick="asConfirm()">Bestätigen und übernehmen</button>`);
@@ -3237,6 +3313,7 @@ async function asConfirm(){
     const explanation=p.z==="ja"&&p.toneReason?` Ton · ${p.ton}. ${p.toneReason}`:"";
     const meta={version:1,approved:true,edited:a.edited,group:p.group,counts:p.group===asGroups[0],reason:(p.reason+explanation).length<=500?p.reason+explanation:p.reason,
       ruleVersion:"2026-12-16",method:"rules",source:a.source,confirmedAt:now};
+    learningAttach(a,p,meta);
     const doc={typ:a.key?"entscheidungen":"nachtraege",monat:a.month,von:myName(),zeit:now,app:"te-monitoring-assist-1",eintraege:[asRow(a)],assist:meta};
     button.textContent="Wird übertragen …";
     a.id=a.id||("app-"+stamp()+"-"+crypto.randomUUID()+".json");
@@ -4109,6 +4186,7 @@ function hitAssist(i,mode){
   a.pending=asNormalize({...a.meta,group,art:suggested?q.art:"",thema:suggested?q.thema:"",ton:suggested?q.ton||"neutral":"neutral",
     sp:suggested?q.sp||"":"",prom:suggested&&!!q.prom,reason:suggested?q.reason:""});
   a.source=suggested?"Website des Mediums":"eigene Recherche";
+  if(suggested)learningStart(a,a.pending,"original");
   asEdit(suggested?"Bitte Vorschlag und Quelle am Original prüfen. Änderungen sind vor der Freigabe möglich.":"Bitte nach Einsicht in den Artikel die Einordnung wählen und begründen.");
 }
 function hitClash(rows,pending){
@@ -4241,6 +4319,669 @@ async function hitOpenJob(){
 
 /* hit-jobs:end */
 if(window.location?.search&&new URLSearchParams(window.location.search).get("ansicht")==="abgleich")S.tab="hits";
+
+/* coverage7:start */
+// A green search interval says nothing about archive access, article eligibility or unreviewed cases.
+let coverage7State=null;
+function coverageModel7(payload){
+  const valid=payload?.version===1&&payload.month===S.month&&payload.built_at===S.status?.built_at&&
+    Array.isArray(payload.rows)&&payload.rows.length>0&&payload.rows.length===payload.summary?.total&&
+    payload.rows.every(r=>r?.id&&r.name&&["green","amber","red","unknown"].includes(r.level)&&
+      Array.isArray(r.missing)&&Array.isArray(r.flags)&&Array.isArray(r.gaps)&&Array.isArray(r.routes)&&
+      Number.isInteger(r.days)&&r.days>=0&&r.days<=31&&Number.isInteger(r.checked)&&r.checked>=0&&r.checked<=r.days&&
+      (r.level!=="green"||r.days>0&&r.checked===r.days&&!r.missing.length&&!r.gaps.length))&&
+    new Set(payload.rows.map(r=>r.id)).size===payload.rows.length;
+  const known=valid&&payload.verified===true&&typeof payload.through==="string"&&payload.through.startsWith(S.month+"-");
+  const byId=new Map(),names=new Map();
+  function add(data){
+    const row={...data,tasks:[]};
+    byId.set(row.id,row);names.set(String(row.name).trim().toLowerCase(),row.id);return row;
+  }
+  const fallback=(id,name,market="",tier="")=>add({id,name,market,tier,level:"unknown",
+    flags:["no_journal"],gaps:[],routes:[],missing:[],days:0,checked:0,latest:""});
+  if(valid)for(const row of payload.rows){
+    if(known)add(row);else fallback(row.id,row.name,row.market,row.tier);
+  }else for(const [id,m] of Object.entries(S.panel?.media||{})){
+    if(!["1","2"].includes(m.t)||m.f==="agency"||m.since&&m.since>S.month)continue;
+    fallback(id,m.n,m.mk,m.t);
+  }
+  const panelCount=byId.size;
+  const seen=new Set();
+  for(const [i,c] of (S.cases||[]).entries()){
+    const k=c.item_key;
+    if(k&&(seen.has(k)||S.sent?.keys?.[k]||S.completed?.has(k)))continue;
+    if(k)seen.add(k);
+    const name=String(c.medium||c.display||"Medium offen").trim(),alias=name.toLowerCase();
+    const id=names.get(alias)||S.panel?.aliases?.[alias]||"case-"+alias;
+    const row=byId.get(id)||fallback(id,name);
+    const type=c.index||c.issue?"hints":c.agent?"agent":/Swissdox/i.test(c.route||c.where)?"swissdox":
+      /PMG/i.test(c.route||c.where)?"pmg":"other";
+    row.tasks.push({i,type});
+  }
+  const order={red:0,amber:1,unknown:2,green:3};
+  const rows=[...byId.values()].sort((a,b)=>order[a.level]-order[b.level]||b.tasks.length-a.tasks.length||
+    (a.tier||"3").localeCompare(b.tier||"3")||a.name.localeCompare(b.name,"de"));
+  return {known,month:S.month,built:S.status?.built_at,through:known?payload.through:"",rows,panelCount};
+}
+function coverageSummary7(model){
+  const count=level=>model.rows.filter(r=>r.level===level).length;
+  const partial=model.rows.filter(r=>r.level==="amber");
+  const best=Math.max(0,...partial.map(r=>r.checked));
+  const bestRows=partial.filter(r=>r.checked===best);
+  const elsewhere=model.rows.filter(r=>r.level==="red"&&r.routes.length).length;
+  const noun=n=>n===1?"1 Medium":n+" Medien";
+  const detail=best?`Für ${noun(bestRows.length)} sind jeweils ${best} von ${bestRows[0].days} Tagen vollständig belegt.`:"";
+  const supplements=elsewhere?`Für ${noun(elsewhere)} ohne bestätigte Basisabfrage sind andere Suchwege dokumentiert.`:"";
+  const covered=count("green")+count("amber");
+  const text=model.known?
+    `<p><b>${covered} von ${model.panelCount} Medien</b> mit mindestens einer bestätigten Basisabfrage bis ${esc(fDate(model.through))}.</p>
+     <div class="row" style="margin:10px 0">${[["green","ok","vollständig"],["amber","warn","teilweise"],["red","bad","ohne bestätigte Basisabfrage"],["unknown","mut","nicht prüfbar"]].map(([k,style,title])=>`<span class="pill p-${style}">${count(k)} ${title}</span>`).join("")}</div>
+     ${detail||supplements?`<p style="font-size:14px;margin:6px 0">${detail} ${supplements}</p>`:""}
+     <p class="note">Grün erfordert für jede Website und Landesausgabe beide Begriffe bei Google News, BlackRock und iShares. Jeder Tag muss nach Tagesende ohne Treffergrenze geprüft worden sein. Das belegt keine vollständige Erfassung aller Artikel.</p>`:
+    `<p class="msg m-warn">${model.built?`Stand ${esc(fDate(model.built))}. `:""}Für diesen Stand ist keine belastbare Tagesabdeckung verfügbar. Die Liste zeigt bekannte Aufgaben. Aus fehlenden Aufgaben lässt sich keine vollständige Suche ableiten.</p>`;
+  const tasks=model.rows.flatMap(r=>r.tasks);
+  const hits=t=>tasks.filter(x=>x.type===t).length;
+  return `${text}<h3>Offene Aufgaben im geladenen Stand</h3>
+    <div class="row" style="margin:8px 0">${[["pmg","PMG"],["swissdox","Swissdox"],["other","Sonstige TE-Prüfung"],["agent","Agent"],["hints","Hinweise"]].filter(([k])=>hits(k)||["pmg","swissdox"].includes(k)).map(([k,l])=>`<button type="button" class="ghost" onclick="coveragePick7('${k}')">${l} · ${hits(k)}</button>`).join("")}</div>
+    <p class="note">PMG und Swissdox zeigen konkrete Prüfaufträge. Die Zahlen sagen nichts darüber aus, ob alle Archivtreffer vorliegen.</p>`;
+}
+function coverageList7(model,filters={},limit=20){
+  const letters={green:["ok","Vollständig"],amber:["warn","Teilweise"],red:["bad","Basisabfrage fehlt"],unknown:["mut","Nicht prüfbar"]};
+  const types={pmg:"PMG",swissdox:"Swissdox",other:"TE",agent:"Agent",hints:"Hinweis"};
+  const labels=new Map(Object.entries({capped:"Treffergrenze",error:"Suchfehler",early:"nur am Erscheinungstag gesucht",
+    unchecked:"keine passende Abfrage belegt",no_site:"keine separat durchsuchbare Website",no_days:"noch kein abgeschlossener Tag",no_journal:"kein passendes Tagesprotokoll"}));
+  const routes=new Map(Object.entries({pplx:"Ergänzende Suche",sitemap:"Verlagsverzeichnis",sitemap_full:"Monatsverzeichnis",topic_page:"Themenseite"}));
+  const query=(filters.query||"").toLowerCase().trim();
+  const match=r=>(!filters.market||r.market===filters.market||filters.market==="CH"&&r.market.startsWith("CH"))&&
+    (!filters.level||r.level===filters.level)&&(!filters.route||r.tasks.some(t=>t.type===filters.route))&&
+    (!filters.tier||r.tier===filters.tier)&&(!query||r.name.toLowerCase().includes(query));
+  const selected=model.rows.filter(match);
+  const intervals=ranges=>(ranges||[]).map(([a,b])=>a===b?fDate(a):fDate(a)+" bis "+fDate(b)).join(", ");
+  function detail(r){
+    const [style,level]=letters[r.level];
+    const compact=Object.entries(types).map(([k,l])=>{const n=r.tasks.filter(t=>t.type===k).length;return n?l+" "+n:""}).filter(Boolean).join(" · ");
+    const issues=r.flags.map(v=>labels.get(v)).filter(Boolean);
+    const details=r.gaps.map(v=>`<p>${esc(v.site)} · ${esc(v.family)} · ${esc(intervals(v.missing))} · ${esc((v.flags||[]).map(x=>labels.get(x)).filter(Boolean).join(", "))}</p>`).join("");
+    const extra=r.routes.map(v=>routes.get(v)).filter(Boolean).join(", ");
+    const jobs=r.tasks.filter(t=>!filters.route||t.type===filters.route);
+    return `<details class="archive" style="margin:2px 0">
+      <summary>${esc(r.name)} <span class="pill p-${style}">${level}</span>
+      <span class="note" style="display:block">${esc([r.market,r.tier?"Tier "+r.tier:"",r.level!=="unknown"?r.checked+" von "+r.days+" Tagen":"",compact].filter(Boolean).join(" · "))}</span></summary>
+      ${r.missing.length?`<p><b>Tage mit Lücken</b> · ${esc(intervals(r.missing))}</p>`:""}
+      ${issues.length?`<p class="note">${esc(issues.join(" · "))}</p>`:""}
+      ${details?`<div class="proof" style="margin:8px 0">${details}</div>`:""}
+      ${r.latest?`<p class="note">Letzte erfolgreiche Teilabfrage am ${esc(fDate(r.latest))}</p>`:""}
+      ${extra?`<p class="note">Weitere protokollierte Suchen · ${esc(extra)}</p>`:""}
+      ${jobs.map(({i,type})=>{const c=S.cases[i];return c?`<div class="act"><b>${types[type]}</b> · ${esc(c.date?fDate(c.date):"Datum offen")} · ${esc(c.title||c.display||"Prüfung offen")}<p class="note">${esc(c.check||c.reason||"")}</p><button class="textAction" type="button" onclick="jumpCase(${i})">In der Prüfliste öffnen</button></div>`:""}).join("")}
+    </details>`;
+  }
+  return `<p class="note" role="status" style="margin:10px 0">${selected.length===1?"1 Medium":selected.length+" Medien"} in der Auswahl · ${selected.reduce((sum,r)=>sum+r.tasks.filter(t=>!filters.route||t.type===filters.route).length,0)} offene Aufgaben und Hinweise</p>
+    ${selected.slice(0,limit).map(detail).join("")}
+    ${selected.length>limit?`<button type="button" class="ghost" onclick="coverageRefresh7(${limit+20})">Weitere Medien anzeigen</button>`:""}`;
+}
+function coveragePick7(route){
+  const f=document.getElementById("coverageFilter7");
+  if(!f)return;
+  for(const e of f.querySelectorAll("input,select"))e.value=e.name==="route"?route:"";
+  coverageRefresh7();
+}
+function coverageRefresh7(limit=20){
+  const m=coverage7State,filters={};
+  if(!m||m.month!==S.month||m.built!==S.status?.built_at)return;
+  const f=document.getElementById("coverageFilter7"),out=document.getElementById("coverageList7");
+  if(!out||!f)return;
+  for(const e of f.querySelectorAll("input,select"))filters[e.name]=e.value;
+  out.innerHTML=coverageList7(m,filters,limit);
+}
+function coverageView(payload){
+  const m=coverage7State=coverageModel7(payload);
+  const select=(k,title,items)=>`<label class="f" style="min-width:0">${title}<select name="${k}" style="min-width:0" onchange="coverageRefresh7()"><option value="">Alle</option>${items.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`;
+  return `<section class="card" id="coverage7" style="overflow-wrap:anywhere;scroll-margin-top:124px">
+    <h2>Welche Medien wurden durchsucht?</h2>${coverageSummary7(m)}
+    <div id="coverageFilter7" class="grid">
+      ${select("market","Land",[["DE","Deutschland"],["AT","Österreich"],["CH","Schweiz"],["CH-DE","Schweiz DE"],["CH-FR","Schweiz FR"]])}
+      ${select("tier","Medienkategorie",[["1","Tier 1"],["2","Tier 2"]])}
+    ${select("level","Basissuche",[["red","Basisabfrage fehlt"],["amber","Teilweise"],["green","Vollständig"],["unknown","Nicht prüfbar"]])}
+      ${select("route","Prüfauftrag",[["pmg","PMG"],["swissdox","Swissdox"],["agent","Agent"],["hints","Hinweise"],["other","Sonstige TE-Prüfung"]])}
+      <label class="f" style="min-width:0">Medium<input name="query" type="search" autocomplete="off" placeholder="Name" oninput="coverageRefresh7()"></label>
+    </div>
+    <div id="coverageList7">${coverageList7(m)}</div>
+  </section>`;
+}
+
+/* coverage7:end */
+
+/* learning7:start */
+// The proposal and speaker names are compared in memory. Persist only bounded
+// category transitions inside the existing, explicitly approved submission.
+function learningSnapshot(p){
+  const words=x=>String(x||"").normalize("NFKC").trim().toLocaleLowerCase("de").replace(/\s+/g," ");
+  const exact=JSON.stringify([words(p.medium),p.date,words(p.title),normUrl(p.url)]);
+  const names=[...new Set(String(p.sp||"").split(";").map(words).filter(Boolean))].sort();
+  const values={group:p.group};
+  if(p.z==="ja")Object.assign(values,{Art:p.art,Thema:p.thema,"Tonalität":p.ton,Prominent:p.prom?"ja":"nein"});
+  return {exact,values,names};
+}
+function learningStart(a,p,via){
+  a.learningBase=null;
+  if(!["local","original"].includes(via)||!p||!asGroups.includes(p.group)||!p.title||!p.medium||!p.date||
+     p.question||p.toneConflict||p.blocked||!["ja","nein","Dublette"].includes(p.z))return;
+  if(p.z==="ja"&&(![...ART.map(([v])=>v),"Anzeige"].includes(p.art)||
+     !TOPIC.some(([v])=>v===p.thema)||!TONE.some(([v])=>v===p.ton)))return;
+  a.learningBase={...learningSnapshot(p),via};
+}
+const learningCauses=[
+  ["excerpt","Ausschnitt unvollständig oder falsch gelesen"],
+  ["peripheral","Randverweis, Tabelle oder Aufzählung"],
+  ["attribution","Sprecher oder Aussage falsch zugeordnet"],
+  ["tone","Bewertung bezieht sich auf ein anderes Thema"],
+  ["edition","Verwechslung von Fassungen oder Ausgaben"],
+  ["paid","Anzeige oder bezahlter Beitrag"],
+  ["rule","Zählregel anders anzuwenden"]
+];
+function learningComparison(a,p){
+  const b=a.learningBase;
+  if(!b)return;
+  const final=learningSnapshot(p);
+  if(final.exact!==b.exact)return;
+  const changes={};
+  for(const [field,after] of Object.entries(final.values)){
+    const before=b.values[field];
+    if(before&&before!==after)changes[field]=[before,after];
+  }
+  if(b.values.group===asGroups[0]&&p.group===asGroups[0]&&JSON.stringify(b.names)!==JSON.stringify(final.names)){
+    changes.speakers=[b.names.length?"present":"none",!final.names.length?"none":b.names.length?"changed":"present"];
+  }
+  return {via:b.via,changes};
+}
+function learningNote(a,p){
+  const c=learningComparison(a,p);
+  if(!c)return "";
+  const changed=Object.keys(c.changes).length;
+  return (changed?'<label class="f">Was war der Grund für die Korrektur? (optional)<select id="learningCause">'+
+    opts(learningCauses,"","Keine Angabe")+'</select></label>':"")+
+    '<p class="asHint">Die Auswertung vergleicht nur bestätigte Einordnungen. Sie enthält keine Namen und keine Artikeltexte.</p>';
+}
+function learningAttach(a,p,meta){
+  if(meta.approved!==true)return;
+  const c=learningComparison(a,p);
+  if(!c)return;
+  if(Object.keys(c.changes).length){
+    if(!meta.edited)return;
+    const cause=document.getElementById?.("learningCause")?.value;
+    if(learningCauses.some(([v])=>v===cause))c.cause=cause;
+  }
+  meta.comparison=c;
+}
+function learningView(payload){
+  const box=body=>'<section id="learningPanel" class="card"><h2>Was TE korrigiert hat</h2>'+body+'</section>';
+  const note=text=>'<p class="note">'+text+'</p>';
+  const disclaimer="Nur bestätigte und übernommene Entscheidungen mit einem konkreten Vergleichsvorschlag fließen ein. Eine geänderte Begründung allein gilt nicht als Korrektur.";
+  if(!payload||payload.version!==1||payload.verified!==true||!Array.isArray(payload.patterns)||!Array.isArray(payload.fields)){
+    return box(note("Für diesen Datenstand liegt keine verlässliche Auswertung vor. Ältere Entscheidungen ohne gespeicherten Vergleich bleiben außen vor."));
+  }
+  const {compared,changed,fields,patterns,sources}=payload;
+  if(!Number.isSafeInteger(compared)||!Number.isSafeInteger(changed)||changed<0||changed>compared)
+    return box(note("Die Vergleichsdaten sind unvollständig."));
+  if(!compared)return box(note("In diesem Monat liegt noch kein auswertbarer Vergleich vor. "+disclaimer));
+  const labels={decision:"Erfassung",group:"Zählgruppe",Art:"Beitragsart",Thema:"Thema","Tonalität":"Ton",speakers:"Sprecher",Prominent:"Marke in Titel oder Vorspann"};
+  const via={local:"Artikelprüfung",original:"Originalrecherche",case:"Prüfliste"};
+  const value=(field,v)=>{
+    if(field==="Thema")return TOPIC.find(([code])=>code===v)?.[1]||v;
+    if(field==="Art")return ({brief:"Nebenerwähnung",significant:"Eigener Abschnitt oder Aussage",dedicated:"Hauptthema"})[v]||v;
+    if(field==="speakers")return ({none:"keine",present:"genannt",changed:"Zuordnung geändert"})[v]||v;
+    return v;
+  };
+  const proposal=row=>{
+    if(row.before==="Dublette"||row.after==="Dublette")
+      return "Vor der Einordnung Original, Datum und Ausgabe nebeneinander anzeigen und die Dublettenentscheidung begründen.";
+    if(row.after==="Anzeige"||row.before==="Anzeige")
+      return "Bei Anzeigenhinweisen die Kennzeichnung und die Marke in der Überschrift gesondert prüfen.";
+    if(row.after==="Kurs- oder Flussmeldung"||row.before==="Kurs- oder Flussmeldung")
+      return "Bei Zahlen zu Kursen und Mittelzuflüssen gezielt nach einer darüber hinausgehenden redaktionellen Bewertung suchen.";
+    return ({
+      group:"Bei Grenzfällen die Aussage oder die redaktionelle Bewertung hervorheben und den Bezug zu BlackRock begründen.",
+      decision:"Vor der Erfassung den Bezug zu BlackRock im eigentlichen Artikel prüfen und Randverweise ausnehmen.",
+      Art:"Im Vorschlag kenntlich machen, wie viel Raum BlackRock im redaktionellen Beitrag einnimmt.",
+      Thema:"Das Hauptthema zuerst aus Überschrift und Einstieg ableiten und mit dem Schwerpunkt des Beitrags abgleichen.",
+      "Tonalität":"Bei wertenden Passagen prüfen, ob sich die Bewertung auf BlackRock, das Produkt oder den Gesamtmarkt bezieht.",
+      speakers:"Zitat, Urheber und Funktion im Artikel gemeinsam prüfen. Eine bloße Namensnennung reicht nicht.",
+      Prominent:"Bei unklarem Vorspann den ersten redaktionellen Absatz von Navigation und Aufzählungen trennen."
+    })[row.field]||"Die betroffenen Kriterien gemeinsam prüfen.";
+  };
+  const rowLabel=row=>esc(labels[row.field]||row.field)+" · "+esc(value(row.field,row.before))+" → "+esc(value(row.field,row.after));
+  const repeat=patterns.filter(r=>r.recurring);
+  const links=Object.entries(sources||{}).map(([v,n])=>esc(via[v]||v)+" "+esc(n)).join(" · ");
+  let html='<div class="grid">'+[[compared,"Verglichen"],[changed,"Fachlich korrigiert"],[compared-changed,"Gleich eingeordnet"]]
+    .map(([n,label])=>'<div class="proof"><div class="kpi">'+n+'</div><span class="note">'+label+'</span></div>').join("")+'</div>';
+  if(links)html+=note(links);
+  html+=note(disclaimer);
+  if(changed){
+    const causes=learningCauses.filter(([v])=>Number.isSafeInteger(payload.causes?.[v])&&payload.causes[v]>0)
+      .sort(([a],[b])=>payload.causes[b]-payload.causes[a]);
+    const missing=changed-causes.reduce((sum,[v])=>sum+payload.causes[v],0);
+    html+="<h3>Von TE genannte Gründe</h3>";
+    for(const [v,label] of causes)html+='<div class="act"><b>'+payload.causes[v]+' ×</b> '+esc(label)+'</div>';
+    if(missing>0)html+=note(missing+" ohne ausgewählten Grund. Eine Ursache lässt sich daraus nicht ableiten.");
+  }
+  if(repeat.length){
+    html+="<h3>Verbesserungsvorschläge zur Prüfung</h3>"+note("Mindestens zwei verschiedene Artikel mit derselben Änderung in diesem und den zwei vorigen Berichtsmonaten zusammen. Die Zählregeln bleiben bis zu eurer Freigabe unverändert.");
+    for(const r of repeat)html+='<div class="act"><b>'+rowLabel(r)+'</b>'+note(esc(r.count)+" im Monat · "+esc(r.prior)+" aus den beiden Vormonaten")+"<p>"+esc(proposal(r))+"</p></div>";
+  }
+  if(fields.length){
+    html+='<details class="trace"><summary>Änderungen je Merkmal</summary>'+note("Ein Artikel kann mehrere Änderungen enthalten.");
+    for(const f of fields){
+      html+='<div class="act"><b>'+esc(labels[f.field]||f.field)+' · '+esc(f.count)+'</b>';
+      for(const r of patterns.filter(x=>x.field===f.field))html+=note(esc(r.count)+" × "+esc(value(r.field,r.before))+" → "+esc(value(r.field,r.after)));
+      html+='</div>';
+    }
+    html+='</details>';
+  }
+  return box(html);
+}
+
+/* learning7:end */
+
+/* management7:start */
+// Join by article number + item key, then verify every recorded row against the private snapshot.
+// No workbook text, explanations, formulas, tracking, evidence passages or links enter this model.
+function managementData(month,sheets,items){
+  const bad={month,valid:false,rows:[]},validMonth=/^20\d\d-(0[1-9]|1[0-2])$/.test(month);
+  if(!validMonth||!Array.isArray(items))return bad;
+  const clean=v=>typeof v==="string"?v.trim():"";
+  const table=(name,cols)=>{
+    const rows=sheets?.[name],head=rows?.[0];
+    if(!Array.isArray(rows)||!Array.isArray(head)||!rows.every(Array.isArray))return null;
+    const pos=new Map(cols.map(c=>[c,head.indexOf(c)]));
+    for(const [k,i] of pos)if(i<0||head.lastIndexOf(k)!==i)return null;
+    return {rows:rows.slice(1),value:(r,c)=>r[pos.get(c)],cell:(r,c)=>clean(r[pos.get(c)])};
+  };
+  const b=table("Beiträge",["Nr.","Datum","Tier","Markt","Erfasst? (Regel 1)","Art",
+    "Prominent (ändern)","Prominent (Vorschlag)","Sprecher 1","Sprecher 2","Sprecher 3","Weitere Sprecher",
+    "Tonalität","Schwerpunkt (Agent)","Zählt im Bericht (Agent)","Einordnung (Agent)"]);
+  const e=table("Evidenz",["Nr.","item_key"]);
+  if(!b||!e)return bad;
+  const byNr=new Map(),evidence=new Map(),keys=new Set(),rows=[];
+  for(const item of items){
+    if(item?.s!=="ja")continue;
+    if(!Number.isSafeInteger(item.nr)||item.nr<1||byNr.has(item.nr)||!item.k||keys.has(item.k))return bad;
+    byNr.set(item.nr,item);keys.add(item.k);
+  }
+  for(const row of e.rows){
+    const nr=e.value(row,"Nr.");
+    if(!byNr.has(nr))continue;
+    if(evidence.has(nr))return bad;
+    evidence.set(nr,e.cell(row,"item_key"));
+  }
+  if(evidence.size!==byNr.size)return bad;
+  const iso=value=>{
+    if(value instanceof Date&&Number.isFinite(+value)){
+      return [value.getFullYear(),String(value.getMonth()+1).padStart(2,"0"),String(value.getDate()).padStart(2,"0")].join("-");
+    }
+    return clean(value);
+  };
+  for(const row of b.rows){
+    const get=c=>b.cell(row,c);
+    if(get("Erfasst? (Regel 1)")!=="ja")continue;
+    const nr=b.value(row,"Nr."),item=byNr.get(nr),d=iso(b.value(row,"Datum"));
+    if(!item||evidence.get(nr)!==item.k||d!==item.d||!d.startsWith(month+"-")||d.length!==10||
+       !Number.isFinite(Date.parse(d))||!new Date(d).toISOString().startsWith(d))return bad;
+    const tier=get("Tier"),country=get("Markt"),group=get("Einordnung (Agent)"),tone=get("Tonalität");
+    const flag=get("Zählt im Bericht (Agent)"),counted=flag==="ja",topic=get("Schwerpunkt (Agent)");
+    const prominence=get("Prominent (ändern)")||get("Prominent (Vorschlag)");
+    if(group!==item.e||!group||!["ja","nein"].includes(flag)||counted!==(group==="Thema oder Stimme")||
+       !["Tier 1","Tier 2","Tier 3"].includes(tier)||!["DE","AT","CH-DE","CH-FR","CH"].includes(country)||
+       !["neutral","kritisch","positiv"].includes(tone)||counted&&(tier==="Tier 3"||!topic||!["ja","nein"].includes(prominence)))return bad;
+    const voices=[...new Set(["Sprecher 1","Sprecher 2","Sprecher 3","Weitere Sprecher"].flatMap(c=>get(c).split(";").map(clean).filter(Boolean)))];
+    rows.push({k:item.k,nr,m:item.m,t:item.t,u:item.u,d,country,tier,group,counted,tone,voices,prom:prominence==="ja",topic,art:get("Art")});
+    byNr.delete(nr);
+  }
+  if(byNr.size)return bad;
+  return {month,valid:true,rows};
+}
+function managementStats(rows){
+  const report=rows.filter(r=>r.counted),n=report.length;
+  const count=fn=>report.filter(fn).length;
+  const t1=count(r=>r.tier==="Tier 1");
+  return {report,n,t1,pct:n?Math.floor((200*t1+n)/(2*n)):null,voiced:count(r=>r.voices.length),
+    prominent:count(r=>r.prom),critical:count(r=>r.tone==="kritisch"),interviews:count(r=>r.art==="Interview oder Gastbeitrag")};
+}
+// Group by publication day, not the time the agent first processed a row.
+// If two months have unequal length, only their common window is compared.
+function managementCompare(now,previous,status,index){
+  const cut=(meta,m)=>{
+    const stamp=meta?.built_at;
+    if(meta?.month!==m||!Number.isFinite(Date.parse(stamp)))return 0;
+    const day=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin"}).format(new Date(stamp));
+    const last=new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate();
+    return day.slice(0,7)===m?+day.slice(8):day.slice(0,7)>m?last:0;
+  };
+  const fits=(x,meta)=>x?.valid&&x.month===meta?.month&&managementStats(x.rows).n===meta.kernbeitraege&&
+    (meta.gezaehlt==null||x.rows.length===meta.gezaehlt);
+  if(!fits(now,status))return null;
+  const cutoff=cut(status,now.month);
+  if(!cutoff||now.rows.some(r=>+r.d.slice(8)>cutoff))return null;
+  const month=new Date(Date.UTC(+now.month.slice(0,4),+now.month.slice(5)-2,1)).toISOString().slice(0,7);
+  const prior=index?.find(v=>v.month===month),pCut=cut(prior,month);
+  const cur=managementStats(now.rows);
+  if(!pCut||!fits(previous,prior)||previous.rows.some(r=>+r.d.slice(8)>pCut))return {cur,cutoff};
+  const day=Math.min(cutoff,pCut);
+  const window=x=>managementStats(x.rows.filter(r=>+r.d.slice(8)<=day));
+  return {cur,cutoff,day,pCut,month,current:window(now),prior:window(previous),previous:managementStats(previous.rows)};
+}
+function managementView(now,previous){
+  const s=S.status,view=managementCompare(now,previous,s,S.index||[]);
+  if(!view||s?.month!==S.month)return '<section class="card"><h2>Monatsüberblick</h2><p class="note">Die Monatsdaten fehlen oder passen nicht zum aktuellen Stand. Bitte Daten neu laden. Bis zum Abgleich bleiben die Kennzahlen offen.</p></section>';
+  const {cur,current,prior,day,month}=view;
+  const report=cur.report,name=m=>new Date(m+"-01T00:00:00Z").toLocaleDateString("de-DE",{month:"long",year:"numeric",timeZone:"UTC"});
+  const date=(m,d)=>d+"."+m.slice(5)+".";
+  const rate=n=>n==null?"–":n+" %";
+  const signed=n=>n>0?"+"+n:n<0?"−"+Math.abs(n):"0";
+  const key=(label,n,sub)=>`<div><span>${label}</span><strong>${n}</strong><small>${sub}</small></div>`;
+  const newest=(a,b)=>b.d.localeCompare(a.d)||a.nr-b.nr;
+  const item=r=>`<article class="articleRow"><div><b>${esc(r.m)}</b><time>${esc(fDate(r.d))}</time></div><div>
+    ${sourceLink(r.u,r.t||"Beitrag Nr. "+r.nr)}
+    <div class="entryInfo"><span class="pill p-mut">${esc(r.country)} · ${esc(r.tier)}</span>
+    ${!r.counted?esc(r.group):r.art==="Interview oder Gastbeitrag"?"Interview oder Gastbeitrag":r.prom?"Marke im Titel oder Vorspann":""}
+    ${r.voices.length?`<span>${esc(r.voices.join(", "))}</span>`:""}</div></div></article>`;
+  const list=rs=>rs.slice().sort(newest).map(item).join("");
+  const table=(headers,rows)=>`<table><thead><tr>${headers.map(t=>`<th scope="col">${esc(t)}</th>`).join("")}</tr></thead><tbody>
+    ${rows.map(([t,...values])=>`<tr><th scope="row">${esc(t)}</th>${values.map(v=>`<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  const metrics=[["Im Report","n"],["Tier 1","t1"],["Tier-1-Anteil","pct"],["Mit Sprecher","voiced"],["Interview oder Gastbeitrag","interviews"],["Prominent","prominent"],["Kritisch","critical"]];
+  const show=(r,k)=>k==="pct"?rate(r[k]):r[k];
+  const comparison=prior?`<details class="trace" open><summary>Vergleich der gleichen Kalendertage</summary>
+    <p class="note">${day===1?"Erster Tag":"Tag 1 bis "+day} im ${esc(name(now.month))} und ${esc(name(month))}. Es zählt das Erscheinungsdatum. Später erfasste Artikel sind einbezogen.</p>
+    ${table(["Kennzahl","Bis "+date(now.month,day),"Bis "+date(month,day),"Differenz"],metrics.map(([label,k])=>[label,show(current,k),show(prior,k),
+      current[k]==null||prior[k]==null?"–":signed(current[k]-prior[k])+(k==="pct"?" Pp.":"")]))}
+    <p class="note">Pp. = Prozentpunkte auf Basis der gerundeten Anteile. ${day<view.cutoff?"Spätere Tage sind nur im Monatsstand oben enthalten. ":""}Unvollständige Suchläufe können die Differenz verzerren.</p>
+    <p class="mgRef"><b>${esc(name(month))}${view.pCut===new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).getUTCDate()?" gesamt":" bis "+date(month,view.pCut)}</b> · ${view.previous.n} im Report · ${rate(view.previous.pct)} Tier 1 · ${view.previous.voiced} mit Sprecher · ${view.previous.interviews} ${view.previous.interviews===1?"Interview oder Gastbeitrag":"Interviews oder Gastbeiträge"} · ${view.previous.prominent} prominent · ${view.previous.critical} kritisch</p></details>`:
+    '<p class="note">Für den Vormonat fehlt ein vergleichbarer Datenstand. Es wird keine Differenz berechnet.</p>';
+  const countries=[["Deutschland","DE"],["Österreich","AT"],["Schweiz","CH"]];
+  const split=countries.map(([label,c])=>{
+    const f=r=>r.country.startsWith(c),all=managementStats(report.filter(f));
+    return [label,all.n,rate(all.pct),all.voiced,all.critical];
+  });
+  const countryTable=table(["Markt","Report","Tier 1","Mit Stimme","Kritisch"],split);
+  const outside=now.rows.filter(r=>!r.counted&&r.tone==="kritisch"),critical=report.filter(r=>r.tone==="kritisch");
+  const passing=outside.filter(r=>r.group==="Nebenerwähnung");
+  const other=outside.filter(r=>r.group!=="Nebenerwähnung");
+  const risks=`<section class="card"><h2>Kritische Berichterstattung</h2>
+    <p class="note">Im Report · ${critical.length} · Kritische Nebenerwähnungen außerhalb des Reports · ${passing.length}</p>
+    ${list(critical)}${list(passing)}
+    ${other.length?`<details class="trace"><summary>Weitere kritische Einträge außerhalb des Reports · ${other.length}</summary>${list(other)}</details>`:""}
+    ${!outside.length&&!critical.length?'<p class="note">Im aktuellen Bestand ist kein kritischer Beitrag erfasst.</p>':""}</section>`;
+  // Transparent editorial ordering. A placement is not evidence that TE was involved.
+  const rank=r=>[r.art==="Interview oder Gastbeitrag",r.tier==="Tier 1",!!r.voices.length,r.prom]
+    .reduce((n,v)=>2*n+Number(v),0);
+  const placements=report.slice().sort((a,b)=>rank(b)-rank(a)||newest(a,b));
+  const top=`<section class="card"><h2>Wichtige Platzierungen</h2><p class="note">Vorrang haben Interviews und Gastbeiträge, dann Tier 1, Artikel mit Sprecher und prominente Nennungen. Bei Gleichstand steht der neuere Beitrag oben.</p>
+    ${placements.slice(0,5).map(item).join("")||'<p class="note">Noch keine Beiträge im Report.</p>'}
+    ${placements.length>5?`<details class="trace"><summary>Weitere ${placements.length-5} Beiträge</summary>${placements.slice(5).map(item).join("")}</details>`:""}</section>`;
+  const group=(rows,key)=>{
+    const map=new Map();
+    for(const r of rows)for(const k of key(r)){
+      if(!map.has(k))map.set(k,[]);
+      map.get(k).push(r);
+    }
+    return map;
+  };
+  const distribution=(title,key,hint)=>{
+    const full=group(report,key),recent=group(current?.report||[],key),before=group(prior?.report||[],key);
+    const all=[...new Set([...full.keys(),...before.keys()])].map(k=>({k,rows:full.get(k)||[],n:recent.get(k)?.length||0,p:before.get(k)?.length||0}))
+      .sort((a,b)=>b.rows.length-a.rows.length||b.p-a.p||a.k.localeCompare(b.k,"de"));
+    const peak=Math.max(1,...all.map(x=>x.rows.length));
+    const draw=({k,rows,n,p})=>{
+      const label=k==="Kryptomarkt (kein Schwerpunkt; reine Flussmeldungen zählen nicht)"?"Kryptomarkt":k;
+      const body=`<span class="mgLabel">${esc(label)} <b>${rows.length}</b></span>
+        <span class="mgTrack" aria-hidden="true"><i style="width:${(100*rows.length/peak).toFixed(1)}%"></i></span>
+        ${prior?`<small>${date(now.month,day)} · ${n} &nbsp; / &nbsp; ${date(month,day)} · ${p} &nbsp; (${signed(n-p)})</small>`:""}`;
+      return rows.length?`<details class="mgLine"><summary>${body}</summary>${list(rows)}</details>`:`<div class="mgLine">${body}</div>`;
+    };
+    return `<section class="card"><h2>${title}</h2><p class="note">${hint} ${prior?"Der Vergleich darunter reicht jeweils bis Tag "+day+".":""}</p>
+      ${all.slice(0,5).map(draw).join("")||'<p class="note">Keine Einträge im ausgewerteten Zeitraum.</p>'}
+      ${all.length>5?`<details class="trace"><summary>Alle weiteren Einträge · ${all.length-5}</summary>${all.slice(5).map(draw).join("")}</details>`:""}</section>`;
+  };
+  const warnings=[];
+  if(s.offen_gesamt>0){
+    const {te,agent}=teamGroups();
+    const other=s.offen_gesamt-te.length-agent.length;
+    warnings.push(`Prüfliste · ${s.offen_gesamt} insgesamt · ${te.length} offen für TE · ${agent.length} beim Agenten${other>0?" · "+other+" weitere laut Monatsstand":""}.`);
+  }
+  const empty=countries.filter((_,i)=>!split[i][1]).map(([label])=>label);
+  if(empty.length)warnings.push("Bisher ohne Berichtsartikel · "+empty.join(", ")+". Bitte die Quellenabdeckung prüfen.");
+  if(s.gegenprobe?.fehler>0)warnings.push("Die Gegenprüfung des Berichts meldet Abweichungen.");
+  return `<div class="mg7"><section class="card"><div class="row leadRow"><h2>${esc(name(now.month))} · DACH</h2>
+    <span class="pill ${s.versandt_am?"p-ok":"p-mut"}">${s.versandt_am?"Versandt":esc(s.bericht_status||"Arbeitsstand")}</span></div>
+    <p class="note">Datenstand ${esc(articleStamp(Date.parse(s.built_at)))} Uhr · ${now.rows.length} erfasst · ${now.rows.length-cur.n} außerhalb des Reports</p>
+    <div class="mgKeys">${key("Im Report",cur.n,"Thema oder Stimme")}${key("Tier 1",rate(cur.pct),cur.n?cur.t1+" von "+cur.n+(cur.n===1?" Beitrag":" Beiträgen"):"Keine Berichtsartikel")}
+    ${key("Mit Sprecher",cur.voiced,"Beiträge mit Stimme")}${key("Kritisch",cur.critical,"im Report")}</div>
+    ${warnings.length?`<p class="articleHint warn">${esc(warnings.join(" "))}</p>`:""}
+    <h3>Berichtsartikel nach Markt</h3>${countryTable}
+    <p class="note">Die Schweiz umfasst beide Sprachregionen. Eine fehlende Prozentangabe bedeutet, dass es keine Berichtsartikel gibt.</p>
+    ${comparison}</section>${risks}${top}
+    <div class="mgColumns">${distribution("Schwerpunkte",r=>[r.topic],"Jeder Berichtsartikel hat einen Schwerpunkt. Die Balken zeigen die Zahl der Beiträge.")}
+      ${distribution("Sprecherpräsenz",r=>r.voices,"Jeder Sprecher zählt pro Artikel einmal. Ein Artikel kann mehrere Sprecher enthalten.")}</div>
+    </div>`;
+}
+
+/* management7:end */
+
+/* control7:start */
+// Month-specific, private diagnostics. Do not mix the version of a report with a different search journal.
+let monitor7=null,controlTab7="operations";
+function resetMonitor7(){
+  monitor7?.abort.abort();monitor7=null;S.control7=null;S.controlError7=false;
+}
+async function loadControl7(st){
+  S.control7=null;S.controlError7=false;
+  const month=st.month;
+  if(!st.control_version&&!S.index.find(m=>m.month===month)?.control_version)return;
+  try{
+    if(st.control_version===-1)throw Error();
+    const p=await gh(month+"/control.json");
+    if(st!==S.status||month!==S.month)return;
+    const matches=z=>z?.version===1&&z.month===month&&z.built_at===st.built_at;
+    if(!matches(p)||(p.run_url||"")!==(st.run_url||""))throw Error();
+    for(const k of ["coverage","learning","quality"])if(p[k]&&!matches(p[k]))throw Error();
+    if(!Array.isArray(p.health?.services)||p.health.services.some(x=>!x||!x.at||!x.part))throw Error();
+    if(p.coverage&&(!Array.isArray(p.coverage.rows)||p.coverage.summary?.total!==p.coverage.rows.length||
+       !["green","amber","red","unknown","tier1_gaps","tier1_unknown"].every(k=>Number.isSafeInteger(p.coverage.summary[k]))||
+       p.coverage.rows.some(x=>!x||!["green","amber","red","unknown"].includes(x.level))))throw Error();
+    if(p.quality&&(!Array.isArray(p.quality.checks)||!["ok","review","blocked"].includes(p.quality.level)||
+      !["ok","review","blocked"].every(k=>p.quality.summary?.[k]===p.quality.checks.filter(c=>c.level===k).length)||
+      p.quality.checks.some(c=>!["ok","review","blocked"].includes(c.level)||!Array.isArray(c.keys))))throw Error();
+    S.control7=p;
+  }catch{if(S.month===month&&st===S.status)S.controlError7=true}
+}
+function validControl7(){
+  const p=S.control7;return p&&p.month===S.month&&p.built_at===S.status?.built_at?p:null;
+}
+function stat7(){
+  const d=validControl7(),h=d?.health,st=S.status||{},now=teamNow();
+  const current=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin"}).format(new Date(now)).slice(0,7)===S.month;
+  const last=articleTime(h?.last_success),stamp=t=>Number.isFinite(t)?articleStamp(t)+" Uhr":"nicht belegt";
+  const late=teamPending().filter(p=>now-Date.parse(p.at)>2*3600000).length;
+  const stale=current&&!st.versandt_am&&(!Number.isFinite(last)||now-last>30*3600000);
+  const review=d?.quality,hard=!!(st.gegenprobe?.fehler||st.takeaway_pruefung?.issues?.length||review?.level==="blocked"||
+    review?.checks?.some(x=>x.level==="blocked"));
+  const incomplete=S.controlError7||!review||!["inventory","integrity","workbook","slides","pdf","narrative"].every(k=>review.checks.some(c=>c.id===k));
+  const urgent=!!(stale||late||incomplete||hard||S.itemError||S.alerts?.length);
+  const b=h?.budget,low=b&&b.limit-b.used<=b.reserve+150;
+  return {d,h,st,current,late,stale,review,hard,incomplete,urgent,low,when:stamp(last),built:stamp(articleTime(st.built_at))};
+}
+function ctrlOpen7(which="operations"){
+  controlTab7=which;go("control");
+}
+function controlHome7(){
+  const r=stat7(),c=r.d?.coverage;
+  const line=r.st.versandt_am?"Monat abgeschlossen":r.late?(r.late===1?"Eine Eingabe wartet auf Bestätigung":"Eingaben warten auf Bestätigung"):r.stale?"Recherche nicht aktuell":r.hard?"Zahlen vor der Freigabe prüfen":
+    r.incomplete?"Prüfstand unvollständig":r.low?"Minutenreserve erreicht":r.review?.level==="review"?"Prüfhinweise vorhanden":"Monatskontrolle";
+  const stat=c?.verified&&c.through?`Für ${c.summary.green+c.summary.amber} von ${c.summary.total} Medien sind Suchabfragen belegt. Bei ${c.summary.green} Medien ist die Basissuche bis ${esc(fDate(c.through))} lückenlos belegt.`:"Die Tagesabdeckung ist noch nicht belegt.";
+  return `<section id="controlHome7" class="card c7Top ${r.urgent?"urgent":""}"><div>
+    <div class="row"><i aria-hidden="true"></i><h2>${esc(line)}</h2></div>
+    <p>Letzter erfolgreicher Suchabruf · ${esc(r.when)}</p>
+    <p class="note">${r.late?esc(r.late)+" länger als zwei Stunden unbestätigt. ":""}${stat}</p>
+    </div><div class="row"><button id="manage7" class="btn" onclick="go('overview')">Überblick</button>
+    <button class="ghost" id="control7" onclick="ctrlOpen7()">Kontrolle öffnen</button></div></section>`;
+}
+function cause7(c){
+  if(!c.agent||c.index)return null;
+  const code=validControl7()?.causes?.[c.item_key];
+  const defs={
+    full_review:["Der vollständige Artikel wurde abgerufen.","Die redaktionelle Einordnung steht aus.","Relevanz, Zählgruppe, mögliche Dublette und Ton prüfen.","Bereits vorliegende Fundstelle"],
+    date:["Ein Artikelhinweis liegt vor.","Die Erstveröffentlichung ist nicht belegt.","Das Datum in der jeweiligen Ausgabe am Original prüfen. Aktualisierungen allein genügen nicht.","Original und Verlagsarchiv"],
+    review:["Der Artikel ist als Kandidat erfasst.","Die redaktionelle Einordnung steht aus."+(c.date?"":" Auch das Erscheinungsdatum ist offen."),"Beleg, Veröffentlichungsdatum und Bezug zu BlackRock prüfen.","Verlagsfassung der jeweiligen Ausgabe"]
+  };
+  return Object.hasOwn(defs,code)?defs[code]:null;
+}
+function ctrlCases7(keys){
+  const wanted=new Set(keys||[]),rows=[];
+  for(const [i,c] of S.cases.entries())if(wanted.delete(c.item_key))rows.push(`<li><button class="textAction" onclick="jumpCase(${i})">${esc(c.medium)} · ${esc(c.title||"Prüffall öffnen")}</button></li>`);
+  for(const x of S.items||[])if(wanted.delete(x.k)&&x.t)rows.push(`<li>${esc(x.m)} · ${sourceLink(x.u,x.t)}</li>`);
+  return rows.length?`<details class="c7Links"><summary>${rows.length} ${rows.length===1?"Fundstelle":"Fundstellen"} ansehen</summary><ul>${rows.join("")}</ul></details>`:"";
+}
+function ctrlQueue7(){
+  const a=teamGroups().agent.filter(x=>!x.index),by=new Map();
+  for(const c of a){
+    const reason=cause7(c)?.[1]||c.reason||"Ursache prüfen";
+    if(!by.has(reason))by.set(reason,[]);
+    by.get(reason).push(c);
+  }
+  const groups=[...by].sort((a,b)=>b[1].length-a[1].length);
+  const bins=groups.map(([reason,v])=>{
+    const counts=new Map();
+    for(const x of v)counts.set(x.medium||"Medium offen",(counts.get(x.medium||"Medium offen")||0)+1);
+    const list=[...counts].sort((a,b)=>b[1]-a[1]);
+    return `<div class="c7Check"><div class="row"><span class="pill p-mut">${v.length}</span><b>${esc(reason)}</b></div>
+      <p class="note">${list.slice(0,4).map(([m,n])=>esc(m)+" ("+n+")").join(" · ")}${list.length>4?" · weitere Medien":""}</p>
+      ${ctrlCases7(v.map(x=>x.item_key))}</div>`;
+  }).join("");
+  const editions=a.filter(c=>/^FONDS professionell (Deutschland|Österreich)$/i.test(c.medium));
+  const other=new Map(editions.filter(c=>c.title&&/Österreich$/.test(c.medium)).map(c=>[c.title,c]));
+  const pairs=editions.filter(c=>/Deutschland$/.test(c.medium)&&other.has(c.title));
+  return `<section class="card"><h2>Offene Recherche beim Agenten · ${a.length} Artikel</h2>
+    <p class="note">Übersichtsseiten und bereits eingereichte Entscheidungen sind hier ausgenommen. Die Zuordnung beschreibt die Aufgabe. Ob ein Lauf stattgefunden hat, steht oben.</p>
+    ${pairs.length?`<p class="msg m-warn">FONDS professionell · ${pairs.length} gleichlautende Titel in Deutschland und Österreich. Datum und Zählung bleiben je Ausgabe getrennt.</p>`:""}
+    ${bins||'<p class="note">Keine offenen Einzelaufträge.</p>'}</section>`;
+}
+function ctrlOperations7(){
+  const r=stat7(),{h,st}=r,b=h?.budget,j=h?.last_daily;
+  const stText=st.versandt_am?"Abgeschlossen":r.stale?"Suchlauf überfällig oder unbelegt":r.current?"Laufender Monat":"Historischer Monatsstand";
+  const labels={completed:"abgeschlossen",partial:"teilweise ausgeführt",failed:"fehlgeschlagen",unknown:"nicht bestätigt"};
+  return `<section class="card"><div class="row leadRow"><h2>${esc(stText)}</h2><button class="ghost" onclick="loadAll()">Aktualisieren</button></div>
+    <div class="c7Times"><div><span>Letzter erfolgreicher Suchabruf</span><strong>${esc(r.when)}</strong></div>
+    <div><span>Monatspaket erstellt</span><strong>${esc(r.built)}</strong></div></div>
+    <p class="note">Der Suchzeitpunkt belegt eine einzelne erfolgreiche Abfrage. Die vollständigen Tage stehen unter „Quellen“. Eine Aktualisierung der Dateien kann auch durch eine Teamentscheidung entstehen.</p>
+    ${r.stale?'<p class="msg m-warn">In den letzten 30 Stunden ist kein erfolgreicher Suchabruf belegt. Der angezeigte Bestand kann Lücken enthalten.</p>':""}
+    ${r.late?`<p class="msg m-bad">${r.late} ${r.late===1?"Eingabe":"Eingaben"} seit mehr als zwei Stunden ohne Bestätigung. ${r.late===1?"Sie bleibt":"Sie bleiben"} im Eingang. Bitte nicht erneut einreichen.</p>`:""}
+    ${j?`<h3>Tageslauf · ${esc(labels[j.state]||labels.unknown)}</h3><p>${esc(fWhen(j.at))} · ${esc(j.ok??"–")} erfolgreiche Abfragen · ${esc(j.error??"–")} Fehler · ${esc(j.not_executed??"–")} ausstehend</p>`:
+    '<p class="note">Noch kein Protokoll des neuen Tageslaufs in diesem Monatsstand.</p>'}
+    <h3>Zeitbudget</h3>
+    ${r.d?.incident?.budget_at&&r.d.incident.failure_at?`<p class="msg m-warn">GitHub meldete am ${esc(fWhen(r.d.incident.budget_at))} ein ausgeschöpftes Kontobudget. Der geplante Lauf am ${esc(fWhen(r.d.incident.failure_at))} ist fehlgeschlagen. Der aktuelle Kontostand ist in diesem Monatspaket nicht verfügbar.</p>`:""}
+    ${b?`<p class="${r.low?"msg m-warn":"note"}">Bei der Planung am ${esc(fWhen(b.at))} · ${esc(b.used)} von ${esc(b.limit)} Projektminuten verbraucht. Davon unabhängig sind ${esc(b.reserve)} Minuten im Limit für weitere Aufgaben reserviert.</p>`:
+    '<p class="note">Für diesen Stand liegt kein geprüfter Minutenverbrauch vor.</p>'}
+    <p class="note">Die Projektminuten sind eine Schätzung. Das gemeinsame Kontolimit kann bereits früher greifen. <a target="_blank" rel="noopener noreferrer" href="https://github.com/${OWNER}/${REPO}/actions">Läufe bei GitHub prüfen</a></p>
+    ${(h?.services||[]).map(x=>`<p class="note">${esc(fWhen(x.at))} · ${esc(x.part)} wurde damals wegen ${x.code==="key_rejected"?"eines Zugriffsproblems":"fehlenden Guthabens oder eines Limits"} angehalten. Das ist keine aktuelle Saldoauskunft.</p>`).join("")}
+    </section>${teamPending().length?`<section class="card">${teamMessages()}</section>`:""}${ctrlQueue7()}`;
+}
+function ctrlReview7(){
+  const r=stat7(),q=r.review,groups=teamGroups(),c=r.d?.coverage;
+  const flags=ctrlGate7();
+  const list=[...(q?.checks||[])].sort((a,b)=>["blocked","review","ok"].indexOf(a.level)-["blocked","review","ok"].indexOf(b.level));
+  const labels={blocked:"Widerspruch",review:"Prüfen",ok:"Geprüft"};
+  return `<section class="card"><div class="row leadRow"><h2>Kontrolle vor der Abnahme</h2>
+    <button class="ghost" onclick="go('report')">Zum Bericht</button></div>
+    <p class="msg ${flags.stop?"m-bad":"m-warn"}">${esc(flags.text)}</p>
+    ${r.d?.legacy?'<p class="note">Nachprüfung der gespeicherten Dateien. Später eingereichte Entscheidungen sind erst nach ihrer Verarbeitung enthalten.</p>':""}
+    <div class="row"><span class="pill p-mut">${groups.te.length} für TE</span><span class="pill p-mut">${groups.agent.filter(c=>!c.index).length} beim Agenten</span><span class="pill p-mut">${teamPending().length} eingereicht</span></div>
+    <p class="note">${c?.verified?`${esc(c.summary.tier1_gaps)} Tier-1-Medien mit Lücken in der Basissuche, ${esc(c.summary.tier1_unknown)} ohne gesicherten Nachweis. Die Suche ist separat zu bewerten.`:"Vollständige Zeiträume sind nicht belegt."}
+      <button class="textAction" onclick="ctrlOpen7('coverage')">Quellen prüfen</button></p>
+    ${list.map(ch=>`<article class="c7Check"><div class="row"><span class="pill p-${ch.level==="ok"?"ok":ch.level==="blocked"?"bad":"warn"}">${esc(labels[ch.level])}</span>
+      <b>${esc(ch.label)}</b></div><p>${esc(ch.detail)}</p>${ctrlCases7(ch.keys)}</article>`).join("")}
+    ${!list.length?'<p class="note">Die vollständige Qualitätsprüfung ist für diesen Stand noch nicht verfügbar.</p>':""}</section>`;
+}
+function ctrlGate7(){
+  const r=stat7(),p=teamPending().length,reasons=[];
+  if(r.st.versandt_am)return {stop:true,text:"Dieser Monat ist abgeschlossen."};
+  if(r.incomplete||S.itemError)reasons.push("Qualitätsprüfung unvollständig");
+  if(r.st.ungeprueft)reasons.push(r.st.ungeprueft+" Treffer noch unbewertet");
+  if(p)reasons.push(p+(p===1?" Eingabe":" Eingaben")+" ohne Bestätigung");
+  if(teamChanged||teamProblem)reasons.push("Teamstand neu laden");
+  if(r.hard)reasons.push("Widersprüche in den Berichtszahlen oder im Takeaway");
+  const stop=!!reasons.length;
+  if(!stop){
+    if(openStatus())reasons.push(openStatus());
+    if(r.stale)reasons.push("Recherche nicht aktuell");
+    if(r.review.summary.review)reasons.push(r.review.summary.review+" Prüfhinweise");
+    if(!r.d?.coverage?.verified||r.d.coverage.rows.some(x=>x.level!=="green"))reasons.push("Quellenabdeckung prüfen");
+  }
+  return {stop,text:reasons.length?(stop?"Abgabe gesperrt. ":"Vor Freigabe prüfen. ")+reasons.join(" · ")+".":"Keine offenen Hinweise in den verfügbaren Prüfungen."};
+}
+function ctrlConfirm7(sent=false){
+  const gate=ctrlGate7();
+  if(gate.stop){ctrlOpen7("quality");return}
+  const msg=sent?"Ist dieser geprüfte Bericht wirklich schon an BlackRock verschickt? Damit wird der Monat geschlossen.":"Sind die Prüfhinweise und verbleibenden Lücken geprüft? Diesen Stand zur Abnahme geben?";
+  if(!confirm(gate.text+"\n\n"+msg))return;
+  sendReport({...(sent?{versandt:true}:{status:"zur Abnahme"}),control_ack:{built_at:S.status.built_at,reviewed:true}});
+}
+function vControl7(){
+  if(!S.status||!token())return "";
+  const d=validControl7();
+  const parts={operations:"Betrieb",coverage:"Quellen",learning:"Korrekturen",quality:"Abnahme"};
+  return `<div class="control7"><div class="hitChips" role="group" aria-label="Monatskontrolle">${Object.entries(parts).map(([id,l])=>`<button aria-pressed="${id===controlTab7}" onclick="ctrlOpen7('${id}')">${l}</button>`).join("")}</div>
+    ${S.controlError7?'<p class="msg m-warn">Prüfdaten fehlen oder sind veraltet. Bitte neu laden.</p>':""}
+    ${controlTab7==="coverage"?coverageView(d?.coverage||null):controlTab7==="learning"?learningView(d?.learning||null):
+      controlTab7==="quality"?ctrlReview7():ctrlOperations7()}</div>`;
+}
+
+/* control7:end */
+
+/* overview7:start */
+async function readOverview7(job,month,built,items,runUrl){
+  if(!built||!items||job!==monitor7)return null;
+  try{
+    const file=await gh(month+"/datenbank.xlsx",APP_BRANCH,"blob");
+    if(job!==monitor7)return null;
+    const {sheets}=await readEvidence([file],()=>{},job.abort.signal,"monitor");
+    if(job!==monitor7)return null;
+    const check=await gh(month+"/status.json");
+    if(check.month!==month||check.built_at!==built||(runUrl!=null&&check.run_url!==runUrl))return null;
+    return managementData(month,sheets,items);
+  }catch{return null}
+}
+async function loadOverview7(job){
+  const pm=prevMonth(job.month),prior=S.index.find(x=>x.month===pm);
+  job.now=await readOverview7(job,job.month,job.built,S.items,S.status.run_url);
+  if(job!==monitor7)return;
+  if(prior&&job.now?.valid)job.previous=await readOverview7(job,pm,prior.built_at,S.prevItems);
+  if(job!==monitor7||S.month!==job.month||S.status?.built_at!==job.built)return;
+  job.done=true;
+  if(S.tab==="overview")render();
+}
+function vOverview7(){
+  if(!S.status||!token())return "";
+  if(!monitor7||monitor7.month!==S.month||monitor7.built!==S.status.built_at){
+    monitor7?.abort.abort();
+    monitor7={month:S.month,built:S.status.built_at,abort:new AbortController(),done:false};
+    loadOverview7(monitor7);
+  }
+  const r=stat7(),m=monitor7;
+  if(!m.done)return '<div class="card" role="status"><h2>Monatsüberblick</h2><p class="note">Beiträge und Vergleichszeitraum werden abgeglichen …</p></div>';
+  if(!m.now?.valid)return '<div class="card"><h2>Monatsüberblick</h2><p>Die Einzelbeiträge konnten nicht sicher mit diesem Monatsstand abgeglichen werden. Die Kennzahlen bleiben offen.</p><button class="ghost" onclick="loadAll()">Erneut laden</button></div>';
+  const note=[r.stale?"Recherche nicht aktuell":"",r.late?r.late+(r.late===1?" Eingabe":" Eingaben")+" ohne Bestätigung":"",r.incomplete?"Prüfstand unvollständig":r.hard?"Abweichungen im Bericht":"",r.st.ungeprueft?r.st.ungeprueft+" unbewertete Treffer":""].filter(Boolean).join(" · ");
+  return `<section class="card c7Top ${note?"urgent":""}"><div><b>${esc(note||"Monatsstand")}</b>
+    <p class="note">Letzter erfolgreicher Suchabruf · ${esc(r.when)}</p></div>
+    <button class="ghost" onclick="ctrlOpen7('quality')">Abnahme prüfen</button></section>
+    ${managementView(m.now,m.previous)}`;
+}
+if(window.location?.search){
+  const target=new URLSearchParams(window.location.search).get("ansicht");
+  const part={kontrolle:"operations",quellen:"coverage",korrekturen:"learning",abnahme:"quality"};
+  if(target==="ueberblick")S.tab="overview";
+  if(Object.hasOwn(part,target)){S.tab="control";controlTab7=part[target]}
+}
+
+/* overview7:end */
 if(token())loadAll();else{S.loading=false;S.tab="access";render();}
 </script>
 </body>
