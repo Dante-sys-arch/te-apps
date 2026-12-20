@@ -304,6 +304,30 @@ body:has(#assistDialog[open]){overflow:hidden}
  nav button{padding-left:6px;padding-right:6px}
 }
 @media(max-width:365px){.articleTools{grid-template-columns:1fr}}
+.hitHome,.hitHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hitHome>div:first-child{flex:1 1 270px}.hitHome h2,.hitHeader h2{margin:0}.hitHome .note{margin-bottom:0}
+#hitView{overflow-wrap:anywhere}#hitView .card{min-width:0}#hitView .note{margin:6px 0}
+#hitView :is(input,textarea,select){min-width:0;max-width:100%}
+.hitInputs{display:grid;grid-template-columns:1fr 2fr;gap:12px;align-items:end}
+.hitInputs>*{min-width:0}
+.hitActions{margin:12px 0 2px}
+.hitChips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.hitChips button{border:1px solid #d6e0ed;background:#f8fafc;color:var(--ink);font:inherit;font-size:14px;border-radius:20px;cursor:pointer;padding:7px 12px}
+.hitChips b{padding-left:4px}
+.hitChips [aria-pressed=true]{color:white;background:var(--navy);border-color:var(--navy)}
+.hitRow{padding:16px 0 14px;border-top:1px solid var(--line);scroll-margin-top:125px}
+.hitRow:last-child{padding-bottom:0}
+.hitRow .hitMeta{font-size:13px;color:#425875;margin:6px 0 2px}
+.hitStatus{font-size:13px;padding:4px 9px;border-radius:6px;color:#2c4361;background:#edf2f8;font-weight:600}
+:is([data-status=unclear],[data-status=possible]) .hitStatus{background:var(--warnbg);color:var(--warn)}
+[data-status=missing] .hitStatus{background:#e2eeff;color:#174eae}
+[data-status=report] .hitStatus{background:var(--okbg);color:var(--ok)}
+.hitMatch{border-left:3px solid #b1c7e5;background:#f4f7fb;padding:10px 12px;font-size:14px;margin:8px 0;border-radius:0 6px 6px 0}
+#hitPlan{background:#f2f6fb;padding:11px 12px;margin:10px 0;border-radius:8px}
+#hitView summary{cursor:pointer;color:var(--navy);font-weight:600}
+.hitPick{max-height:300px;overflow:auto;margin:9px 0}.hitPick label{display:flex;align-items:baseline;gap:9px;padding:8px 0;border-top:1px solid #d6e0ed}.hitPick input{flex:0 0 17px}
+#hitView :is(#hitGaps,#hitJobs,#hitResults){scroll-margin-top:124px}
+@media(max-width:600px){.hitInputs{grid-template-columns:1fr;gap:1px}.hitHome .row{width:100%}#hitView .two{grid-template-columns:1fr}.hitChips button{padding:6px 10px}.hitHome .row>*{flex:1;padding:9px 6px}}
 </style>
 </head>
 <body>
@@ -564,7 +588,7 @@ function teamUpdateCards(keys){
 // state together. If another edit wins, retry against its actual commit.
 async function putInbox(name,doc){
   const m=doc.monat,cycle=teamCycle,keys=(doc.eintraege||[]).map(r=>r.item_key).filter(Boolean);
-  const rows=(doc.eintraege||[]).map(r=>({item_key:r.item_key||"",title:String(r.Titel||"Nachtrag").slice(0,160)}));
+  const rows=(doc.eintraege||[]).map(r=>({item_key:r.item_key||"",title:String(r.Titel||"Nachtrag").slice(0,160),...(doc.typ==="nachtraege"?{medium:r["Medium (wie in Medien/Aliasse)"]||"",date:r["Datum (TT.MM.JJJJ)"]||"",url:r["Link (Pflicht)"]||""}:{})}));
   if(!rows.length)rows.push({item_key:"",title:"Bericht"});
   const pending={at:doc.zeit,by:doc.von.slice(0,60),typ:doc.typ,rows};
   if(doc.typ==="entscheidungen"&&keys.length)doc.case_versions=Object.fromEntries(keys.map(k=>[k,teamCaseSig(S.cases.find(c=>c.item_key===k))]));
@@ -585,6 +609,7 @@ async function putInbox(name,doc){
         if(S.draft.d[k]?.basis&&S.draft.d[k].basis!==teamCaseSig(S.cases.find(c=>c.item_key===k)))
           throw Error("Der Artikel hat sich seit dem Entwurf geändert. Bitte die Entscheidung erneut prüfen.");
       }
+      if(doc.typ==="nachtraege"&&hitClash(rows,teamPending(b)))throw Error("Dieser Nachtrag wurde bereits eingereicht. Bitte den Eingang auf der Startseite prüfen.");
       const closing=doc.versandt||doc.status==="zur Abnahme";
       if((closing&&teamPending(b).length)||Object.values(b.pending).some(p=>p.closing))
         throw Error("Es gibt noch ausstehende Bestätigungen. Bitte den Abgleich abwarten.");
@@ -703,6 +728,7 @@ function teamPoll(){
       const old=previous.locks[k],next=teamLock(k);
       return old?.owner!==next?.owner||old?.by!==next?.by||prevSent[k]!==S.sent.keys[k]||newResults.has(k);
     });
+    if(S.tab==="hits"&&hitActive(H)&&!H.busy&&H.edit<0&&!assistState&&(changed||was!==JSON.stringify([board,teamReceipts])))hitRecheck(H);
     if(S.tab==="home"&&(was!==JSON.stringify([board,teamReceipts])||edited.length))render();
     if(S.tab==="cases"){
       teamUpdateCards(edited);
@@ -852,7 +878,7 @@ async function pickMonth(m){if(S.saving||S.loading)return;
   if(window.location?.search?.includes("monat=")){
     const url=new URL(window.location.href);url.searchParams.set("monat",m);history.replaceState(null,"",url);
   }
-  S.flash="";S.sentTk=null;S.month=m;ls(LS.month,m);beginLoad();try{await loadMonth();}catch(e){S.err="Laden fehlgeschlagen: "+e.message;}S.loading=false;render();}
+  S.flash="";S.sentTk=null;hitReset();S.month=m;ls(LS.month,m);beginLoad();try{await loadMonth();}catch(e){S.err="Laden fehlgeschlagen: "+e.message;}S.loading=false;render();}
 function saveDraft(){
   // Apply only this tab's edits. Never replace a different article edited in another tab.
   let saved;try{saved=JSON.parse(ls(LS.draft(S.month)))||{d:{},a:[]};}catch{saved={d:{},a:[]};}
@@ -870,7 +896,7 @@ function render(){
   m.disabled=S.loading||S.saving;
   m.innerHTML=S.index.map(x=>`<option value="${esc(x.month)}"${x.month===S.month?" selected":""}>${esc(x.month_de||x.month)}</option>`).join("")||`<option>–</option>`;
   document.getElementById("sub").textContent=S.status?`BlackRock DACH · ${S.status.month_de}`:"Monitoring";
-  const tabs=[["home","Start",allAlerts().length?"!":0],["cases","Prüfliste",S.status?.versandt_am?0:teamGroups().te.length],["add","Nachtrag",S.draft.a.length],["report","Bericht"],["access","Zugang"]];
+  const tabs=[["home","Start",allAlerts().length?"!":0],["cases","Prüfliste",S.status?.versandt_am?0:teamGroups().te.length],["add","Nachtrag",S.draft.a.length],["hits","Abgleich"],["report","Bericht"],["access","Zugang"]];
   document.getElementById("nav").innerHTML=tabs.map(([k,l,n])=>`<button class="${S.tab===k?"on":""}" onclick="navTo('${k}')">${l}${n?`<span class="cnt${n==="!"?" al":""}">${n}${k==="cases"?" TE":""}</span>`:""}</button>`).join("");
   const el=document.getElementById("main");
   let h=S.flash?`<div class="msg m-ok">${esc(S.flash)}</div>`:"";
@@ -880,7 +906,7 @@ function render(){
   if(S.itemError&&S.tab!=="access")h+=`<div class="msg m-bad">${esc(S.itemError)} <button class="ghost" onclick="loadAll()">Neu laden</button></div>`;
   if(S.loading)h+=`<div class="card note">Lade …</div>`;
   else if(!S.status&&S.tab!=="access"&&token())h+='<div class="card"><button class="ghost" onclick="loadAll()">Neu laden</button></div>';
-  else h+=({home:vHome,cases:vCases,add:vAdd,report:vReport,access:vAccess}[S.tab]||vHome)();
+  else h+=({home:vHome,hits:vHits,cases:vCases,add:vAdd,report:vReport,access:vAccess}[S.tab]||vHome)();
   el.innerHTML=h;renderBar();
 }
 function navTo(t){
@@ -888,7 +914,9 @@ function navTo(t){
   const groups=teamGroups();
   teamGo(groups.te.length?"te":S.cases.some(c=>S.sent.keys[c.item_key])?"pending":"");
 }
-function go(t){if(S.saving)return;S.tab=t;S.flash="";window.scrollTo(0,0);if(teamChanged&&t==="home"){loadAll();return;}render();}
+function go(t){if(S.saving)return;
+  if(t==="hits"&&hitActive(H)&&!H.busy&&H.edit<0)hitRecheck(H);
+  S.tab=t;S.flash="";window.scrollTo(0,0);if(teamChanged&&t==="home"){loadAll();return;}render();}
 
 const LIVE={open:"Offen",manual:"Einzelprüfung TE",archive:"Archivabgleich",agent:"Nachrecherche beim Agenten",lead:"Recherchehinweis",resolved:"Entschieden"};
 function safeUrl(value){
@@ -1049,7 +1077,7 @@ function reviewHeader(){
        <button class="ghost" onclick="resetList()">Zurücksetzen</button></div>
        <div class="row reviewTools"><label><input id="reviewDraft" type="checkbox" ${f.draft?"checked":""} onchange="applyFilter('draft',this.checked)"> Nur Entwürfe</label>
        ${S.counts.unified?`<button class="textAction" onclick="dl('pruefliste')">Prüfliste als Excel</button>`:""}
-       <button class="textAction" onclick="go('add');focusEntry('importSection')">Archivexport abgleichen</button></div>
+       <button class="textAction" onclick="go('hits')">Trefferlisten abgleichen</button></div>
        <p class="note">Die Überschrift öffnet das Original. Lass den Artikel auswerten oder entscheide selbst. Ein Vorschlag wird erst nach deiner Bestätigung übernommen.${S.cases.some(c=>c.agent)?" Für Einträge beim Agenten ist keine manuelle Prüfung nötig.":""}</p>
        ${S.filters.group==="pending"?teamMessages():""}`:""}
   </section>
@@ -1189,7 +1217,7 @@ function vHome(){
   else if(countOpen())next="Der ältere Monatsstand enthält noch Fälle ohne Einzelangaben.";
   else if(s.bericht_status!=="zur Abnahme")next="Bericht lesen, Takeaway bei Bedarf anpassen und zur Abnahme geben.";
   else next="Der Bericht liegt beim Berater zur Abnahme.";
-  return `${vAlerts()}${s.versandt_am?"":teamDashboard()}${articlePanel()}
+  return `${vAlerts()}${s.versandt_am?"":teamDashboard()}${articlePanel()}${hitHome()}
   ${teamPending().length||teamRows().length?'<div class="card">'+teamMessages()+'</div>':""}
   <div class="card"><h2>Nächster Schritt</h2><p>${esc(next)}</p></div>
   <div class="card"><h2>Stand ${esc(s.month_de)}</h2>
@@ -1489,8 +1517,8 @@ function vAdd(){
    <label class="f">Datum<input id="aDate" type="date"></label><label class="f">Geprüft in<select id="aSrc">${opts(SOURCES.map(x=>[x,x]),"PMG")}</select></label></div>
    <label class="f">Titel<input id="aTit"></label>
    <div class="row" style="margin-top:10px"><button class="btn" onclick="addOne()">Zur Liste</button></div></div>
-  <div class="card" id="importSection"><h2>Archivexport abgleichen</h2><p class="note">Für den Abgleich reichen Link oder Medium, Erscheinungstag und Titel. Bitte ausschließlich freigegebene Metadaten ohne Artikeltexte verwenden. Der Abgleich erzeugt keine Entscheidungen.</p><p class="note">Excel- oder CSV-Export, etwa aus PMG oder Swissdox. Die App liest die Datei hier im Browser und übernimmt Link, Medium, Datum und Titel.</p>
-   <label class="f">Datei<input type="file" id="aFile" accept=".xlsx,.xls,.csv,.txt,.tsv" onchange="readFile(this.files[0])"></label>${S.imp?vImport():""}</div>
+  <div class="card" id="importSection"><h2>Trefferlisten abgleichen</h2><button class="btn" onclick="go('hits')">Bilder, PDF oder Tabellen prüfen</button><details ${S.imp?"open":""}><summary>Archivexport mit eigener Spaltenzuordnung</summary><p class="note">Für den Abgleich reichen Link oder Medium, Erscheinungstag und Titel. Bitte ausschließlich freigegebene Metadaten ohne Artikeltexte verwenden. Der Abgleich erzeugt keine Entscheidungen.</p><p class="note">Excel- oder CSV-Export, etwa aus PMG oder Swissdox. Die App liest die Datei hier im Browser und übernimmt Link, Medium, Datum und Titel.</p>
+   <label class="f">Datei<input type="file" id="aFile" accept=".xlsx,.xls,.csv,.txt,.tsv" onchange="readFile(this.files[0])"></label>${S.imp?vImport():""}</details></div>
   ${a.length?`<div class="card"><h2>Zu speichern: ${a.length}</h2><p class="note">Je Artikel entscheiden: erfassen, wenn BlackRock als Unternehmen, Stimme oder Akteur vorkommt, sonst nicht erfassen. Beim Erfassen Art, Thema und Ton wählen; die Art entscheidet, ob der Beitrag im Bericht zählt.</p>
    <div class="row" style="margin:8px 0"><span class="small">Für alle ohne Entscheidung:</span><button class="ghost" onclick="bulk('ja')">erfassen</button><button class="ghost" onclick="bulk('nein')">nicht erfassen</button></div>
    ${a.map((x,i)=>addCard(x,i)).join("")}</div>`:""}
@@ -1570,13 +1598,11 @@ function parseCSV(text){
     else cur+=ch;}
   row.push(cur);if(row.some(x=>x.trim()))out.push(row);return out;
 }
-function loadSheetJS(){return new Promise((ok,fail)=>{if(window.XLSX)return ok();const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";s.onload=ok;s.onerror=()=>fail(new Error("Excel-Leser nicht geladen (Internet?)"));document.head.appendChild(s);});}
 async function readFile(file){
   if(!file)return;
   try{
     let rows;
-    if(/\.(xlsx|xls)$/i.test(file.name)){await loadSheetJS();const wb=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});
-      const ws=wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:""});}
+    if(/\.(xlsx|xls)$/i.test(file.name)){const {sheets}=await readEvidence([file],()=>{},undefined,"sheet");rows=Object.values(sheets)[0]||[];}
     else rows=parseCSV(await file.text());
     rows=rows.filter(r=>r.some(x=>String(x).trim()));
     let hi=rows.findIndex(r=>r.filter(x=>String(x).trim()).length>=2&&r.some(x=>/titel|title|datum|date|medium|link|url/i.test(String(x))));if(hi<0)hi=0;
@@ -1627,18 +1653,21 @@ function vImport(){
    <div class="two"><label class="f">Link${sel("link")}</label><label class="f">Medium${sel("medium")}</label><label class="f">Datum${sel("date")}</label><label class="f">Titel${sel("titel")}</label></div>
    ${showMatches(I)}
    <table class="map"><tr><th>Datum</th><th>Medium</th><th>Titel</th></tr>${I.body.slice(0,5).map(r=>`<tr><td>${esc(fDate(isoDate(cell(r,"date"))))}</td><td>${esc(cell(r,"medium"))}</td><td>${esc(String(cell(r,"titel")).slice(0,90))}</td></tr>`).join("")}</table>
-   <div class="row" style="margin-top:10px"><button class="btn" onclick="takeImport()">Neue Einträge als Entwürfe übernehmen</button><button class="ghost" onclick="S.imp=null;render()">Abbrechen</button></div>`;
+   <div class="row" style="margin-top:10px"><button class="btn" onclick="takeImport()">Mit dem gesamten Monatsbestand abgleichen</button><button class="ghost" onclick="S.imp=null;render()">Abbrechen</button></div>`;
 }
-function takeImport(){
-  const I=S.imp,cell=(r,f)=>I.map[f]===undefined?"":r[I.map[f]];
-  const src=/swissdox/i.test(I.name)?"Swissdox":/pmg|presse/i.test(I.name)?"PMG":"andere";
-  const have=new Set(S.draft.a.map(x=>x.link).filter(Boolean));let n=0;
-  const matched=new Set(archiveMatches(I).flatMap(h=>h.rows));let rowNum=0;
-  for(const r of I.body){if(matched.has(++rowNum))continue;const link=String(cell(r,"link")||"").trim();if(link&&have.has(link))continue;
-    const x={link,medium:mediumMatch(cell(r,"medium")),date:isoDate(cell(r,"date")),titel:String(cell(r,"titel")||"").trim(),src,z:"",ton:"neutral"};
-    if(!x.link&&!x.titel)continue;S.draft.a.push(x);n++;}
-  if(!matched.size)S.imp=null;
-  saveDraft();S.flash=`${n} neue Entwürfe übernommen.${matched.size?" Mögliche Treffer bleiben zum Abgleich verlinkt.":""}`;render();
+async function takeImport(){
+  const I=S.imp;
+  if(!I||S.itemError||H?.busy)return;
+  const cell=(r,f)=>I.map[f]===undefined?"":String(r[I.map[f]]??"").trim().replace(/[\r\n\t]/g," ");
+  const text=["Medium\tDatum\tTitel\tLink",...I.body.map(r=>["medium","date","titel","link"].map(f=>cell(r,f)).join("\t"))].join("\n");
+  if(hitActive(H)&&(H.text||H.files.length||H.edit>=0)){
+    alert("Bitte zuerst die bereits geöffnete Eingabe im Abgleich abschließen.");return;
+  }
+  go("hits");
+  H.source=hitEl("hitSource").value=/swissdox/i.test(I.name)?"Swissdox":/pmg|presse/i.test(I.name)?"PMG":"andere";
+  H.text=hitEl("hitText").value=text;
+  await hitRun();
+  if(!H?.err)S.imp=null;
 }
 
 // ---------- Bericht
@@ -1763,13 +1792,13 @@ async function saveAccess(){
   if(tk){
     try{const r=await fetch(`${API}/contents/README.md?ref=${encodeURIComponent(INBOX_BRANCH)}`,{headers:{Authorization:"Bearer "+tk,Accept:"application/vnd.github.raw+json"}});
       if(r.status===401)throw new Error("Schlüssel ungültig");if(r.status===404||r.status===403)throw new Error("Kein Zugriff auf das Projekt (bei Repository access das richtige Projekt gewählt?)");
-      if(!r.ok)throw new Error("HTTP "+r.status);ls(LS.token,tk);
+      if(!r.ok)throw new Error("HTTP "+r.status);hitReset();ls(LS.token,tk);
     }catch(e){m.innerHTML=`<div class="msg m-bad">${esc(e.message)}</div>`;return;}
   }
   if(!token()){m.innerHTML=`<div class="msg m-bad">Bitte den Schlüssel einfügen.</div>`;return;}
   S.flash="Zugang eingerichtet. Lesen klappt; ob Schreiben klappt, zeigt die erste Eingabe.";S.tab="home";await loadAll();
 }
-function dropAccess(){if(confirm("Schlüssel von diesem Gerät entfernen?")){ls(LS.token,null);S.flash="Schlüssel entfernt.";render();}}
+function dropAccess(){if(confirm("Schlüssel von diesem Gerät entfernen?")){hitReset();ls(LS.token,null);S.flash="Schlüssel entfernt.";render();}}
 function newKey(){
   const who=document.getElementById("kn").value.trim().slice(0,24),km=document.getElementById("km");
   if(!who){km.innerHTML=`<div class="msg m-bad">Bitte bei „Für wen?“ den Vornamen eintragen.</div>`;return;}
@@ -1781,16 +1810,17 @@ function newKey(){
 
 // Article reader. The isolated renderer has no network access, cookies or access to the app.
 // Only the parent requests fixed, hash-pinned software assets. Files pass over a private MessageChannel.
-async function readEvidence(files,notify=()=>{},signal) {
+async function readEvidence(files,notify=()=>{},signal,lists=false) {
   files=Array.from(files||[]);
   const aborted=()=>new DOMException("Lesen abgebrochen.","AbortError");
   if(signal?.aborted)throw aborted();
-  if(!files.length)return {text:"",pages:0,warnings:[],blocked:false};
+  if(!files.length)return lists==="archive"||lists==="sheet"?{sheets:{}}:{text:"",pages:0,warnings:[],blocked:false,...(lists===true?{parts:[]}:{})};
   if(files.length>24||files.reduce((n,f)=>n+f.size,0)>80*1024*1024)
     throw Error("Bitte höchstens 24 Dateien mit zusammen 80 MB auswählen.");
   if(files.some(f=>!f.size))throw Error("Eine Datei ist leer. Bitte die Auswahl prüfen.");
   if(!globalThis.crypto?.subtle)throw Error("Dateien lassen sich nur über eine sichere Verbindung öffnen. Bitte die App über HTTPS aufrufen.");
   const assets={
+    xlsx:["xlsx@0.18.5/dist/xlsx.full.min.js","yVBhl8r4CaB1tt7h2g02+xnacVj/6KiOewyWxdhiPJk="],
     pdf:["pdfjs-dist@6.5.438/legacy/build/pdf.min.mjs","UirSyDvIoAEOfwzGDQiSt3yNK/LJcC3BIogxHZQnD0I="],
     pdfworker:["pdfjs-dist@6.5.438/legacy/build/pdf.worker.min.mjs","tMg1Pe0NiNLiAJV0op604MP/fpQuzfUe9fcVZqlmfzE="],
     tess:["tesseract.js@6.0.1/dist/tesseract.min.js","EP/3hIQGd1nEMCigKnLXbQuQ6xcwK7I7WKnsVBC8kos="],
@@ -1852,7 +1882,7 @@ async function readEvidence(files,notify=()=>{},signal) {
     frame.referrerPolicy="no-referrer";
     frame.onload=()=>{
       if(done)return;
-      try{frame.contentWindow.postMessage({files},"*",[chan.port2]);}
+      try{frame.contentWindow.postMessage({files,lists},"*",[chan.port2]);}
       catch{finish(Error("Die Dateien konnten nicht geöffnet werden. Bitte erneut auswählen."));}
     };
     frame.srcdoc=`<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; child-src blob:; img-src blob: data:; connect-src blob: data:; font-src blob: data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><script type="text/javascript">(${localReader.toString()})();<\/script>`;
@@ -1862,7 +1892,7 @@ async function readEvidence(files,notify=()=>{},signal) {
   function localReader(){
     addEventListener("message",async event=>{
       if(event.source!==parent||!event.ports[0])return;
-      const port=event.ports[0],files=event.data.files,waiting=new Map(),urls=[];
+      const port=event.ports[0],files=event.data.files,lists=event.data.lists,waiting=new Map(),urls=[];
       const notice=msg=>port.postMessage({notice:msg});
       const asset=name=>new Promise(resolve=>{waiting.set(name,resolve);port.postMessage({need:name});});
       port.onmessage=({data})=>waiting.get(data.name)?.(data.bytes);
@@ -1922,6 +1952,11 @@ async function readEvidence(files,notify=()=>{},signal) {
         const text=clean(input);
         if(text.length>260000||pieces.reduce((n,p)=>n+p.length,0)+text.length>260000)
           fail("Der Text ist zu lang. Bitte nur die Seiten des betreffenden Artikels auswählen.");
+        if(lists===true){
+          pieces.push(text);origins.push(pages+1);
+          if(!text)risk(step+" enthält keinen lesbaren Text.");
+          return;
+        }
         const marker=text.match(/(?:^|\n)(?:Seite|Page)\s+(\d{1,3})\s*(?:von|of|sur|\/)\s*(\d{1,3})(?:\s|$)/i);
         if(!text)return;
         if(pieces.includes(text)){warnings.push("Ein identischer Abschnitt wurde nur einmal berücksichtigt.");return;}
@@ -2066,7 +2101,86 @@ async function readEvidence(files,notify=()=>{},signal) {
           }
         }finally{await task.destroy();}
       }
+      // Excel is parsed off the UI thread, within the same opaque, offline sandbox.
+      // No workbook parser, worksheet HTML, formulas or macros run in the app.
+      function excelWorker(){
+        self.onmessage=async({data:{files,archive}})=>{
+          const allowed={
+            "Evidenz":["item_key","Erfasst?","Datum","Medium","Abruf","Suchwege","Regelversion","Fundweg","Prüfzeitpunkt","Link (kanonisch)","Fundstelle (URL)"],
+            "Ausschlüsse":["item_key","Entscheidung","Datum","Medium","Titel","Link"],
+            "Restlücken":["item_key","Art","Hinweise auf BlackRock","Link","Konkreter Grund"]
+          };
+          const sheets=Object.create(null),wanted=Object.keys(allowed);
+          let cells=0,chars=0;
+          const bad=()=>{throw Error("format");};
+          const large=()=>{throw Error("large");};
+          try{
+            for(const file of files){
+              const data=new Uint8Array(await file.arrayBuffer());
+              const magic=Array.from(data.subarray(0,4)).join(",");
+              if(!["80,75,3,4","208,207,17,224"].includes(magic))bad();
+              const book=XLSX.read(data,{type:"array",cellDates:false,cellNF:true,cellHTML:false,cellFormula:false,
+                cellText:false,bookVBA:false,sheetRows:30001,...(archive?{sheets:wanted}:{})});
+              for(const [i,name] of book.SheetNames.entries()){
+                if(archive?!wanted.includes(name):book.Workbook?.Sheets?.[i]?.Hidden)continue;
+                const ws=book.Sheets[name];
+                if(!ws?.["!ref"])continue;
+                const range=XLSX.utils.decode_range(ws["!fullref"]||ws["!ref"]);
+                const rows=range.e.r+1,cols=range.e.c+1;
+                cells+=rows*cols;
+                if(rows>30000||cols>512||cells>1500000)large();
+                // Interpret the workbook's own 1900 / 1904 calendar without a timezone conversion.
+                for(const addr in ws){
+                  const cell=ws[addr];
+                  if(cell?.t!=="n"||!cell.z||!XLSX.SSF.is_date(cell.z))continue;
+                  const d=XLSX.SSF.parse_date_code(cell.v,book.Workbook?.WBProps);
+                  if(!d||!d.y||!d.m||!d.d)continue;
+                  cell.t="s";cell.v=[d.y,String(d.m).padStart(2,"0"),String(d.d).padStart(2,"0")].join("-");
+                }
+                const dataRows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:"",blankrows:false});
+                if(!dataRows.length)continue;
+                const select=archive?dataRows[0].map((h,i)=>allowed[name].includes(h)?i:-1).filter(i=>i>=0):null;
+                let key=name,n=2;
+                while(Object.hasOwn(sheets,key))key=name+" ("+(n++)+")";
+                sheets[key]=dataRows.map((row,n)=>(select?select.map(i=>{
+                  const field=dataRows[0][i];
+                  if(n&&field==="Konkreter Grund")
+                    return /TDM(?:Rep)?-Vorbehalt|Nutzungsvorbehalt|ai-input=no|tdm_reservation/i.test(row[i])?"Nutzungsvorbehalt":"";
+                  if(n&&["Link","Link (kanonisch)","Fundstelle (URL)"].includes(field)){
+                    try{return new URL(row[i]).origin;}catch{return "";}
+                  }
+                  return row[i];
+                }):row).map(v=>{
+                  if(typeof v==="string"){
+                    chars+=v.length;
+                    if(chars>20000000)large();
+                  }
+                  return v??"";
+                }));
+              }
+            }
+            if(!Object.keys(sheets).length)bad();
+            self.postMessage({sheets});
+          }catch(e){self.postMessage({failure:e?.message==="large"?"Die Tabelle ist zu groß. Bitte kleinere Auszüge auswählen.":"Die Excel-Datei ist nicht lesbar oder enthält keine verwendbare Tabelle."});}
+        };
+      }
+      async function readSheets(){
+        notice("Tabellen werden lokal ausgelesen …");
+        const bytes=await asset("xlsx");
+        const job=new Worker(scriptURL(bytes,"\n;(",excelWorker.toString(),")();"));
+        try{
+          return await new Promise((resolve,reject)=>{
+            job.onmessage=({data})=>data.failure?reject(Error(data.failure)):resolve(data);
+            job.onerror=()=>reject(Error("Die Excel-Datei konnte nicht ausgelesen werden."));
+            job.postMessage({files,archive:lists==="archive"});
+          });
+        }finally{job.terminate();}
+      }
       try{
+        if(lists==="archive"||lists==="sheet"){
+          port.postMessage({result:await readSheets()});
+          return;
+        }
         for(let i=0;i<files.length;i++){
           const file=files[i];
           step="Datei "+(i+1)+" von "+files.length;notice(step);
@@ -2086,7 +2200,7 @@ async function readEvidence(files,notify=()=>{},signal) {
         if(usedOCR)warnings.push("Einzelne Seiten wurden per Texterkennung gelesen. Bei Bedarf kannst du den Text hier prüfen.");
         let offset=0;
         const starts=pieces.map((piece,i)=>{const entry={page:origins[i],offset};offset+=piece.length+2;return entry;});
-        port.postMessage({result:{text,pages,blocked,starts,printTitle,numberedAll:!blocked&&numbered.length===pages&&pages>0,warnings:[...new Set(warnings)]}});
+        port.postMessage({result:{text,pages,blocked,starts,printTitle,...(lists===true?{parts:pieces}:{}),numberedAll:!blocked&&numbered.length===pages&&pages>0,warnings:[...new Set(warnings)]}});
       }catch(e){
         port.postMessage({failure:/^(Bitte|Datei|Das |Die |Nicht |Der )/.test(e?.message||"")?e.message:"Das Auslesen ist fehlgeschlagen. Bitte die Datei prüfen oder den Artikeltext eingeben."});
       }finally{
@@ -2651,7 +2765,7 @@ function asEvidenceSource(a){
 function asInput(info=""){
   const a=assistState,m=a.meta;
   asScreen("input","Artikel auswerten",`
-    ${a.c?`<p class="asTitle">${esc(m.title)}</p><p class="asHint">${esc(m.medium)} · ${esc(fDate(m.date)||"Datum offen")}</p>`:""}
+    ${a.c||a.hitRow?`<p class="asTitle">${esc(m.title)}</p><p class="asHint">${esc(m.medium)} · ${esc(fDate(m.date)||"Datum offen")}</p>`:""}
     ${a.existing?'<p class="msg m-warn">Ein manueller Entwurf liegt vor. Erst mit der Bestätigung ersetzt du ihn.</p>':""}
     ${info?`<p class="msg m-warn" role="status">${esc(info)}</p>`:""}
     <div id="asEvidence">
@@ -2786,6 +2900,14 @@ async function asIdentity(p){
         });
         asEl("asOpenCase").className="ghost";asEl("asOpenCase").after(use);
       }
+      return true;
+    }
+  }
+  if(a.hitRow&&hitActive(H)&&!a.key){
+    const [z]=await hitMatch([{...p,uncertain:false}],hitIndex(H));
+    if(!asOpenFor(a))return true;
+    if(["report","captured","open","excluded","pending"].includes(z.status)){
+      asScreen("duplicate","Kein weiterer Eintrag nötig",`<p class="msg m-warn">${esc(hitLabels[z.status])}. ${esc(z.reason)}</p>`,'<button class="ghost" onclick="asInput()">Angaben prüfen</button>');
       return true;
     }
   }
@@ -3119,6 +3241,11 @@ async function asConfirm(){
     button.textContent="Wird übertragen …";
     a.id=a.id||("app-"+stamp()+"-"+crypto.randomUUID()+".json");
     await putInbox(a.id,doc);
+    if(a.hitRow&&H?.rows.includes(a.hitRow)){
+      a.hitRow.sent=true;
+      H.results[H.rows.indexOf(a.hitRow)]={status:"pending",caseIndex:-1,reason:"Eingereicht. Die Bestätigung findest du unter Start."};
+      H.msg="";H.filter="";
+    }
     if(a.key){
       delete S.draft.d[a.key];
       if(!pendingDrafts().length)S.filters.draft=false;
@@ -3139,6 +3266,981 @@ async function asConfirm(){
   }
 }
 
+/* hit-parser:start */
+// One screenshot/page at a time. Return editable metadata only. Never infer an article decision here.
+function hitParseText(text,source="",nowISO=""){
+  const input=String(text??"").replace(/\r\n?/g,"\n").replace(/\u000c/g,"\n\n").trim();
+  if(!input)return [];
+  const clean=v=>String(v??"").normalize("NFKC").replace(/[\u200b\u00ad\ufeff]/g,"").replace(/\s+/g," ").trim();
+  const trim=v=>clean(v).replace(/^[|•·,;–—:\s]+|[\s|•·,;–—]+$/g,"").replace(/^-\s+|\s+-$/g,"").trim();
+  const key=v=>clean(v).toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/[^\p{L}\d]/gu,"");
+  const names=new Map();
+  for(const n of [...(S.media||[]),...Object.keys(S.panel?.aliases||{})]){
+    const k=key(n);
+    if(k.length>=3&&!names.has(k))names.set(k,n);
+  }
+  function lookup(v){
+    const original=trim(v),k=key(original);
+    if(k.length<3||original.length>110)return "";
+    return names.get(k)||names.get(k.replace(/^www/,""))||"";
+  }
+  function valid(iso){
+    if(!/^\d{4}-\d\d-\d\d$/.test(iso))return "";
+    const d=new Date(iso+"T00:00:00Z");
+    return Number.isFinite(+d)&&d.toISOString().startsWith(iso)?iso:"";
+  }
+  // An old screenshot can say "yesterday". Even a resolvable relative date needs confirmation.
+  const rel=/\b(?:vor\s+(?:\d+|eine[mr]?)\s*(?:min(?:uten?)?|std|stunden?|tage?n?|wochen?|sek(?:unden?)?|[hm])\.?|heute|gestern|vorgestern|hier|aujourd'hui|today|yesterday|\d+\s*(?:hours?|days?|minutes?)\s+ago|il y a\s+\d+\s*(?:heures?|jours?|minutes?|[hj]))(?!\p{L})/iu;
+  const abs=/\b(?:20\d\d-\d{1,2}-\d{1,2}|\d{1,2}\s*[./-]\s*\d{1,2}\s*[./-]\s*(?:20\d\d|\d\d)|\d{1,2}\.?\s+(?:jan(?:uar[y]?|vier)?|feb(?:ruar[y]?)?|f[eé]v(?:r(?:ier)?)?|m(?:ä|ae|a)r(?:z|s|ch)?|a[vp]r(?:il)?|ma[iy]|jun[e]?|jul[y]?|juin|juil(?:let)?|aug(?:ust)?|ao[uû]t|sep(?:t(?:ember|embre)?)?|o[ck]t(?:ober|obre)?|nov(?:ember|embre)?|d[ée][cz](?:ember|embre)?)\.?[,]?\s+20\d\d)\b/iu;
+  function day(v){
+    const x=clean(v).toLowerCase();
+    const ago=/^(?:heute|today|aujourd'hui)$/.test(x)?0:/^(?:gestern|hier|yesterday)$/.test(x)?1:x==="vorgestern"?2:
+      Number(x.match(/^vor (\d{1,3}) tage?n?$/)?.[1]);
+    if(Number.isFinite(ago)&&valid(nowISO))return new Date(Date.parse(nowISO)-86400000*ago).toISOString().slice(0,10);
+    if(!abs.test(x))return "";
+    let [a,b,c]=x.split(/[\s,./-]+/).filter(Boolean);
+    if(a.length===4)[a,c]=[c,a];
+    if(!/^\d+$/.test(b)){
+      b=b.normalize("NFD").replace(/\p{M}/gu,"").replace(/^maer/,"mar");
+      const n=["jan","feb","mar","apr","mai","jun","jul","aug","sep","okt","nov","dez"].indexOf(
+        b.slice(0,3).replace("fev","feb").replace("avr","apr").replace("may","mai").replace("oct","okt").replace("dec","dez").replace("aou","aug"));
+      b=/^juin/.test(b)?"6":/^juil/.test(b)?"7":String(n+1);
+    }
+    return valid(isoDate([a,b,c].join(".")));
+  }
+  const linkRx=/(?:https?:\/\/|www\.)[^\s<>"|]+/ig;
+  function urlOf(v){
+    const normal=String(v).replace(/^www\./i,"https://www.").replace(/[.;,]+$/,"");
+    return /^https?:\/\//i.test(normal)?safeUrl(normal):"";
+  }
+  const finish=(r,flag=false)=>{
+    const title=clean(r.title),medium=clean(r.medium),url=r.url||"",date=r.date||"";
+    const uncertain=!!(flag||!date||!medium||!lookup(medium)||title.length<10||title.length>300||
+      /(?:\uFFFD|…|\.{3})/.test(title+medium)||!/\p{L}/u.test(title)||/https?:\/\//i.test(title)||
+      (valid(nowISO)&&date>nowISO));
+    return {title,medium,date,url,raw:r.raw,uncertain};
+  };
+  // Explicit pasted headings take precedence over the visual order of the columns.
+  const first=input.split("\n",1)[0];
+  if(/[;\t,]/.test(first)){
+    const [header=[],...body]=parseCSV(input),cols=header.map(key);
+    const mi=cols.findIndex(c=>/^(medium|zeitung|publikation|quelle|publication|source|outlet|media)$/.test(c));
+    const ti=cols.findIndex(c=>/^(titel|ueberschrift|schlagzeile|headline|title|titre|artikeltitel)$/.test(c));
+    const di=cols.findIndex(c=>/^(erscheinungsdatum|datum|date|publikationsdatum|veroeffentlicht)$/.test(c));
+    const ui=cols.findIndex(c=>/^(link|url|weblink|artikelurl|artikellink|direktlink)$/.test(c));
+    if(body.length&&ti>=0&&(mi>=0||di>=0||ui>=0))return body.map(row=>{
+      const v=clean(row[di]),d=v.match(abs)||v.match(rel),url=urlOf(row[ui]||"");
+      return finish({title:row[ti],medium:row[mi],date:d?day(d[0]):"",url,raw:row.join("\t")},
+        row.length!==cols.length||rel.test(v)||(!url&&row[ui]));
+    });
+  }
+  const meta=/^(?:medium|publikation|quelle|zeitung|zeitungstitel|source|publication|média)\s*:\s*/i;
+  const head=/^(?:titel|überschrift|ueberschrift|headline|titre|title|schlagzeile)\s*:\s*/i;
+  const other=/^(?:(?:s(?:eite)?\.?|page|nr\.?|ausgabe|seite:)\s*\d+.*|(?:print|online|e-paper|web|ressort|rubrik|autor|von|agenturen?|beitrag|treffer|archiv)(?:\s*:.*)?|\d+ (?:wörter|zeichen|seiten?)|\d{1,2}:\d\d(?: Uhr)?)$/i;
+  const shortDay=/^\d{1,2}\.\s*(?:\d\d?|jan(?:uar)?|feb(?:ruar)?|märz?|apr(?:il)?|mai|jun[i]?|jul[i]?|aug(?:ust)?|sep(?:t(?:ember)?)?|okt(?:ober)?|nov(?:ember)?|dez(?:ember)?)\.?$/i;
+  const chrome=/^(?:(?:google news|google nachrichten|swissdox|pmg(?: presse-?monitor)?|media ?hub)(?:[\s·|–-]+(?:suchergebnisse?|trefferliste|ergebnisse|suche).*)?|nachrichten|nachrichten suchen|trefferliste|suchergebnisse?|(?:etwa )?[\d.]+ (?:ergebnisse|treffer)(?:.*)?|relevanz|sortieren nach.*|filter(?: anzeigen)?|alle nachrichten|mehr zum thema|vollständige berichterstattung|mehr dazu|zum artikel|weiterlesen|menü|angebot ansehen|zurück|⋮|\.{3})$/i;
+  function line(raw){
+    let s=trim(raw).replace(/^[☐☑✓◆▶●▪■○•»*]+\s*/u,"");
+    if(s.search(abs)!==0)s=s.replace(/^\d{1,3}[.)]\s+/,"");
+    const links=s.match(linkRx)||[],url=links.length===1?urlOf(links[0]):"";
+    const out={raw,url,medium:"",title:"",date:"",dated:false,uncertain:links.length>1||(!url&&links.length>0),label:head.test(s)};
+    if(chrome.test(s))return {...out,skip:true};
+    s=trim(s.replace(linkRx,"").replace(/(?:url|link|weblink)\s*:\s*$/i,""));
+    if(out.label&&!/[|•·;]\s*(?:quelle|medium|publikation|datum|date|source)\s*:/i.test(s)){out.title=s.replace(head,"");return out;}
+    let m=s.match(abs)||s.match(rel);
+    if(m){
+      let before=s.slice(0,m.index),after=s.slice(m.index+m[0].length);
+      before=before.replace(/(?:^|[\s,|])(?:mo(?:ntag)?|di(?:enstag)?|mi(?:ttwoch)?|do(?:nnerstag)?|fr(?:eitag)?|sa(?:mstag)?|so(?:nntag)?)\.?,?\s*$/i,"");
+      before=before.replace(/(?:^|\s)(?:vom|am|datum|date|erschienen(?: am)?|erscheinungsdatum|veröffentlicht(?: am)?|publiziert(?: am)?)\s*:?\s*$/i,"");
+      after=after.replace(/^\s*,?\s*(?:um )?\d\d?:\d\d(?::\d\d)?\s*(?:Uhr)?/i,"");
+      const relative=rel.test(m[0]);
+      if((!relative&&!trim(before))||!trim(before+after)||lookup(before)||lookup(after)||/[|•·;,]$/.test(before.trim())||/^[|•·;,]/.test(after.trim())){
+        out.dated=true;out.date=day(m[0]);
+        out.uncertain=out.uncertain||!out.date||relative||abs.test(before+" "+after)||/[./-](\d\d)$/.test(m[0])&&!/^20\d\d/.test(m[0]);
+        if(/google/i.test(source)&&relative&&/^\s*[•·|]/.test(after)&&!lookup(trim(after)))after="";
+        s=[trim(before),trim(after)].filter(Boolean).join(" | ");
+      }
+    }
+    const parts=s.split(/\s*(?:[|•·;]|\s[–—-]\s)\s*|,\s+(?=(?:S\.|Seite|Nr\.|Print|Online|Ausgabe)\b)/i).map(trim).filter(Boolean);
+    const kept=[];
+    for(const part of parts){
+      if(!out.dated&&shortDay.test(part)){out.dated=out.uncertain=true;continue;}
+      if(other.test(part)||chrome.test(part))continue;
+      if(!out.medium&&(meta.test(part)||lookup(part))){
+        out.medium=part.replace(meta,"");
+        if(lookup(out.medium)&&lookup(out.medium).toLowerCase()!==out.medium.toLowerCase())out.uncertain=true;
+      }else kept.push(part.replace(head,""));
+    }
+    if(!out.medium&&out.dated&&kept.length){
+      const first=kept[0],words=first.split(" ");
+      for(let n=Math.min(8,words.length-1);n>0;n--){
+        const prefix=words.slice(0,n).join(" ");
+        if(lookup(prefix)){out.medium=trim(prefix);kept[0]=words.slice(n).join(" ");out.uncertain=true;break;}
+      }
+      if(!out.medium&&kept.length>=2&&kept[0].length<=65){out.medium=kept.shift();out.uncertain=true;}
+    }
+    out.title=!out.medium&&!out.dated&&kept.length===parts.length?s:trim(kept.join(" · "));
+    if(kept.length>1)out.uncertain=true;
+    return out;
+  }
+  // OCR can emit independent columns in reading order. Pair only three complete, homogeneous groups.
+  const lines=input.split("\n").flatMap(v=>{
+    if(!v.trim())return [null];
+    const links=v.match(linkRx)||[];
+    if(links.length>1&&!trim(v.replace(linkRx,"")))return links.map(line);
+    return [line(v)];
+  }).filter(x=>!x?.skip);
+  const compact=lines.filter(Boolean);
+  const columnSize=compact.length/3;
+  if(Number.isInteger(columnSize)&&columnSize>=2){
+    const column=pred=>[0,1,2].map(i=>compact.slice(i*columnSize,(i+1)*columnSize)).find(col=>col.every(pred));
+    const dates=column(x=>x.dated&&!x.medium&&!x.title&&!x.url);
+    const outlets=column(x=>x.medium&&!x.dated&&!x.title&&!x.url);
+    const titles=column(x=>x.title&&!x.medium&&!x.dated);
+    if(dates&&outlets&&titles)return dates.map((d,i)=>finish({medium:outlets[i].medium,date:d.date,
+      title:titles[i].title,url:titles[i].url,raw:[d.raw,outlets[i].raw,titles[i].raw].join("\n")},true));
+  }
+  const rows=[];
+  let block=[],titleFirst=false,m=false,d=false,t=false,u=false;
+  function flush(){
+    if(!block.length)return;
+    const dated=block.find(x=>x.dated),url=block.find(x=>x.url)?.url||"";
+    let medium=block.find(x=>x.medium)?.medium||"",uncertain=block.some(x=>x.uncertain);
+    const titles=block.filter(x=>x.title).map(x=>x.title);
+    if(!medium&&titles.length>1&&titles[0].length<=55&&(/google/i.test(source)||block[0].dated||block[1]?.dated)){
+      medium=titles.shift();uncertain=true;
+    }
+    const title=titles.join(" ").replace(/(\p{Ll})- (\p{Ll})/gu,"$1$2");
+    rows.push(finish({medium,date:dated?.date,title,url,raw:block.map(x=>x.raw).join("\n")},uncertain||titles.length>1));
+    block=[];titleFirst=m=d=t=u=false;
+  }
+  for(const x of lines){
+    if(!x){
+      if(t&&(d||u))flush();
+      continue;
+    }
+    const repeat=(m&&x.medium)||(d&&x.dated)||(u&&x.url)||(t&&x.label);
+    const footer=d&&block.at(-1)?.dated&&!block.at(-1)?.title;
+    if(repeat||(t&&(x.title||x.medium)&&(u||titleFirst&&m&&d||footer&&(m||x.medium||/google/i.test(source)))))flush();
+    if(!block.length)titleFirst=!!x.title&&!x.dated&&!x.medium;
+    m=m||!!x.medium;d=d||x.dated;t=t||!!x.title;u=u||!!x.url;
+    block.push(x);
+  }
+  flush();
+  return rows.length?rows:[finish({raw:input},true)];
+}
+
+/* hit-parser:end */
+/* hit-match:start */
+// One read-only result per input. Strong identity and review hints are deliberately separate.
+async function hitMatch(rows,context){
+  const {items,previous,cases,diagnostics,prevDiagnostics,drafts=[],pending=[],month}=context;
+  const result=(status,reason,candidate,observed=false)=>({
+    status,reason,match:candidate?.item||null,caseIndex:candidate?.caseIndex??-1,priorIndex:candidate?.priorIndex??-1,observed
+  });
+  if(![items,previous,cases].every(Array.isArray))
+    return rows.map(()=>result("unclear","Der Vergleichsbestand fehlt. Bitte den Monat neu laden."));
+  const clean=x=>String(x||"").normalize("NFKC").replace(/\u00ad/g,"").trim().toLowerCase();
+  const headline=x=>clean(x).replace(/[‐‑‒–—−]/g,"-").replace(/[^\p{L}\p{N}%+€$-]+/gu," ").trim().replace(/\s+-\s+/g," ");
+  const day=x=>{
+    const d=isoDate(x),ms=Date.parse(d);
+    return Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===d?d:"";
+  };
+  function address(x){
+    const value=String(x||"").trim();
+    if(!value||/\s/.test(value))return "";
+    const uri=safeUrl(/^https?:\/\//i.test(value)?value:/^(?:[\w-]+\.)+[\w-]+\//i.test(value)?"https://"+value:"");
+    if(!uri)return "";
+    const u=new URL(uri);
+    if(!u.pathname.slice(1)&&!u.search||/^\/(?:tag|suche|search|themen|rubrik|author|dossier|schlagwort)(?:\/|\?|$)/i.test(u.pathname))return "";
+    if(/(^|\.)google\.[a-z.]+$/.test(u.hostname)&&!/^\/((rss\/)?articles|read)\//i.test(u.pathname))return "";
+    const normalized=normUrl(uri);
+    return normalized.endsWith("/")?"":normalized;
+  }
+  async function digest(key){
+    if(!key||!globalThis.crypto?.subtle)return "";
+    try{
+      const data=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key));
+      return "U"+[...new Uint8Array(data,0,8)].map(n=>n.toString(16).padStart(2,"0")).join("");
+    }catch{return "";}
+  }
+  function describe(item,extra={}){
+    const medium=String(item.m||"").trim(),meta=medInfo(medium);
+    const id=meta?.id||clean(medium),group=meta?.g||item.g||id;
+    const t=headline(item.t),d=day(item.d),u=address(item.u);
+    return {...extra,item,id,group,t,d,u,full:!!(id&&d&&t.length>=12&&!/(?:…|\.{2,})\s*$/.test(item.t))};
+  }
+  const seen=new Set([...(diagnostics?.observed||[]),...(prevDiagnostics?.observed||[])]);
+  const byKey=new Map(),catalog=[],hints=new Set(),hintsByURL=new Set();
+  function add(item,extra){
+    const candidate=describe(item,extra);
+    catalog.push(candidate);
+    if(item.k)byKey.set(item.k,candidate);
+  }
+  for(const [list,diag,prev] of [[items,diagnostics,false],[previous,prevDiagnostics,true]]){
+    const titles=new Map((diag?.excluded||[]).map(r=>[r.k,r]));
+    for(const r of list){
+      const ext=r.s==="nein"&&titles.get(r.k);
+      add(ext?{...ext,...r,t:r.t||ext.t,w:r.w||ext.w}:r,{prev});
+      titles.delete(r.k);
+    }
+    for(const r of titles.values())if(r.s==="nein")add(r,{prev});
+  }
+  cases.forEach((c,caseIndex)=>{
+    if(c.index||c.issue){if(c.item_key)hints.add(c.item_key);if(c.url)hintsByURL.add(normUrl(c.url));return;}
+    add({k:c.item_key,m:c.medium,d:c.date,t:c.title,u:c.url,s:"offen"},{caseIndex});
+  });
+  for(const [list,local] of [[drafts,true],[pending,false]])for(const p of list){
+    if(p.typ==="bericht")continue;
+    const k=p.item_key||p.archiveKey,base=k&&byKey.get(k);
+    add({k,m:p.medium||base?.item.m,d:p.date||base?.item.d,t:p.title||p.titel||base?.item.t,
+      u:p.url||p.link||base?.item.u,s:"eingereicht"},{pending:true,local,caseIndex:base?.caseIndex});
+  }
+  const index=new Map(),overlap=new Map();
+  function tags(c){
+    return [c.item.k&&"k:"+c.item.k,c.u&&"u:"+c.u,c.group&&"g:"+c.group,c.t&&"t:"+c.t].filter(Boolean);
+  }
+  function register(map,c){
+    for(const tag of tags(c)){
+      if(!map.has(tag))map.set(tag,[]);
+      map.get(tag).push(c);
+    }
+  }
+  for(const c of catalog)register(index,c);
+  const candidates=(map,c)=>new Set(tags(c).flatMap(tag=>map.get(tag)||[]));
+  function similar(a,b){
+    if(a.length<8||b.length<8)return false;
+    if(a===b||sameText(a,b))return true;
+    const words=s=>new Set(s.split(" ").filter(t=>t.length>=4&&!/^(diese|einer|eine|über|sich|einen|auch|mehr|sein|nach|oder|wird|sind)$/.test(t)));
+    const x=words(a),y=words(b),common=[...x].filter(w=>y.has(w)).length;
+    if(common>=3&&common>=Math.min(x.size,y.size)*.6)return true;
+    const grams=s=>new Set(Array.from({length:Math.min(180,s.length-2)},(_,i)=>s.slice(i,i+3)));
+    const m=grams(a),n=grams(b);
+    return 2*[...m].filter(g=>n.has(g)).length>=(m.size+n.size)*.73;
+  }
+  const entered=rows.map(r=>describe({m:r.medium,t:r.title,d:r.date,u:r.url},{uncertain:!!r.uncertain}));
+  await Promise.all(entered.map(async c=>{c.item.k=await digest(c.u);}));
+  const identity=(a,b)=>a.u&&(a.u===b.u||a.item.k&&a.item.k===b.item.k);
+  const exact=(a,b)=>a.full&&b.full&&a.id===b.id&&a.t===b.t&&a.d===b.d;
+  const conflict=(a,b)=>a.id&&b.id&&a.id!==b.id||a.d&&b.d&&a.d!==b.d||a.t&&b.t&&a.t!==b.t;
+  const rank=c=>c.pending?6:c.caseIndex>=0?5:c.item.s==="Dublette"?0:c.prev?1:c.item.s==="ja"?3:2;
+  const hidden=catalog.some(c=>c.item.s==="nein"&&!c.t);
+  return entered.map((a,i)=>{
+    const observed=seen.has(a.item.k);
+    const out=(status,reason,c)=>result(status,reason,c,observed||
+      (["report","captured","open","excluded","pending"].includes(status)&&seen.has(c?.item.k)));
+    const prior=[...candidates(overlap,a)].find(b=>!a.uncertain&&!b.uncertain&&
+      (identity(a,b)&&!conflict(a,b)||exact(a,b)&&(!a.u||!b.u||a.u===b.u)));
+    if(prior)return out("repeated","Schon in dieser Trefferliste in Zeile "+(prior.priorIndex+1)+".",prior);
+    register(overlap,{...a,priorIndex:i});
+    if(hints.has(a.item.k)||a.item.u&&hintsByURL.has(normUrl(a.item.u)))
+      return out("unclear","Diese Adresse führt zu einer Übersicht. Bitte den einzelnen Artikel angeben.");
+    const found=[],near=[];
+    for(const b of candidates(index,a)){
+      if(identity(a,b)||exact(a,b)){found.push(b);continue;}
+      if(!a.t||!b.t)continue;
+      if(b.pending&&!b.id&&a.t===b.t){near.push(b);continue;}
+      if(!a.id||a.group!==b.group)continue;
+      if(a.d&&b.d&&days(a.d,b.d)>3)continue;
+      if(similar(a.t,b.t))near.push(b);
+    }
+    // Some newspapers publish the same wire copy under a shared URL. Use the actual
+    // newspaper to disambiguate. Duplicate redirects do not invalidate the original.
+    const strength=c=>2*Number(!!identity(a,c))+Number(!!exact(a,c));
+    found.sort((x,y)=>strength(y)-strength(x)||rank(y)-rank(x));
+    if(found.length){
+      const b=found[0],r=b.item,same=identity(a,b);
+      const pointer=same?"Gleicher Link. ":"Medium, Datum und Titel stimmen überein. ";
+      const other=found.some(c=>c!==b&&c.item.k&&c.item.k!==r.k&&strength(c)===strength(b)&&
+        !(r.s==="ja"&&c.item.s==="Dublette"&&c.u===b.u&&c.id===b.id));
+      if(a.uncertain||a.item.d&&!a.d||other||same&&conflict(a,b)||!same&&a.u&&b.u&&a.u!==b.u)
+        return out("possible",pointer+(other?"Mehrere Zuordnungen möglich.":"Bitte abweichende oder unsichere Angaben am Original prüfen."),b);
+      if(b.pending)return out("pending",b.local?"Bereits als Entwurf unter Nachtrag vorhanden.":"Eingereicht, Bestätigung steht noch aus.",b);
+      const why=pointer+(b.prev?"Eintrag aus dem Vormonat. ":"");
+      if(r.s==="offen")return out("open",why+(b.caseIndex>=0?"Schon in der Prüfliste.":"Die Prüfung steht noch aus."),b);
+      if(r.s==="Dublette")return out("excluded",why+"Als Dublette gekennzeichnet.",b);
+      if(r.s==="nein")return out("excluded",why+(r.w||"Ausgeschlossen, kein Grund im vorliegenden Stand."),b);
+      if(r.s==="ja"&&r.e)return out(r.e==="Thema oder Stimme"?"report":"captured",why+r.e+".",b);
+      return out("unclear",why+"Die Einordnung fehlt.",b);
+    }
+    if(near.length){
+      near.sort((x,y)=>Number(a.t===y.t)-Number(a.t===x.t)||rank(y)-rank(x));
+      return out("possible",near[0].pending?"Ähnlicher Entwurf oder eingereichter Titel. Bitte abgleichen.":
+        "Ähnliche Überschrift oder andere Ausgabe. Bitte die Fassungen vergleichen.",near[0]);
+    }
+    const sibling=[...candidates(overlap,a)].find(b=>b.priorIndex<i&&(identity(a,b)||a.group&&a.group===b.group&&
+      (!a.d||!b.d||days(a.d,b.d)<=3)&&similar(a.t,b.t)));
+    if(sibling)return out("possible","Ähnlich wie Zeile "+(sibling.priorIndex+1)+" in dieser Trefferliste.",sibling);
+    if(a.uncertain||a.item.d&&!a.d||a.item.u&&!a.u||!a.full&&!a.u)
+      return out("unclear","Bitte Lesefehler, Link und fehlende Angaben prüfen.");
+    if(a.d&&month&&!a.d.startsWith(month))return out("unclear","Das Erscheinungsdatum liegt außerhalb des ausgewählten Monats.");
+    if(a.id&&S.panel&&!medInfo(a.item.m))return out("unclear","Medium im Medienverzeichnis nicht eindeutig gefunden. Bitte die Schreibweise prüfen.");
+    if(observed)return out("missing","Dem Agenten ist der Link als Suchtreffer bekannt. Keine Zuordnung im aktuellen Bestand.");
+    return out("missing","Kein sicherer Treffer im verfügbaren Bestand."+(hidden?" Ältere Ausschlüsse sind teilweise nur per Original-Link prüfbar.":""));
+  });
+}
+
+/* hit-match:end */
+/* hit-legacy:start */
+// Browser-only fallback for frozen monthly packages. The workbook contains final
+// decisions and discovery routes, not the timestamped search journal.
+function hitLegacy(month,sheets,items){
+  const coverage={excluded:false,observed:false,gaps:false};
+  const out={version:1,month,legacy:true,excluded:[],observed:[],gaps:[],coverage};
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||!Array.isArray(items)||!items.length)return out;
+  const text=x=>typeof x==="string"?x.trim():"";
+  const valid=k=>/^[UP][a-f0-9]{16}$/.test(k);
+  const index=new Map(items.filter(r=>r&&valid(r.k)).map(r=>[r.k,r]));
+  if(!index.size||index.size!==items.length)return out;
+  function sheet(name,required){
+    const rows=sheets?.[name];
+    if(!Array.isArray(rows)||!Array.isArray(rows[0]))return null;
+    const cols=rows[0].map(text);
+    if(required.some(c=>!cols.includes(c)||cols.indexOf(c)!==cols.lastIndexOf(c)))return null;
+    const pos=new Map(cols.map((c,i)=>[c,i]));
+    const data=new Map();
+    for(let i=1;i<rows.length;i++){
+      const row=rows[i];
+      if(!Array.isArray(row)||!row.some(v=>v!=null&&v!==""))continue;
+      const k=text(row[pos.get("item_key")]);
+      if(/^V10-/.test(k))continue; // old print placeholders without an item key
+      if(!valid(k)||data.has(k))return null;
+      data.set(k,row);
+    }
+    return {data,get:(row,key)=>row?.[pos.get(key)]};
+  }
+  const ev=sheet("Evidenz",["item_key","Erfasst?","Suchwege","Regelversion","Fundweg","Prüfzeitpunkt"]);
+  const ex=sheet("Ausschlüsse",["item_key","Entscheidung","Datum","Medium","Titel","Link"]);
+  const rest=sheet("Restlücken",["item_key","Art","Hinweise auf BlackRock"]);
+  const date=v=>{
+    if(typeof v==="number"&&v>0&&v<2958466)v=new Date((Math.floor(v)-25569)*86400000);
+    if(typeof v?.getFullYear==="function"&&Number.isFinite(v.getTime())){
+      return [v.getFullYear(),String(v.getMonth()+1).padStart(2,"0"),String(v.getDate()).padStart(2,"0")].join("-");
+    }
+    return text(v).slice(0,10);
+  };
+  const time=v=>{
+    if(typeof v?.toISOString==="function"&&Number.isFinite(v.getTime()))return v.toISOString();
+    return /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(text(v))&&Number.isFinite(Date.parse(v))?v:"";
+  };
+  // Match the source restrictions in the legacy register, plus reservations
+  // actually reported by this workbook. Keep only short, plain title metadata.
+  const blocked=new Set(["extraetf.com","falter.at","finanztreff.de","fundresearch.de","profil.at","fnp.de","weser-kurier.de"]);
+  const host=u=>{
+    try{const parsed=new URL(u);return /^https?:$/.test(parsed.protocol)?parsed.hostname.replace(/^www\./,""):"";}catch{return "";}
+  };
+  if(ev)for(const r of ev.data.values()){
+    if(/tdm_reservation|content_signal_ai_input_no|register_not_allowed|reservation_after_fetch/i.test(text(ev.get(r,"Abruf"))+" "+text(ev.get(r,"Suchwege"))))
+      for(const field of ["Link (kanonisch)","Fundstelle (URL)"])blocked.add(host(ev.get(r,field)));
+  }
+  if(rest)for(const r of rest.data.values()){
+    if(/TDM(?:Rep)?-Vorbehalt|Nutzungsvorbehalt|ai-input=no|tdm_reservation/i.test(text(rest.get(r,"Konkreter Grund"))))
+      blocked.add(host(rest.get(r,"Link")));
+  }
+  function headline(v,url){
+    const h=host(url);
+    if(!h||[...blocked].some(b=>b&&(h===b||h.endsWith("."+b))))return "";
+    const s=text(v);
+    if(s.length>500||/[:][/][/]|[\x00-\x1f]|data:[^, ]+;base64,|%PDF-|[A-Za-z0-9+/]{160}/i.test(s))return "";
+    return s.split(/\s+/).slice(0,20).join(" ").slice(0,130);
+  }
+  const watch=new Set(["gnews","gnews_decoded","pplx","bing","sitemap","sitemap_full","topic_page"]);
+  const observed=new Set();
+  if(!ev)return out;
+  // Do not mix a stale workbook and the current index.
+  for(const [k,item] of index){
+    const row=ev.data.get(k);
+    if(!row||text(ev.get(row,"Erfasst?"))!==item.s)return out;
+    if(ev.get(row,"Datum")!=null&&date(ev.get(row,"Datum"))!==(item.d||""))return out;
+    if(ev.get(row,"Medium")!=null&&text(ev.get(row,"Medium"))!==text(item.m))return out;
+  }
+  if(ex){
+    coverage.excluded=true;
+    for(const [k,item] of index){
+      if(item.s!=="nein"||item.t)continue;
+      const r=ex.data.get(k);
+      if(!r||text(ex.get(r,"Entscheidung"))!=="nein"||date(ex.get(r,"Datum"))!==(item.d||"")||
+          text(ex.get(r,"Medium"))!==text(item.m)){
+        coverage.excluded=false;
+        continue;
+      }
+      const t=headline(ex.get(r,"Titel"),ex.get(r,"Link"));
+      if(t)out.excluded.push({k,s:"nein",m:item.m||"",d:item.d||"",t,w:text(item.w).slice(0,80)});
+    }
+  }
+  for(const [k,r] of ev.data){
+    const routes=text(ev.get(r,"Suchwege")).split(/\s*,\s*/);
+    const found=routes.some(x=>watch.has(x));
+    if(found)observed.add(k);
+    const item=index.get(k);
+    if(item?.s!=="ja"||!/^additions-/.test(text(ev.get(r,"Regelversion"))))continue;
+    const manual=routes.includes("manual_addition");
+    const reference=ev.get(r,"Fundweg")==="TE-Referenzabgleich";
+    let kind="unclear",code="origin",reason="Nur ältere Bestandsdaten. Der ursprüngliche Fundweg ist nicht eindeutig belegt.";
+    if(found&&!manual){
+      kind="found";code="route";
+      reason="Eigener Suchtreffer zum Link belegt. Der Zeitpunkt des Erstfunds fehlt in der Monatstabelle.";
+    }else if(found){
+      code="time";reason="Suchtreffer und manueller Eintrag sind belegt. Die Reihenfolge ist offen.";
+    }else if(manual){
+      code="manual";reason="Der Link kam per Nachtrag hinzu. Es fehlt ein datiertes Suchprotokoll für Medium und Zeitraum.";
+    }
+    out.gaps.push({k,m:item.m||"",d:item.d||"",t:headline(item.t,item.u),kind,reason,code,
+      at:time(ev.get(r,"Prüfzeitpunkt")),source:reference?"TE-Referenzabgleich":manual?"Manueller Nachtrag":"Nachtragsentscheidung"});
+  }
+  if(rest)for(const [k,r] of rest.data){
+    if(rest.get(r,"Art")!=="Hinweis ohne Prüfung")continue;
+    const hints=text(rest.get(r,"Hinweise auf BlackRock")).split(/\s*,\s*/);
+    if(hints.some(h=>h.startsWith("Suchweg:")&&h.slice(8).split("+").some(v=>watch.has(v))))observed.add(k);
+  }
+  out.observed=[...observed].sort();
+  // Only a subset of raw hits and the last decision per row are recoverable.
+  // Never claim complete journal coverage or infer a missed article from absence.
+  return out;
+}
+
+/* hit-legacy:end */
+/* hit-gaps:start */
+// The local comparison suggests candidates. Only the monthly journal can prove a search gap.
+function hitGaps(d,prev,rows,results){
+  if(d===undefined)return '<details id="hitGaps" class="card archive"><summary>Suchlücken und Nachträge</summary><p class="note" role="status">Die Monatsdaten werden geladen …</p></details>';
+  const month=x=>/^\d{4}-(0[1-9]|1[0-2])$/.test(x?.month||"")?new Date(x.month+"-01T00:00:00Z"):null;
+  const label=x=>month(x)?.toLocaleDateString("de-DE",{month:"long",year:"numeric",timeZone:"UTC"})||"Berichtsmonat";
+  const complete=x=>x?.legacy!==true&&x?.coverage?.gaps===true;
+  const valid=x=>Array.isArray(x?.gaps)&&x.gaps.every(r=>r?.k&&["missed","found","unclear"].includes(r.kind))
+    &&new Set(x.gaps.map(r=>r.k)).size===x.gaps.length;
+  const available=x=>valid(x)&&(complete(x)||x.gaps.length>0);
+  const known=available(d),full=known&&complete(d);
+  const gaps=known?d.gaps:[];
+  const count=(list,kind)=>list.filter(r=>r.kind===kind).length;
+  const missed=count(gaps,"missed"),found=count(gaps,"found");
+  const amount=(n,one,many)=>n+" "+(n===1?one:many);
+  const decisions=n=>amount(n,"Nachtragsentscheidung","Nachtragsentscheidungen");
+  const grouped=(list,key)=>{
+    const groups=new Map();
+    for(const r of list){
+      const k=key(r);
+      if(!groups.has(k))groups.set(k,[]);
+      groups.get(k).push(r);
+    }
+    return [...groups].sort(([a,x],[b,y])=>y.length-x.length||a.localeCompare(b,"de"));
+  };
+  const medium=r=>String(r.m||"Medium fehlt").trim();
+  const before=month(d);
+  if(before)before.setUTCMonth(before.getUTCMonth()-1);
+  const comparable=available(prev)&&before&&month(prev)?.getTime()===before.getTime();
+  const previous=comparable&&prev.gaps.length?`<p class="note" style="margin-top:8px"><b>Vormonat ${esc(label(prev))}</b> · ${decisions(prev.gaps.length)} · ${complete(prev)?
+    amount(count(prev.gaps,"missed"),"belegte Suchlücke","belegte Suchlücken"):count(prev.gaps,"found")+" mit dokumentiertem Suchweg. Zeitpunkt des Erstfunds offen."}</p>`:"";
+  const summary=full?amount(missed,"belegte Suchlücke","belegte Suchlücken"):known?decisions(gaps.length):
+    d?.legacy?"Älterer Monatsstand":"Daten fehlen";
+  let html=`<details id="hitGaps" class="card archive"><summary>Suchlücken und Nachträge · ${summary}</summary>`;
+  if(Array.isArray(rows)&&rows.length&&Array.isArray(results)&&rows.length===results.length){
+    const missing=results.map((r,i)=>({...r,i})).filter(r=>r.status==="missing");
+    if(missing.length){
+      const seen=missing.filter(r=>r.observed).length;
+      html+=`<details class="trace"><summary>Aktuelle Trefferliste · ${missing.length} ohne Zuordnung</summary>
+        <p class="note">Diese Zeilen sind noch zu prüfen. Sie zählen erst nach Bestätigung und Abgleich mit dem Suchprotokoll zur Monatsanalyse.</p>
+        ${seen?`<p class="note">${amount(seen,"Link ist","Links sind")} bereits als Suchtreffer bekannt.</p>`:""}
+        ${missing.map(({i,observed,later})=>`<div class="act"><b>Zeile ${i+1}</b> · ${esc(rows[i]?.medium||"Medium fehlt")}
+          ${esc(fDate(rows[i]?.date))} · ${later?"Nach dem Datenstand erschienen":observed?"Link bereits gefunden":"Fundweg offen"}
+          <p>${esc(rows[i]?.title)}</p></div>`).join("")}</details>`;
+    }
+  }
+  if(!known)return html+'<p class="note">'+(d?.legacy?
+    "Für "+esc(label(d))+" liegt nur die ältere Monatstabelle vor. Ohne datiertes Suchprotokoll lässt sich die Zahl der Suchlücken nicht bestimmen.":
+    "Die Nachträge lassen sich für diesen Monat noch nicht verlässlich auswerten.")+"</p>"+previous+"</details>";
+  const metric=(n,text)=>`<div class="proof"><div class="kpi">${n}</div><span class="note">${text}</span></div>`;
+  const stand=d.built_at&&Number.isFinite(Date.parse(d.built_at))?" · Stand "+esc(fDate(d.built_at)):"";
+  html+=`<h3>${esc(label(d))} · ${decisions(gaps.length)}${stand}</h3>
+    <div class="grid">
+      ${metric(full?missed:"–","Belegte Suchlücken")}
+      ${metric(found,full?"Vorher gefunden":"Suchweg dokumentiert")}
+      ${metric(gaps.length-found-(full?missed:0),full?"Ungeklärt":"Zuordnung offen")}
+    </div>
+    <p class="note" style="margin-top:8px">${full?
+      "Eine Suchlücke ist belegt, wenn der Verlagslink trotz vorheriger Suche für Medium und Zeitraum erst als bestätigter Nachtrag auftaucht. Die Analyse erfasst nur übernommene Nachträge.":
+      d.legacy?"Der ältere Monatsstand enthält Nachtragsentscheidungen und Suchwege. Der Zeitpunkt des Erstfunds fehlt. Wie viele Artikel die Suche übersehen hat, bleibt offen.":
+      "Das Protokoll ist unvollständig. Die vorliegenden Nachträge erlauben keine verlässliche Zahl der Suchlücken."}</p>`;
+  if(!gaps.length)return html+previous+"</details>";
+  const groups=grouped(gaps,medium);
+  const prior=new Map(comparable?grouped(prev.gaps,medium):[]);
+  const both=comparable&&full&&complete(prev);
+  const repeat=groups.filter(([m,list])=>m!=="Medium fehlt"&&prior.has(m)
+    &&(!both||count(list,"missed")&&count(prior.get(m),"missed")));
+  if(repeat.length){
+    const total=list=>both?count(list,"missed"):list.length;
+    html+=`<details class="trace"><summary>${both?"Suchlücken":"Nachtragsentscheidungen"} in beiden Monaten · ${amount(repeat.length,"Medium","Medien")}</summary>
+      ${both?"":'<p class="note">Mindestens ein Suchprotokoll ist unvollständig. Verglichen werden die dokumentierten Entscheidungen.</p>'}
+      <table class="map"><thead><tr><th>Medium</th><th>${esc(label(d))}</th><th>${esc(label(prev))}</th></tr></thead><tbody>
+      ${repeat.map(([m,list])=>`<tr><th scope="row">${esc(m)}</th><td>${total(list)}</td><td>${total(prior.get(m))}</td></tr>`).join("")}
+      </tbody></table></details>`;
+  }else html+=previous;
+  html+=`<details class="trace"><summary>Nach Medium · ${groups.length}</summary>
+    <table class="map"><thead><tr><th>Medium</th>${full?"<th>Lücken</th>":""}<th>${full?"Vorher gefunden":"Suchweg belegt"}</th><th>Offen</th><th>Gesamt</th></tr></thead><tbody>
+    ${groups.map(([m,list])=>`<tr><th scope="row">${esc(m)}</th>${full?`<td>${count(list,"missed")}</td>`:""}
+      <td>${count(list,"found")}</td><td>${list.length-count(list,"found")-(full?count(list,"missed"):0)}</td><td>${list.length}</td></tr>`).join("")}
+    </tbody></table></details>`;
+  const headings=new Map(Object.entries({
+    no_hit:"Verlagslink fehlte trotz Suche",access:"Zugriff eingeschränkt",fetch:"Abruf fehlgeschlagen",raw:"Link bereits gefunden",
+    count:"Bereits als zählend eingestuft",exclude:"Zuvor ausgeschlossen",duplicate:"Zuvor als Dublette eingestuft",
+    route:"Suchweg dokumentiert",manual:"Manuell nachgetragen",time:"Zeitliche Reihenfolge offen",origin:"Fundweg offen",
+    variant:"Mögliche andere Fassung",edition:"Verlagslink unklar",limit:"Treffergrenze erreicht",error:"Suchfehler",window:"Passender Suchlauf fehlt"
+  }));
+  html+="<h3>Gründe und einzelne Artikel</h3>";
+  const rank=r=>full&&r.kind==="missed"?"1":r.kind==="found"?"2":"3";
+  const causes=grouped(gaps,r=>rank(r)+String(r.code||"")).sort(([a],[b])=>a[0].localeCompare(b[0]));
+  for(const [key,list] of causes){
+    const title=headings.get(key.slice(1))||"Weitere Fälle";
+    const why=list[0].reason&&list.every(r=>r.reason===list[0].reason)?list[0].reason:"";
+    html+=`<details class="trace"><summary>${esc(title)} · ${list.length}</summary>
+      ${why?`<p class="note">${esc(why)}</p>`:""}
+      ${list.map(r=>`<article><b>${esc(medium(r))}</b> · ${esc(fDate(r.d)||"Datum fehlt")}
+        <p>${esc(r.t||"Beitrag "+r.k)}</p>
+        ${!why&&r.reason?`<p class="note">${esc(r.reason)}</p>`:""}
+        <p class="note">${esc(r.source||"Nachtrag")}${r.at?" · "+(d.legacy?"Geprüft":"Übernommen")+" am "+esc(fDate(r.at)):""}</p>
+      </article>`).join("")}</details>`;
+  }
+  return html+"</details>";
+}
+
+/* hit-gaps:end */
+/* hit-ui:start */
+// State stays in this tab. The only write paths are explicit metadata requests and the
+// existing, individually confirmed article assistant. Never store input files or OCR text.
+let H=null;
+const hitLabels={missing:"Kein Treffer im Bestand",possible:"Mögliche Dublette",unclear:"Angaben prüfen",open:"Bereits in Prüfung",pending:"Entwurf oder eingereicht",report:"Im Report",captured:"Erfasst, zählt nicht",excluded:"Ausgeschlossen",repeated:"Doppelt in der Liste"};
+const hitEl=id=>document.getElementById(id);
+function hitReset(){
+  H?.ctrl.abort();H=null;
+}
+function hitHome(){
+  return `<div class="card hitHome"><div><h2>Trefferlisten abgleichen</h2><p class="note">Welche Artikel fehlen im Monitoring? Vergleiche Screenshots oder Exporte mit dem Bestand.</p></div>
+    <div class="row"><button id="hitLaunch" class="btn" onclick="go('hits')">Trefferliste prüfen</button>
+    <button class="ghost" onclick="go('hits');hitShowGaps()">Suchlücken ansehen</button></div></div>`;
+}
+function hitShowGaps(){
+  const el=hitEl("hitGaps");if(!el)return;
+  el.open=true;el.scrollIntoView({block:"start"});
+}
+function hitNew(){
+  hitReset();
+  const h=H={month:S.month,built:S.status.built_at,ctrl:new AbortController(),rows:[],results:[],jobs:[],source:"PMG",
+    filter:"",edit:-1,offset:0,busy:false,err:"",msg:"",warnings:[],text:"",files:[],seq:0};
+  h.ready=hitInit(h);
+  return h;
+}
+function hitActive(h){return h&&h===H&&h.month===S.month&&h.built===S.status?.built_at&&!h.ctrl.signal.aborted}
+function hitMutable(h){return hitActive(h)&&!S.status.versandt_am&&!teamChanged&&!S.itemError&&!!token()&&!S.saving}
+async function hitDiagnostic(h,month,items,built){
+  if(!built||!items?.length)return null;
+  try{
+    const d=await gh(month+"/hit_diagnostics.json");
+    if(d?.version===1&&d.month===month&&d.built_at===built&&d.coverage&&[d.excluded,d.observed,d.gaps].every(Array.isArray))return d;
+  }catch{}
+  // Older exports have no diagnostics file. Join only against this same monthly build.
+  try{
+    const file=await gh(month+"/datenbank.xlsx",APP_BRANCH,"blob");
+    if(!hitActive(h))return null;
+    const {sheets}=await readEvidence([file],()=>{},h.ctrl.signal,"archive");
+    if((await gh(month+"/status.json")).built_at!==built)return null;
+    return hitLegacy(month,sheets,items);
+  }catch{return null}
+}
+async function hitInit(h){
+  const pm=prevMonth(h.month),prior=S.index.find(x=>x.month===pm);
+  h.prior=!!prior;
+  hitListJobs(h);
+  [h.diag,h.prev]=await Promise.all([hitDiagnostic(h,h.month,S.items,h.built),hitDiagnostic(h,pm,S.prevItems,prior?.built_at)]);
+  if(!hitActive(h))return;
+  h.loaded=true;
+  hitPaint(h);
+}
+function hitIndex(h){
+  return {items:S.items,previous:S.prevItems,cases:S.cases,diagnostics:h.diag,prevDiagnostics:h.prev,
+    drafts:S.draft.a,pending:teamPending(),month:h.month};
+}
+async function hitRecheck(h,rows=h.rows){
+  const seq=++h.seq;
+  await h.ready;if(!hitActive(h)||h.seq!==seq)return false;
+  const results=await hitMatch(rows,hitIndex(h));
+  if(!hitActive(h)||h.seq!==seq)return false;
+  const builtDay=Number.isFinite(Date.parse(h.built))?new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin"}).format(new Date(h.built)):"";
+  results.forEach((v,i)=>{
+    if(rows[i].sent){v.status="pending";v.reason="Eingereicht. Den Bearbeitungsstand findest du unter Start."}
+    if(builtDay&&v.status==="missing"&&rows[i].date>builtDay){
+      v.later=true;
+      v.reason="Nach dem Datenstand veröffentlicht. Der Vergleich kann noch keine Suchlücke belegen.";
+    }
+  });
+  h.rows=rows;h.results=results;h.edit=-1;
+  hitPaint(h);return true;
+}
+function hitInfo(h){
+  if(!h.loaded)return "Der Agent lädt die Vergleichsdaten …";
+  return `Abgleich mit ${esc(S.status.month_de)}${h.prior?" und dem Vormonat":""}. Stand ${esc(fWhen(h.built))} Uhr. `+
+    (!h.diag?.coverage?.excluded||h.prior&&!h.prev?.coverage?.excluded?"Ein Teil der Ausschlussdaten ist nicht verfügbar. ":"")+
+    "Geschützte Titel lassen sich zum Teil nur über den Direktlink prüfen.";
+}
+function vHits(){
+  if(!token()||!S.status)return "";
+  const h=hitActive(H)?H:hitNew();
+  const names=["PMG","Swissdox","Google News","andere"];
+  return `<div id="hitView"><div class="card"><div class="row hitHeader"><h2>Trefferlisten abgleichen</h2><button class="textAction" onclick="hitShowGaps()">Suchlücken ansehen</button></div>
+    <p class="note" id="hitInfo">${hitInfo(h)}</p>
+    <p class="note">Dateien bleiben auf diesem Gerät. Die Liste gilt für diesen Tab und Monat. Erst nach deiner Freigabe wird eine Entscheidung eingereicht.</p>
+    <div class="hitInputs"><label class="f">Quelle<select id="hitSource" onchange="H.source=this.value">${opts(names.map(n=>[n,n]),h.source)}</select></label>
+    <label class="f">Screenshots, PDF oder Tabelle<input id="hitFiles" type="file" multiple accept="image/*,.pdf,.xls,.xlsx,.csv,.tsv,.txt" onchange="H.files=Array.from(this.files);hitFilesNote()"></label></div>
+    <span class="small" id="hitFilesNote">${esc(hitFilesText(h))}</span>
+    <label class="f">Oder Treffer hier einfügen<textarea id="hitText" rows="3" oninput="H.text=this.value" placeholder="Medium | 19.12.2026&#10;Überschrift des Artikels&#10;Direktlink, falls vorhanden">${esc(h.text)}</textarea></label>
+    <div class="row hitActions"><button id="hitRun" class="btn" onclick="hitRun()" ${h.busy||S.itemError?"disabled":""}>${h.rows.length?"Weitere Treffer abgleichen":"Jetzt abgleichen"}</button>
+    <button class="ghost" onclick="hitManual()" id="hitManual" ${h.busy||S.itemError?"disabled":""}>Einzeln ergänzen</button>
+    <button class="textAction" onclick="hitClear()">Liste leeren</button></div>
+    <div id="hitMsg" role="status" aria-live="polite">${hitMessage(h)}</div></div>
+    <div id="hitJobs">${hitJobView(h)}</div>
+    <div id="hitResults">${hitResults(h)}</div>
+    <div id="hitAnalysis">${hitGaps(h.diag,h.prev,h.rows,h.results)}</div>
+    <datalist id="hitMedia">${S.media.map(x=>`<option value="${esc(x)}">`).join("")}</datalist></div>`;
+}
+function hitFilesText(h){return h.files.length?h.files.length+" ausgewählt · "+h.files.map(f=>f.name).join(", "):"Bis zu 24 Dateien mit zusammen 80 MB. Excel, CSV, TSV und TXT sind möglich."}
+function hitFilesNote(){hitEl("hitFilesNote").textContent=hitFilesText(H)}
+function hitMessage(h){
+  return (h.err?`<p class="msg m-bad">${esc(h.err)}</p>`:"")+(h.msg?`<p class="note">${esc(h.msg)}</p>`:"")+
+    (h.warnings.length?`<p class="msg m-warn">${esc(h.warnings.join(" "))}</p>`:"");
+}
+function hitNotice(h,err="",msg=""){
+  h.err=err;h.msg=msg;
+  if(!hitActive(h)||!hitEl("hitMsg"))return;
+  hitEl("hitMsg").innerHTML=hitMessage(h);
+  for(const id of ["hitRun","hitManual","hitFiles","hitText","hitSource"])hitEl(id).disabled=h.busy||!!S.itemError;
+  hitEl("hitRun").textContent=h.rows.length?"Weitere Treffer abgleichen":"Jetzt abgleichen";
+}
+function hitPaint(h,all=true){
+  if(!hitActive(h)||!hitEl("hitView"))return;
+  hitEl("hitInfo").innerHTML=hitInfo(h);
+  hitEl("hitJobs").innerHTML=hitJobView(h);
+  if(!all)return;
+  const open=hitEl("hitGaps")?.open;
+  hitEl("hitAnalysis").innerHTML=hitGaps(h.diag,h.prev,h.rows,h.results);
+  if(open)hitEl("hitGaps").open=true;
+  if(h.edit<0||!hitEl("hitEdit"))hitEl("hitResults").innerHTML=hitResults(h);
+}
+function hitClear(){
+  if((H.busy||H.rows.length||H.files.length||H.text)&&!confirm("Lokale Liste und Eingaben entfernen? Bereits erteilte Aufträge und eingereichte Entscheidungen bleiben erhalten."))return;
+  hitReset();render();
+}
+async function hitRun(){
+  const h=H;if(h.busy||S.itemError||!hitActive(h))return;
+  const input=h.text.trim(),files=h.files.slice(),source=h.source;
+  if(h.edit>=0)return hitNotice(h,"Bitte die Änderung im aktuellen Treffer abschließen oder abbrechen.");
+  if(!input&&!files.length)return hitNotice(h,"Bitte Dateien auswählen oder eine Trefferliste einfügen.");
+  if(files.length>24||files.reduce((sum,f)=>sum+f.size,0)>80*1024*1024)return hitNotice(h,"Bitte höchstens 24 Dateien mit zusammen 80 MB auswählen.");
+  h.busy=true;h.warnings=[];
+  const progress=msg=>hitNotice(h,"",msg);
+  progress("Treffer werden gelesen …");
+  const parts=[],warn=new Set();
+  try{
+    if(input)parts.push(input);
+    const images=[],tables=[];
+    for(const f of files){
+      if(!f.size)throw Error("Eine Datei ist leer. Bitte die Auswahl prüfen.");
+      if(/\.(csv|txt|tsv)$/i.test(f.name)){
+        if(f.size>4e6)throw Error("Bitte große Textlisten in Dateien unter 4 MB aufteilen.");
+        const buf=await f.arrayBuffer(),s=new TextDecoder().decode(buf);
+        parts.push(s.includes("\ufffd")?new TextDecoder("windows-1252").decode(buf):s);
+      }else if(/\.xlsx?$/i.test(f.name))tables.push(f);
+      else images.push(f);
+    }
+    if(tables.length){
+      const {sheets}=await readEvidence(tables,progress,h.ctrl.signal,"sheet");
+      for(const rows of Object.values(sheets))parts.push(rows.map(row=>row.map(c=>String(c??"").replace(/[\n\r\t]+/g," ")).join("\t")).join("\n"));
+    }
+    if(images.length){
+      const out=await readEvidence(images,progress,h.ctrl.signal,true);
+      parts.push(...(out.parts||[out.text]));
+      if(out.blocked||out.pages>out.parts?.length)warn.add("Mindestens eine Seite war nicht vollständig lesbar. Bitte die Anzahl der Treffer prüfen.");
+    }
+    if(!hitActive(h))return;
+    if(parts.reduce((n,p)=>n+p.length,0)>800000)throw Error("Die Liste ist zu groß. Bitte in kleineren Teilen prüfen.");
+    const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin"}).format(new Date(teamNow()));
+    const next=[];
+    for(const part of parts){
+      const parsed=hitParseText(part,source,today);
+      if(!parsed.length)warn.add("Aus einem Teil der Eingabe ließen sich keine Treffer lesen.");
+      for(const r of parsed)next.push({...r,source});
+    }
+    if(!next.length)throw Error("Keine Treffer erkannt. Bitte den Ausschnitt vergrößern oder die Angaben als Text einfügen.");
+    if(h.rows.length+next.length>1000)throw Error("Bitte höchstens 1.000 Zeilen je Liste prüfen. Keine Zeile dieser Eingabe wurde hinzugefügt.");
+    progress("Vergleiche mit dem Monatsbestand …");
+    h.filter="";h.offset=0;
+    if(!await hitRecheck(h,h.rows.concat(next)))return;
+    h.text="";h.files=[];h.warnings=[...warn];
+    if(hitEl("hitView")){hitEl("hitText").value="";hitEl("hitFiles").value="";hitFilesNote()}
+    progress((next.length===1?"1 Zeile":next.length+" Zeilen")+" erkannt. Bitte Anzahl, Datum und Überschriften mit der Vorlage vergleichen. Nichts wurde eingereicht.");
+  }catch(e){if(hitActive(h))hitNotice(h,e.message||"Lesen fehlgeschlagen.")}
+  finally{h.busy=false;hitNotice(h,h.err,h.msg)}
+}
+
+/* hit-ui:end */
+/* hit-view:start */
+function hitFilter(status="",offset=0){
+  const h=H;
+  if(h.busy)return;
+  if(h.rows.at(-1)?.blank){h.rows.pop();h.results.pop()}
+  h.filter=status;h.offset=offset;h.edit=-1;
+  hitEl("hitResults").innerHTML=hitResults(h);
+}
+function hitMeta(m,d,t,u){
+  return `<div class="hitMeta">${esc(m||"Medium offen")} · ${esc(fDate(d)||"Datum offen")}${safeUrl(u)?" · "+sourceLink(u,"Link öffnen"):""}</div><b>${esc(t||"Überschrift fehlt")}</b>`;
+}
+function hitResults(h){
+  if(!h.results.length)return "";
+  const nums={};
+  for(const z of h.results)nums[z.status]=(nums[z.status]||0)+1;
+  if(!nums[h.filter])h.filter="";
+  const chip=(s,label,n)=>`<button type="button" aria-pressed="${h.filter===s}" onclick="hitFilter('${s}')">${esc(label)} <b>${n}</b></button>`;
+  const indices=h.results.flatMap((z,i)=>!h.filter||z.status===h.filter?[i]:[]);
+  if(h.offset>=indices.length)h.offset=0;
+  const page=indices.slice(h.offset,h.offset+50);
+  const unique=h.rows.length-(nums.repeated||0);
+  return `<section class="card"><div class="row hitHeader"><h2>Ergebnis des Abgleichs</h2><span class="note">${unique===1?"1 Zeile":unique+" Zeilen"} ohne Wiederholungen</span></div>
+    <div class="hitChips">${chip("","Alle",h.rows.length)}${Object.entries(hitLabels).filter(([k])=>nums[k]).map(([k,l])=>chip(k,l,nums[k])).join("")}</div>
+    ${(teamChanged?'<div class="msg m-warn">Der Stand hat sich geändert. <button class="ghost" onclick="hitRefresh()">Neu abgleichen</button></div>':"")}
+    ${S.status.versandt_am?'<p class="note">Der Monat ist abgeschlossen. Nur Ansicht möglich.</p>':""}
+    ${hitPlan(h)}
+    ${page.map(i=>hitRow(h,i)).join("")}
+    ${indices.length>50?`<div class="row hitActions"><button class="ghost" onclick="hitPage(-50)" ${h.offset?"":"disabled"}>Zurück</button>${h.offset+1} bis ${h.offset+page.length} von ${indices.length}<button class="ghost" onclick="hitPage(50)" ${h.offset+50<indices.length?"":"disabled"}>Weiter</button></div>`:""}</section>`;
+}
+function hitPage(diff){hitFilter(H.filter,H.offset+diff);hitEl("hitResults").scrollIntoView()}
+function hitRow(h,i){
+  const r=h.rows[i],z=h.results[i],x=z.match,q=r.research;
+  const link=r.url||(["open","report","captured","excluded"].includes(z.status)&&x?.u)||"";
+  const compare=x&&z.status!=="repeated"&&(z.status==="possible"||x.t&&x.t!==r.title||x.m&&x.m!==r.medium||x.d&&x.d!==r.date);
+  const can=hitMutable(h)&&!r.ignored&&!r.sent&&["missing","possible"].includes(z.status);
+  const known=z.caseIndex>=0&&["open","possible"].includes(z.status);
+  const n=`<span class="hitStatus">${esc(r.sent?"Eingereicht":hitLabels[z.status])}</span>`;
+  const desc=q?.state==="suggestion"?(q.recommendation==="ja"?"Vorschlag zur Erfassung · "+(q.group||"Einordnung prüfen"):"Vorschlag zum Ausschluss"):q?.state==="evidence"?"Vollständigen Artikel ergänzen":"Original prüfen";
+  return `<article class="hitRow" id="hitRow-${i}" data-status="${z.status}">
+    <div class="row hitHeader"><span class="small">${i+1} · ${esc(r.source)}${r.ignored?" · zurückgestellt":""}</span>${n}</div>
+    ${hitMeta(r.medium,r.date,r.title,link)}
+    <p class="note">${esc(z.reason)}</p>
+    ${r.request&&!q?`<p class="note">Originalrecherche · Auftrag ${esc(r.request.slice(4,12))} · Ergebnis ausstehend</p>`:""}
+    ${compare?`<div class="hitMatch"><div class="small">${x.s==="offen"?"Prüffall":z.priorIndex>=0?"In der Liste":"Zum Vergleich"}${x.e?" · "+esc(x.e):""}</div>${hitMeta(x.m,x.d,x.t,x.u)}</div>`:""}
+    ${q?`<div class="hitMatch"><strong>${esc(desc)}</strong><p>${esc(q.reason)}</p>${q.url?sourceLink(q.url,"Original öffnen"):""}</div>`:""}
+    ${h.edit===i?hitEditor(r,i):`<div class="row hitActions">
+    ${known?`<button class="btn" onclick="jumpCase(${z.caseIndex})">Prüffall öffnen</button>`:""}
+    ${can?`${q?.state==="suggestion"?`<button class="btn" onclick="hitAssist(${i},'proposal')">Vorschlag prüfen</button>`:""}
+      <button class="${q?.state==="suggestion"?"ghost":"btn"}" onclick="hitAssist(${i},'article')">${z.status==="possible"?"Andere Fassung prüfen":"Artikel prüfen"}</button>
+      <button class="ghost" onclick="hitAssist(${i},'manual')">Selbst entscheiden</button>`:""}
+    ${r.sent?"":`<button class="textAction" onclick="hitEdit(${i})">Angaben prüfen</button>`}
+    ${!r.sent&&["missing","possible","unclear"].includes(z.status)?`<button class="textAction" onclick="hitIgnore(${i})">${r.ignored?"Wieder öffnen":"Überspringen"}</button>`:""}
+    </div>`}</article>`;
+}
+function hitEditor(r,i){
+  return `<div id="hitEdit" class="hitMatch">
+    ${r.raw?`<details><summary>Gelesener Ausschnitt</summary><p style="white-space:pre-wrap">${esc(r.raw)}</p></details>`:""}
+    <div class="two"><label class="f">Medium<input id="hitMedium" list="hitMedia" maxlength="160" value="${esc(r.medium)}"></label>
+    <label class="f">Erscheinungsdatum<input id="hitDate" type="date" value="${esc(r.date)}"></label></div>
+    <label class="f">Überschrift<input id="hitTitle" maxlength="480" value="${esc(r.title)}"></label>
+    <label class="f">Direktlink, falls bekannt<input id="hitUrl" maxlength="500" type="url" value="${esc(r.url)}"></label>
+    <div class="row hitActions"><button class="btn" onclick="hitUpdate(${i})">Bestätigen und neu vergleichen</button><button class="ghost" onclick="hitCancel(${i})">Abbrechen</button></div>
+    <p class="note" role="status" id="hitEditError"></p></div>`;
+}
+function hitIgnore(i){
+  if(H.busy)return;
+  H.rows[i].ignored=!H.rows[i].ignored;
+  hitPaint(H);
+}
+function hitEdit(i){
+  const h=H;if(h.busy)return;
+  h.edit=i;hitEl("hitResults").innerHTML=hitResults(h);
+  hitEl("hitMedium")?.focus();
+}
+function hitCancel(i){
+  const h=H;
+  if(h.rows[i]?.blank){h.rows.pop();h.results.pop()}
+  hitFilter(h.filter,h.offset);hitPaint(h);
+}
+function hitManual(){
+  const h=H;if(h.busy||S.itemError||h.rows.length>=1000)return;
+  if(h.rows.at(-1)?.blank)return hitEdit(h.rows.length-1);
+  const i=h.rows.length;
+  h.rows.push({source:h.source,blank:true});h.results.push({status:"unclear",reason:"Angaben ergänzen",caseIndex:-1});
+  h.filter="";h.offset=Math.floor(i/50)*50;hitEdit(i);
+}
+async function hitUpdate(i){
+  const h=H;if(h.busy||h.edit!==i)return;
+  const r={...h.rows[i],title:asRead("hitTitle"),medium:asRead("hitMedium"),date:asRead("hitDate"),url:asRead("hitUrl"),
+    blank:false,ignored:false,uncertain:false,research:null,request:""};
+  if(!r.title&&!r.url||r.url&&!safeUrl(r.url)){
+    hitEl("hitEditError").textContent="Bitte Titel oder gültigen Direktlink ohne Zugangsdaten eintragen.";return;
+  }
+  h.busy=true;
+  try{
+    h.filter="";h.offset=Math.floor(i/50)*50;
+    if(await hitRecheck(h,h.rows.map((v,j)=>j===i?r:v)))hitEl("hitRow-"+i)?.scrollIntoView({block:"nearest"});
+  }finally{h.busy=false;hitNotice(h,"","Angaben lokal geändert und abgeglichen.")}
+}
+async function hitRefresh(){
+  const h=H;if(!h||h.busy||S.saving)return;
+  const m=h.month,rows=h.rows.slice();
+  await loadAll();
+  if(S.month!==m||!S.status||S.itemError||S.tab!=="hits"||!H)return;
+  await hitRecheck(H,rows);
+}
+function hitPublisher(r){
+  try{
+    const u=new URL(safeUrl(r.url)),host=u.hostname.toLowerCase().replace(/^www\./,"");
+    if(u.protocol==="https:"&&!u.port&&!u.search&&!u.hash&&u.pathname.length>1&&medInfo(r.medium)?.hosts?.includes(host)&&u.href.length<=500)return u.href;
+  }catch{}
+  return "";
+}
+function hitAssist(i,mode){
+  const h=H,r=h.rows[i],z=h.results[i];
+  if(h.busy||!hitMutable(h)||assistState||r.sent||r.ignored||!["missing","possible"].includes(z.status))return;
+  if(z.status==="possible"&&!confirm("Ist dies ein eigenständiger Beitrag? Bitte zuerst beide Fassungen vergleichen. Bei derselben Veröffentlichung den vorhandenen Eintrag verwenden."))return;
+  const q=r.research||{};
+  teamAssist();
+  const a=assistState;if(!a)return;
+  a.hitRow=r;
+  a.meta={medium:r.medium||"",date:r.date||"",title:r.title||"",url:hitPublisher(r)};
+  if(mode==="article")return asInput("Bitte den vollständigen Artikel als Screenshot, PDF oder Text ergänzen. Die Trefferliste allein genügt für die Zählentscheidung nicht.");
+  const suggested=mode==="proposal"&&q.state==="suggestion";
+  const group=suggested?(q.group||(q.recommendation==="nein"?"Nicht erfasst":"")):"";
+  a.pending=asNormalize({...a.meta,group,art:suggested?q.art:"",thema:suggested?q.thema:"",ton:suggested?q.ton||"neutral":"neutral",
+    sp:suggested?q.sp||"":"",prom:suggested&&!!q.prom,reason:suggested?q.reason:""});
+  a.source=suggested?"Website des Mediums":"eigene Recherche";
+  asEdit(suggested?"Bitte Vorschlag und Quelle am Original prüfen. Änderungen sind vor der Freigabe möglich.":"Bitte nach Einsicht in den Artikel die Einordnung wählen und begründen.");
+}
+function hitClash(rows,pending){
+  return rows.some(r=>pending.some(p=>p.typ==="nachtraege"&&(
+    (r.url&&p.url&&normUrl(r.url)===normUrl(p.url)&&(!r.medium||!p.medium||medInfo(r.medium)?.id===medInfo(p.medium)?.id))||
+    (r.date&&r.date===p.date&&r.medium&&medInfo(r.medium)?.id===medInfo(p.medium)?.id&&normTitle(r.title)===normTitle(p.title))
+  )));
+}
+
+/* hit-view:end */
+/* hit-jobs:start */
+// The team inbox and the research queue are independent. Compare the immutable job
+// before trusting a read-back. A queued job is never proof a runner started.
+const hitIdOK=id=>/^hit-[0-9a-f]{32}$/.test(id);
+const hitFolder=m=>"ops/requests/hitchecks-"+m;
+const hitPath=(m,id)=>hitFolder(m)+"/"+id+"__research.json";
+async function hitID(m,rows){
+  const payload=new TextEncoder().encode(JSON.stringify([m,rows]));
+  const hash=await crypto.subtle.digest("SHA-256",payload);
+  return "hit-"+[...new Uint8Array(hash,0,16)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function hitListJobs(h){
+  try{
+    const list=await teamApi("contents/"+hitFolder(h.month)+"?ref="+encodeURIComponent(INBOX_BRANCH));
+    if(!Array.isArray(list))throw Error();
+    h.jobs=[...new Set([...h.jobs,...list.map(x=>String(x.name).replace(/__research\.json$/,"")).filter(hitIdOK)])];
+    h.jobError="";
+  }catch(e){if(e.status!==404)h.jobError="Bisherige Rechercheaufträge konnten nicht geladen werden."}
+  if(hitActive(h))hitPaint(h,false);
+}
+function hitJobView(h){
+  if(!h.jobs.length&&!h.jobError&&!h.jobMsg)return "";
+  return `<section class="card"><h2>Originalrecherche</h2>
+    <p class="note" role="status">${esc(h.jobMsg||h.jobError||"Auftrag auswählen, um den Bearbeitungsstand und die zugehörigen Treffer zu laden.")}</p>
+    ${h.jobs.length?`<div class="row"><label class="f">Gespeicherte Aufträge <select id="hitJob">${opts(h.jobs.map(id=>[id,"Auftrag "+id.slice(4,12)]),h.job)}</select></label>
+    <button class="ghost" onclick="hitOpenJob()" ${h.busy?"disabled":""}>Stand und Treffer laden</button></div>`:""}</section>`;
+}
+function hitCandidates(h){
+  return h.rows.flatMap((r,i)=>{
+    const ok=h.results[i]?.status==="missing"&&!r.sent&&!r.ignored&&!r.request&&!r.research&&
+      !!medInfo(r.medium)&&r.medium.length<=160&&r.title&&r.title.length<=320&&r.title.split(/\s+/).length<=40&&
+      !/:\/\/|[\u0000-\u001f]/.test(r.title+r.medium)&&r.date?.startsWith(h.month+"-");
+    return ok?[i]:[];
+  });
+}
+function hitPlan(h){
+  if(!hitMutable(h))return "";
+  const eligible=hitCandidates(h);
+  if(!eligible.length)return "";
+  return `<details id="hitPlan"><summary>Originale recherchieren lassen (${eligible.length})</summary>
+    <p class="note">Wähle bis zu 20 Artikel. Nur die angezeigten Metadaten gehen an den privaten Agenten. Bitte jeden Titel auf Lesefehler und Textauszüge prüfen. Bilder und Artikeltexte bleiben auf dem Gerät.</p>
+    <p class="note">Die Recherche benötigt einen verfügbaren GitHub-Lauf. Ohne Lauf kannst du den vollständigen Artikel unter „Artikel prüfen“ direkt auswerten.</p>
+    <div class="hitPick">${eligible.map(i=>{const r=h.rows[i],url=hitPublisher(r);return `<label><input type="checkbox" class="hitPickRow" value="${i}"><span>${esc([r.medium,fDate(r.date),r.title,url].filter(Boolean).join(" · "))}</span></label>`}).join("")}</div>
+    <button class="btn" id="hitRequest" onclick="hitRequest()">Recherche beauftragen</button>
+    <p class="note" role="status" id="hitRequestMsg"></p></details>`;
+}
+function hitBusy(h,b){
+  h.busy=b;hitNotice(h,h.err,h.msg);
+  if(hitActive(h)&&hitEl("hitRequest"))hitEl("hitRequest").disabled=b;
+}
+async function hitRequest(){
+  const h=H;if(h.busy||!hitMutable(h))return;
+  const sel=[...document.querySelectorAll(".hitPickRow:checked")].map(e=>Number(e.value));
+  const eligible=hitCandidates(h);
+  if(!sel.length||sel.length>20||sel.some(i=>!eligible.includes(i))){
+    hitEl("hitRequestMsg").textContent="Bitte zwischen 1 und 20 fehlende Artikel auswählen.";return;
+  }
+  hitBusy(h,true);
+  try{
+    const rows=sel.map((i,n)=>{
+      const r=h.rows[i];
+      return {id:String(n),medium:r.medium,date:r.date,title:r.title,url:hitPublisher(r)};
+    });
+    const m=h.month,id=await hitID(m,rows),path=hitPath(m,id);
+    const req={kind:"hit_research",month:m,request_id:id,rows};
+    await teamLive(m,[],true);
+    if(!hitMutable(h))return;
+    let before;
+    try{before=await gh(path,INBOX_BRANCH)}catch(e){if(e.code!=="404")throw e}
+    if(!before){
+      if(!hitMutable(h))return;
+      try{
+        await teamApi("contents/"+path,"PUT",{branch:INBOX_BRANCH,message:"MI: Originalrecherche "+id,content:b64(JSON.stringify(req))});
+      }catch(e){
+        // A concurrent request or a lost response may have created exactly this file.
+        try{before=await gh(path,INBOX_BRANCH)}catch{throw e}
+      }
+    }
+    const saved=before||await gh(path,INBOX_BRANCH);
+    if(JSON.stringify(saved)!==JSON.stringify(req))throw Error("Abweichende Auftragsdaten.");
+    if(!hitActive(h))return;
+    h.jobs=[id,...h.jobs.filter(v=>v!==id)];h.job=id;
+    sel.forEach((i,n)=>{h.rows[i].request=id;h.rows[i].requestIndex=n});
+    h.jobMsg="Auftrag "+id.slice(4,12)+" gespeichert. Ausführung noch nicht bestätigt. Keine Artikel übernommen.";
+  }catch(e){h.jobMsg="Rechercheauftrag nicht bestätigt. "+e.message+" Bitte vor einem neuen Versuch den Stand prüfen."}
+  finally{hitBusy(h,false);hitPaint(h);if(hitActive(h))hitEl("hitJobs")?.scrollIntoView({block:"nearest"})}
+}
+async function hitOpenJob(){
+  const h=H,id=hitEl("hitJob")?.value;
+  if(h.busy||!hitIdOK(id)||!hitActive(h)||S.itemError)return;
+  h.job=id;
+  hitBusy(h,true);
+  try{
+    const m=h.month,req=await gh(hitPath(m,id),INBOX_BRANCH);
+    if(req.kind!=="hit_research"||req.month!==m||req.request_id!==id||!Array.isArray(req.rows)||req.rows.length>20||
+        !req.rows.length||await hitID(m,req.rows)!==id)throw Error();
+    let data;
+    try{data=await gh(m+"/app/hit_checks/"+id+".json","mi-data")}catch(e){if(e.code!=="404")throw e}
+    if(data&&(data.month!==m||data.version!==1||data.request_id!==id||data.results?.length!==req.rows.length||
+      !req.rows.every((r,i)=>data.results.filter(q=>q.id===String(i)).length===1)))throw Error();
+    if(!hitActive(h))return;
+    const rows=h.rows.slice();
+    for(const [i,r] of req.rows.entries()){
+      const q=data?.results.find(x=>x.id===String(i));
+      const pos=rows.findIndex(x=>x.request===id&&x.requestIndex===i||
+        !x.request&&x.medium===r.medium&&x.title===r.title&&x.date===r.date&&hitPublisher(x)===r.url);
+      const old=pos>=0?rows[pos]:{...r,source:"Auftrag "+id.slice(4,12)};
+      const next={...old,request:id,requestIndex:i,research:q||old.research};
+      if(q?.state==="suggestion"){
+        next.title=q.title||r.title;next.date=q.date||r.date;next.url=hitPublisher({medium:r.medium,url:q.url})||r.url;
+      }
+      if(pos>=0)rows[pos]=next;else rows.push(next);
+    }
+    h.filter="";h.offset=0;
+    h.jobMsg=data?"Ergebnis vom "+fWhen(data.at)+" Uhr. Bitte Vorschläge einzeln prüfen.":"Auftrag vorhanden. Noch kein Ergebnis. Bei blockierten oder fehlgeschlagenen Läufen bitte den vollständigen Artikel direkt prüfen.";
+    await hitRecheck(h,rows);
+  }catch{h.jobMsg="Der Stand ist nicht verlässlich lesbar. Bitte Zugang und Auftrag prüfen."}
+  finally{hitBusy(h,false);hitPaint(h)}
+}
+
+/* hit-jobs:end */
+if(window.location?.search&&new URLSearchParams(window.location.search).get("ansicht")==="abgleich")S.tab="hits";
 if(token())loadAll();else{S.loading=false;S.tab="access";render();}
 </script>
 </body>
