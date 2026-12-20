@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TE Monitoring">
-<meta name="theme-color" content="#14284b">
+<meta name="theme-color" content="#ffffff">
 <title>TE Monitoring</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -395,19 +395,388 @@ body:has(#assistDialog[open]){overflow:hidden}
 .control7 .row{flex-wrap:wrap}
 @media(max-width:600px){.c7Times{grid-template-columns:1fr}.c7Top .row{flex-wrap:wrap}.control7 .hitChips{display:grid;grid-template-columns:1fr 1fr}.c7Check .row{align-items:flex-start}.c7Check .row b{flex:1 1 155px}}
 
+/* Dashboard DACH */
+:root{--ink:#15293e;--mut:#576b7d;--line:#dfe6ea;--bg:#f4f6f7;--navy:#112d42;--blue:#00685e;--okbg:#dcf4ea;--space9:clamp(16px,2vw,24px);--dock9:0px;--pad9:36px}
+html{scroll-padding-bottom:calc(95px + var(--dock9))}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font-family:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #2692c3;outline-offset:2px}
+button:disabled{cursor:default}
+button:not(:disabled),summary{touch-action:manipulation}
+.icon9{width:19px;height:19px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+header{background:white;color:var(--ink);padding:env(safe-area-inset-top) 0 0;border-bottom:1px solid var(--line);z-index:10}
+.hrow,main,.bar .row{max-width:1176px;width:calc(100% - var(--pad9)*2);margin:auto}
+.hrow{min-height:74px;justify-content:space-between;gap:14px}
+main{padding:30px 0 calc(120px + var(--dock9));overflow-wrap:anywhere}
+.card{border-radius:16px;padding:var(--space9);margin-bottom:16px;box-shadow:0 2px 6px #15345104}
+.card>h2:first-child,.hitHeader h2,.hitHome h2{color:var(--navy);font-size:20px;letter-spacing:-.55px}
+.btn,.ghost{min-height:42px}
+.btn:hover:not(:disabled){background:#00564e}
+.textAction{color:var(--blue)}
+.brand,.actions9,#moreToggle,#reload9,#moreMenu button,#nav button,.title9,.time9,.time9 span,.time9 button,.metrics9 span,.split9,.parts9,.explain9,.tools9,.articleTools label,.tag9,.region9{display:flex;align-items:center}
+.brand{font-size:21px;color:#101d2a;font-weight:700;letter-spacing:-.9px;white-space:nowrap;gap:12px;flex:0 0 auto}
+.brand small{display:inline;opacity:1;font-size:12px;letter-spacing:.6px;font-weight:600;margin-left:4px;color:var(--mut)}
+.mark9{display:grid;grid-template-columns:repeat(3,5px);height:24px;gap:3px;align-items:end;transform:skew(-12deg)}
+.mark9 i{background:var(--blue);height:13px;border-radius:1px}.mark9 i:nth-child(2){height:23px}.mark9 i:nth-child(3){height:18px}
+#nav{flex:0 0 auto;align-self:stretch;margin:0;gap:24px;overflow:visible}
+#nav button,.actions9 button,.time9 button,.parts9 button,.explain9,.pending9,.metrics9 button{padding:0;background:none;color:inherit;cursor:pointer;border:none;font-size:inherit;font-weight:inherit}
+#nav button{gap:7px;position:relative;font-size:14px;font-weight:600;letter-spacing:-.2px;color:#526579}
+#nav #navTE9:empty{display:none}
+#nav button:hover,#nav button.on,#moreToggle.on,#moreToggle:hover,#moreMenu button:hover,#moreMenu button.on,#reload9:hover,.parts9 button:hover,.explain9:hover{color:var(--blue)}
+#nav button.on:after{content:"";position:absolute;inset:auto 0 -1px;height:3px;background:var(--blue)}
+#nav .cnt,#moreMenu .cnt{display:block;font-size:11px;line-height:20px;text-align:center;min-width:20px;margin:0;padding:0 4px;border-radius:7px;background:#d9f3ea;color:#075c4f}
+#nav .al{background:#b91c1c;color:white}
+.actions9{gap:10px;justify-content:flex-end;min-width:0}
+#more9{position:relative}
+#moreToggle,#reload9{font-size:13px;font-weight:600;min-height:42px;min-width:42px;justify-content:center;gap:6px;border:1px solid var(--line);border-radius:9px}
+#moreToggle{padding:0 12px}
+#moreToggle i{position:absolute;background:var(--blue);border:2px solid white;top:-3px;right:-3px;height:12px;width:12px;border-radius:50%}
+#reload9[hidden],#monthDock9[hidden],.guest9 #nav,.guest9 #more9,.time9 [hidden]{display:none}
+#moreMenu{position:absolute;right:0;top:calc(100% + 7px);padding:6px;background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px #1a37462b;width:220px;max-height:70dvh;overflow-y:auto}
+#moreMenu button{border-radius:8px;gap:11px;width:100%;text-align:left;min-height:46px;padding:8px 12px;font-size:14px;font-weight:600}
+#moreMenu button:hover,#moreMenu button.on{background:#edf7f4}
+#monthDock9{min-width:0}
+#monthDock9 select.month{background-color:white;color:var(--ink);background-image:linear-gradient(45deg,transparent 50%,#536b7d 50%),linear-gradient(135deg,#536b7d 50%,transparent 50%);border:1px solid var(--line);min-height:42px;max-width:100%;cursor:pointer;font-size:14px}
+.title9{justify-content:space-between;align-items:flex-end;gap:12px;margin:0 0 21px}
+.eyebrow9{font-size:11px;color:var(--blue);letter-spacing:1.65px;text-transform:uppercase;font-weight:700;margin-bottom:6px}
+#monthHeading9{position:relative;display:inline-flex;align-items:center;gap:9px;font-size:32px;line-height:1.16;letter-spacing:-1.3px;font-weight:700}
+#monthHeading9 .icon9{width:23px;height:23px;color:var(--blue)}
+#monthHeading9:focus-within{outline:2px solid #028475;outline-offset:4px;border-radius:6px}
+#monthHeading9 select{position:absolute;inset:-4px 0;width:100%;height:calc(100% + 8px);cursor:pointer;opacity:0;font-size:16px}
+.time9{font-size:13px;gap:4px 14px;flex-wrap:wrap;justify-content:flex-end;color:var(--mut)}
+.time9 span,.time9 button{gap:6px;min-height:28px}
+.time9 button.status9{font-weight:600;color:#915005;gap:1px}
+.time9 svg{width:16px;height:16px}
+#articlePanel{padding:0;margin:0 0 18px;scroll-margin-top:94px}
+.metrics9,.list9{border:1px solid var(--line);border-radius:16px;background:white;box-shadow:0 2px 6px #15345104;overflow:hidden}
+.metrics9{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.14fr)}
+.metrics9 button{display:flex;flex-direction:column;justify-content:space-between;gap:9px;position:relative;padding:20px var(--space9);align-items:flex-start;text-align:left;letter-spacing:-.2px}
+.metrics9 button:nth-child(-n+2):after{content:"";width:1px;position:absolute;right:0;top:20px;bottom:20px;background:var(--line)}
+.metrics9 button:focus-visible{outline-offset:-4px}
+.metrics9 button[aria-pressed=true]:before{content:"";position:absolute;bottom:0;left:var(--space9);right:var(--space9);height:4px;border-radius:3px 3px 0 0;background:var(--blue)}
+.metrics9 button[aria-pressed=true] strong{color:var(--blue)}
+.metrics9 button:hover{background:#f6faf9}
+.metrics9 button span{width:100%;justify-content:space-between;order:-1;font-size:14px;font-weight:600;gap:4px}
+.metrics9 button svg{color:#748996}
+.metrics9 strong{font-size:42px;letter-spacing:-1.9px;line-height:1.05;font-variant-numeric:tabular-nums}
+.metrics9 small{font-size:12px;color:var(--mut);letter-spacing:0}
+.metrics9 button b{font-size:24px;letter-spacing:-.9px}
+.metrics9 .unknown9{color:#925309}
+.metrics9 button:has(.unknown9) strong{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.metrics9 .cta9{color:white;background:var(--navy)}
+.metrics9 .cta9:hover{background:#194158}
+.metrics9 .cta9 small,.metrics9 .cta9 svg{font-weight:600;color:#99f2d4}
+.metrics9 .cta9 small svg{margin-left:4px;width:16px;height:16px}
+.task9{margin-top:12px;background:#e8f2f1;border:1px solid #d5e7e4;border-radius:11px;font-size:13px}
+.split9{padding:4px 14px;gap:10px}
+.split9>svg,.explain9,.pending9{color:var(--blue)}
+.parts9{flex:1;gap:0 16px;flex-wrap:wrap}
+.parts9 button,.pending9,.explain9{min-height:40px}
+.explain9,.pending9{font-weight:600;gap:3px}
+.explain9[aria-expanded=true] svg{transform:rotate(180deg)}
+.parts9 button:hover,.pending9:hover{text-decoration:underline}
+#splitInfo9,.pendingLine9{margin:0 14px;padding:10px 0;border-top:1px solid #ccdedb}
+.pendingLine9{padding:1px 0}
+.pending9[disabled]{color:inherit;cursor:default}
+.task9 .msg{margin:0;background:#fff2dd}
+.list9{margin-top:20px}
+.tools9{padding:18px var(--space9);justify-content:space-between;gap:12px}
+.tools9 h2{margin:0;letter-spacing:-.65px;font-size:21px;line-height:1.3}
+.tools9 h2 small{font-size:13px;letter-spacing:0;font-weight:400;color:var(--mut);margin-left:4px}
+.tools9 .articleTools{display:flex;margin:0;gap:8px;align-items:stretch;min-width:0}
+.articleTools label{min-width:0;flex:1;position:relative}
+.articleTools label svg{position:absolute;left:10px;color:var(--mut);pointer-events:none}
+.articleTools #articleSearch{padding-left:34px}
+.articleTools input,.articleTools select{border:1px solid #d5dfe5;min-height:42px;font-size:14px;color:var(--ink)}
+.articleTools input::placeholder{color:var(--mut);opacity:1}
+.articleTools select{width:auto;max-width:160px;text-overflow:ellipsis;cursor:pointer}
+#articlePanel .articleHint{margin:0 var(--space9) 12px}
+#articleRows>.note,#articleRows .articleMeta{margin:0;padding:13px var(--space9);border-top:1px solid var(--line)}
+#articleRows>.note{font-size:14px}
+#articleRows .articleRow,.cols9{display:grid;grid-template-columns:92px minmax(0,1.3fr) minmax(0,3.8fr) minmax(128px,1.4fr);gap:18px;align-items:center;padding:16px var(--space9);border-top:1px solid #e6ebed;min-height:72px}
+.cols9{min-height:0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--mut);background:#f7f9fa;padding-block:10px}
+#articleRows .articleRow:hover{background:#f6faf9}
+#articleRows .articleRow time{margin:0;font-size:13px;color:var(--mut)}
+#articleRows .medium9{display:block;font-size:13px;font-weight:600;line-height:1.4}
+#articleRows .medium9 small{display:block;font-weight:400;color:var(--mut);font-size:11px;margin-top:3px}
+#articleRows .headline9,#articleRows .headline9 a{font-size:15px;line-height:1.43;letter-spacing:-.18px;font-weight:600;color:var(--ink)}
+#articleRows .headline9 a:hover{color:var(--blue)}
+.headline9 .icon9{width:15px;height:15px;color:#678398}
+.when9{font-size:12px;color:var(--mut);font-weight:400;margin-top:4px}
+.tag9{width:fit-content;font-size:12px;color:#516477;background:#edf1f4;border-radius:6px;padding:5px 9px;gap:5px;line-height:1.35}
+.tag9.yes9{background:var(--okbg);color:#00604f;font-weight:600}
+.tag9 svg{width:14px;height:14px;stroke-width:2.2}
+.articlePage{padding:13px var(--space9);gap:8px}
+.report9{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.report9 .card{display:flex;flex-direction:column;gap:8px}
+.report9 strong{font-size:26px;letter-spacing:-1px}
+.report9 .textAction{margin-top:auto;align-self:flex-start;text-align:left;font-size:14px;min-height:38px}
+.track9{display:block;background:#e8edf0;height:8px;border-radius:5px;overflow:hidden}
+.track9 i{display:block;background:var(--blue);height:100%}
+.region9{display:grid;grid-template-columns:95px minmax(0,1fr) 40px;gap:10px;font-size:14px}
+.region9 b{text-align:right}
+#hitView .card:first-child .hitActions{margin-top:14px}
+#hitView .card:first-child .hitInputs{margin-top:10px}
+#hitView input::file-selector-button{border:1px solid #ccd9dd;background:#f4f7f8;padding:6px 10px;margin-right:8px;border-radius:7px;cursor:pointer}
+@media(max-width:1100px){
+ :root{--pad9:22px}
+ #nav{gap:15px}#nav button{font-size:13px;gap:5px}
+ .hrow{min-height:68px;gap:10px}
+ .brand{font-size:19px}.brand small{font-size:10px}
+ .metrics9 button{padding:18px 16px}.metrics9 button span{font-size:13px}.metrics9 strong{font-size:37px}.metrics9 small{font-size:11px}.metrics9 button b{font-size:21px}
+ #articleRows .articleRow,.cols9{grid-template-columns:83px minmax(0,1.2fr) minmax(0,3fr) minmax(0,1.2fr);gap:13px}
+ #articleRows .articleRow time{font-size:12px}#articleRows .headline9,#articleRows .headline9 a{font-size:14px}.tag9{font-size:11px}
+}
+@media(max-width:960px){
+ :root{--pad9:18px}
+ #nav svg,.metrics9 span svg{display:none}
+ #nav{gap:13px}
+ .time9{display:block;text-align:right;font-size:12px}
+ .time9 span,.time9 button{min-height:23px;margin-left:auto}
+ #articleSearch{max-width:200px}
+ .articleTools select{max-width:119px}
+ .tools9 h2{font-size:19px}
+ .tools9 .articleTools{gap:6px}
+ .actions9{gap:7px}#moreToggle{padding:0 9px}
+ #monthDock9 select.month{font-size:13px}
+}
+@media(min-width:761px) and (max-width:875px){
+ body:has(#monthDock9:not([hidden])) #moreToggle>span,body:has(#monthDock9:not([hidden])) .brand small{display:none}
+ .time9 span,.time9 button{min-height:25px}
+ .brand{letter-spacing:-.65px}.actions9 #monthDock9 select.month{max-width:158px}
+ .articleTools #articleSearch{max-width:180px}
+}
+@media(max-width:760px){
+ :root{--pad9:14px;--dock9:calc(65px + env(safe-area-inset-bottom))}
+ .hrow{min-height:56px;gap:8px}
+ .brand{gap:9px;font-size:19px}
+ .brand small{font-size:10px}
+ body:has(#monthDock9:not([hidden])) .brand small{display:none}
+ #monthDock9 select.month{font-size:14px}
+ main{padding-top:17px}
+ .bar{bottom:var(--dock9);padding:8px var(--pad9)}
+ .bar .row{width:100%;gap:3px}
+ .bar .row button{min-height:42px}
+ #nav{position:fixed;inset:auto 0 0;background:white;z-index:11;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:var(--dock9);max-width:none;gap:0;box-shadow:0 -1px 9px #132f4412;border-top:1px solid var(--line);padding:0 4px env(safe-area-inset-bottom)}
+ #nav button{flex-direction:column;justify-content:center;gap:3px;font-size:11px;text-align:center;letter-spacing:0}
+ #nav button.on:after{inset:-1px 18% auto;height:3px}
+ #nav .cnt{position:absolute;top:7px;left:calc(50% + 6px);min-width:17px;padding-inline:3px;font-size:10px;line-height:17px;border-radius:6px}
+ #nav svg{display:block;width:21px;height:21px}
+ .title9{display:block;margin:0 0 12px}
+ #monthHeading9{font-size:25px;letter-spacing:-.9px;gap:6px}
+ .eyebrow9{display:none}
+ .time9{display:flex;justify-content:flex-start;font-size:12px;gap:0 12px;margin:5px 0 0}
+ .time9 span,.time9 button{margin:0;min-height:23px}
+ .time9 svg{width:14px;height:14px}
+ .metrics9{grid-template-columns:repeat(2,minmax(0,1fr));border-radius:13px}
+ .metrics9 button{gap:5px;padding:13px 14px}
+ .metrics9 strong{font-size:30px}
+ .metrics9 button b{font-size:20px}
+ .metrics9 button:nth-child(2):after{display:none}
+ .metrics9 button:first-child:after{top:0;bottom:0}
+ .metrics9 button:nth-child(n+3){border-top:1px solid var(--line)}
+ .metrics9 button[aria-pressed=true]:before{height:3px;left:12px;right:12px}
+ .task9{margin-top:10px}
+ .split9{padding:6px 10px;gap:6px;font-size:12px}
+ .split9>svg{display:none}.parts9{gap:0 8px}
+ .parts9 button{min-height:27px}
+ .parts9 button:first-child{width:100%;text-align:left}
+ .parts9 button:nth-child(n+2){font-weight:600;color:var(--blue)}
+ .parts9 button:nth-child(3){padding-left:10px;position:relative}
+ .parts9 button:nth-child(3):before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:1px;background:#a0bfb9}
+ .explain9{gap:0}
+ .tools9{padding:14px;gap:11px;align-items:flex-start;flex-direction:column}
+ .tools9 h2{font-size:18px}
+ .list9{margin-top:14px;border-radius:13px}
+ .tools9 .articleTools{width:100%;gap:6px;display:grid;grid-template-columns:minmax(0,1fr) 120px}
+ .tools9 .articleTools label{grid-column:1/-1}
+ .tools9 .articleTools:has(> :last-child:nth-child(2)) label{grid-column:auto}
+ .articleTools #articleSearch{max-width:none}
+ .articleTools input,.articleTools select{width:100%;max-width:none;font-size:16px;min-height:44px;padding-inline:8px}
+ #articleRows .articleRow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'source date' 'title title' 'tag tag';gap:6px 8px;padding:14px}
+ .cols9{display:none}
+ #articleRows .articleRow time{grid-area:date}
+ #articleRows .medium9{grid-area:source;font-size:12px;color:var(--mut)}
+ #articleRows .medium9 small{display:inline;margin-left:6px}
+ #articleRows .headline9{grid-area:title}
+ #articleRows .tag9{grid-area:tag;padding:3px 7px}
+ .report9{grid-template-columns:minmax(0,1fr);gap:0}
+ .report9 .card{gap:5px}
+ .card{border-radius:13px}
+ .card>h2:first-child,.hitHeader h2,.hitHome h2{font-size:18px}
+ .articlePage button{font-size:13px;padding:8px}
+ .articlePage .note{font-size:12px}
+ .articlePage>*+*{margin:0}
+}
+@media(min-width:366px) and (max-width:760px){
+ .tools9 .articleTools{display:flex}
+ .articleTools label{flex:1}
+ .tools9 .articleTools select{max-width:38%;min-width:0;width:123px}
+ .tools9 .articleTools select[aria-label="Markt"]{max-width:26%;width:80px}
+ .tools9 .articleTools label svg{width:16px;left:8px}
+ .tools9 #articleSearch{padding-left:28px}
+}
+@media(max-width:460px){
+ #moreToggle>span{display:none}
+ .actions9 #monthDock9 select.month{font-size:13px;padding-left:7px}
+ .articleTools input::placeholder{font-size:14px}
+}
+@media(max-width:365px){
+ :root{--pad9:10px}
+ .brand{font-size:16px;letter-spacing:-.5px}
+ .brand small{display:none}
+ .metrics9 button{padding:11px 9px}
+ .metrics9 button span{font-size:12px}.metrics9 button small{font-size:10px}.metrics9 button b{font-size:18px}
+ .metrics9 .cta9 small svg{display:none}
+ .actions9 #monthDock9 select.month{font-size:12px}
+ .tools9{padding:11px;gap:7px}
+ .metrics9 button{padding-block:8px}
+ .title9{margin-bottom:8px}
+ #articleRows .articleRow{padding-block:9px}
+ .time9{display:block;text-align:left}
+ .time9 button.status9{min-height:20px}
+ .task9,.list9{margin-top:7px}
+ .tools9 .articleTools{display:flex;gap:4px}
+ .tools9 .articleTools label svg{display:none}
+ .tools9 .articleTools input,.tools9 .articleTools select{padding-inline:4px;font-size:14px}
+ .tools9 .articleTools #articleSearch{padding-left:7px}
+ .tools9 .articleTools select{max-width:38%;width:103px}
+ .tools9 .articleTools select[aria-label="Markt"]{width:69px}
+ .parts9{gap:0 6px}
+ .split9{padding:4px 8px;font-size:11px}
+ .bar .btn{font-size:13px;padding:8px}
+ .time9{font-size:11px}
+}
+#articleRows .articleRow{position:relative;padding-right:calc(var(--space9) + 22px)}
+#articleRows .cols9{padding-right:calc(var(--space9) + 22px)}
+.headline9 a{position:relative;z-index:1}
+#articleRows .articleRow .openArticle9{position:absolute;inset:0;background:transparent;color:#698493;cursor:pointer;border:none;display:flex;align-items:center;justify-content:flex-end;width:100%;height:100%;padding-right:12px}
+#articleRows .openArticle9:focus-visible{outline-offset:-3px}
+.openArticle9 svg{width:16px}
+#articleDialog9{margin:auto;position:fixed;max-height:85dvh;border:1px solid var(--line);color:var(--ink);padding:22px;width:min(510px,94vw);border-radius:18px;box-shadow:0 26px 90px #0e2b4a40;overflow-wrap:anywhere}
+#articleDialog9::backdrop{background:#10233669}
+#articleDialog9 .detailHeading9{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;color:var(--mut)}
+#articleDialog9 .detailHeading9 button{border:1px solid var(--line);background:white;min-width:42px;min-height:42px;border-radius:10px;color:var(--ink);cursor:pointer}
+#articleDialog9 h2{margin:14px 0 16px;font-size:21px;letter-spacing:-.6px}
+#articleDialog9 dl div{display:grid;grid-template-columns:38% 1fr;border-top:1px solid var(--line);font-size:14px;padding:12px 0;gap:8px}
+#articleDialog9 dt{color:var(--mut)}
+#articleDialog9 dd{font-weight:600}
+#articleDialog9 a{display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+#articleDialog9 a,#articleDialog9 p{margin-top:12px}
+@media(max-width:760px){
+ #articleRows .articleRow{padding-right:34px}
+ #articleRows .articleRow .openArticle9{padding-right:9px}
+ #articleDialog9{padding:16px}
+ #articleDialog9 dl div{font-size:13px}
+}
+
+/* Durchgehende Prüfliste mit ausklappbaren Aufträgen */
+.review9{--revmut:#576b7d;--revink:#112d42;--revgreen:#00685e;--revedge:18px}
+.review9 #reviewStart{margin:0;padding:0;border:0;background:none;box-shadow:none}
+.review9 .revHeading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.review9 .revHeading h2{color:var(--revink);font-size:30px;letter-spacing:-.9px;line-height:1.2;margin:0}
+.review9 .revHeading small{font-weight:500;letter-spacing:0;font-size:13px;color:var(--revmut);margin-left:7px;white-space:nowrap}
+.review9 .textAction,.review9 .archive summary{color:var(--revgreen)}
+.review9 #teamSummary{padding:0;gap:7px;margin:0 0 13px;border:0}
+.review9 #teamSummary .revSplit{flex-basis:100%;font-size:14px;line-height:1.5;color:var(--revmut);margin:0 0 6px}
+.review9 #teamSummary button[aria-pressed]{min-height:44px;background:white;border:1px solid #d9e3ea;color:#425769;padding:8px 14px}
+.review9 #teamSummary button[aria-pressed]:hover{border-color:var(--revgreen)}
+.review9 #teamSummary button[aria-pressed=true]{background:var(--revink);border-color:var(--revink);color:#fff}
+.review9 .revPanel{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 6px #15345104;overflow:hidden}
+.review9 .revBar{padding:14px var(--revedge) 10px}
+.review9 .revFilterHead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
+.review9 #reviewHit{color:var(--revink);letter-spacing:-.4px;font-size:18px}
+.review9 .filters{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);margin:8px 0 4px;gap:8px}
+.review9 .filters label{margin:0;color:var(--revmut);font-weight:500}
+.review9 .filters :is(select,input){border-color:#d5dfe5;min-height:43px;max-width:100%;min-width:0;font-family:inherit}
+.review9 .reviewTools{margin:7px 0 0;gap:5px 16px;font-size:13px}
+.review9 .reviewTools button{font-size:13px;min-height:34px}
+.review9 .reviewTools label{min-height:34px;display:inline-flex;align-items:center;color:var(--revmut)}
+.review9 .reviewTools #reviewDraft{margin:0 6px 0 0;min-height:0;accent-color:var(--revgreen)}
+.review9 #noHits{margin:0;border:0;border-radius:0;text-align:center;padding:24px 12px}
+.review9 .revLabels,.review9 .reviewItem9>summary{display:grid;grid-template-columns:68px minmax(0,1.3fr) minmax(0,3.8fr) minmax(112px,1.25fr) 12px;gap:16px;align-items:center;padding:14px var(--revedge)}
+.review9 .revLabels{padding-block:10px;font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:650;color:var(--revmut);border-top:1px solid var(--line);background:#f7f9fa}
+.review9 .case{background:white;margin:0;padding:0;border-radius:0;border:0;border-top:1px solid var(--line);box-shadow:none;scroll-margin-top:100px}
+.review9 .case.sent{opacity:1}
+.review9 .reviewItem9>summary{cursor:pointer;list-style:none;line-height:1.42;min-height:68px;color:var(--revink);font-size:15px;overflow-wrap:anywhere}
+.review9 .reviewItem9>summary::-webkit-details-marker{display:none}
+.review9 .reviewItem9[open]>summary,.review9 .reviewItem9>summary:hover{background:#f3faf8}
+.review9 .reviewItem9>summary:focus-visible{outline:2px solid #2692c3;outline-offset:-3px}
+.review9 .reviewItem9>summary:after{content:"";width:6px;height:6px;border:solid #698493;border-width:2px 2px 0 0;transform:rotate(45deg);justify-self:center}
+.review9 .reviewItem9[open]>summary:after{transform:rotate(135deg)}
+.review9 .revWhen{color:var(--revmut);font-size:13px;font-variant-numeric:tabular-nums}
+.review9 .revMedium{font-size:13px;font-weight:650}
+.review9 .revMedium small{display:block;font-size:11px;color:var(--revmut);font-weight:400;margin-top:3px}
+.review9 .revTopic{font-weight:600;letter-spacing:-.15px}
+.review9 .revTopic small{display:block;font-size:12px;color:#865115;margin-top:4px}
+.review9 .reviewItem9 .route{justify-self:start;max-width:100%;font-size:12px;color:#25548a;background:#e8effe;border-radius:6px;padding:4px 8px}
+.review9 .reviewItem9 .revAgent{color:#516477;background:#edf1f4}
+.review9 .revDetail{padding:12px var(--revedge) 18px}
+.review9 .revDetail .pub{font-size:14px}
+.review9 .revDetail h4{font-size:17px}
+.review9 .revDetail h4 a{color:var(--revgreen)}
+.review9 .revDetail .facts{background:#f4f7f8;margin-top:10px}
+.review9 .revDetail .assistLaunch .btn{background:var(--revgreen)}
+.review9 #backTop{margin-top:16px}
+@media(max-width:940px){
+ .review9{--revedge:16px}
+ .review9 .revLabels,.review9 .reviewItem9>summary{grid-template-columns:56px minmax(0,1.2fr) minmax(0,3fr) minmax(98px,1.15fr) 10px;gap:11px}
+ .review9 .reviewItem9>summary{font-size:14px}
+ .review9 .reviewItem9 .route{font-size:11px}
+}
+@media(max-width:760px){
+ .review9{--revedge:14px}
+ .review9 .revHeading{margin-bottom:5px}
+ .review9 .revHeading h2{font-size:24px}
+ .review9 .revHeading small{display:block;margin:4px 0 0}
+ .review9 #teamSummary .revSplit{font-size:13px;margin:4px 0}
+ .review9 #teamSummary{gap:5px;margin-bottom:12px}
+ .review9 #teamSummary button[aria-pressed]{font-size:13px;padding:7px 10px}
+ .review9 #reviewHit{font-size:16px}
+ .review9 .revBar{padding-block:10px 8px}
+ .review9 .revBar .textAction{font-size:13px}
+ .review9 .filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:5px}
+ .review9 .filters label:first-child{grid-column:1/-1}
+ .review9 .filters :is(select,input){font-size:16px}
+ .review9 .reviewTools{gap:1px 12px}
+ .review9 .reviewTools .revLong{display:none}
+ .review9 .revPanel{border-radius:13px}
+ .review9 .revLabels{display:none}
+ .review9 .reviewItem9>summary{grid-template-columns:minmax(0,1fr) auto 14px;grid-template-areas:'med day arr' 'ttl ttl arr' 'tag tag arr';gap:6px 7px;padding-block:13px}
+ .review9 .reviewItem9>summary:after{grid-area:arr}
+ .review9 .revMedium{grid-area:med;font-size:12px;color:var(--revmut)}
+ .review9 .revMedium small{display:inline;margin:0 0 0 6px}
+ .review9 .revWhen{grid-area:day;font-size:12px}
+ .review9 .revTopic{grid-area:ttl}
+ .review9 .reviewItem9 .route{grid-area:tag;padding:3px 7px}
+}
+@media(max-width:365px){
+ .review9{--revedge:11px}
+ .review9 #teamSummary button[aria-pressed]{font-size:12px;padding:7px 8px}
+ .review9 #reviewHit{font-size:15px}
+}
+
 </style>
 </head>
 <body>
 <header>
   <div class="hrow">
-    <div class="brand">Monatsbericht<small id="sub">Monitoring</small></div>
-    <select class="month" id="month" onchange="pickMonth(this.value)" aria-label="Monat"></select>
+    <div class="brand"><div class="mark9" aria-hidden="true"><i></i><i></i><i></i></div><span id="sub">TE Monitoring</span></div>
+    <nav id="nav" aria-label="Hauptnavigation"></nav>
+    <div class="actions9">
+      <div id="monthDock9"><select class="month" id="month" onchange="pickMonth(this.value)" aria-label="Monat"></select></div>
+      <button id="reload9" onclick="loadAll()" aria-label="Aktualisieren" title="Aktualisieren" hidden></button>
+      <div id="more9">
+        <button id="moreToggle" aria-controls="moreMenu" aria-expanded="false" aria-label="Mehr" onclick="setMenu9(this.getAttribute('aria-expanded')!=='true')">Mehr</button>
+        <div id="moreMenu" hidden></div>
+      </div>
+    </div>
   </div>
-  <nav id="nav"></nav>
 </header>
 <main id="main"></main>
 <div class="bar hide" id="bar"></div>
 
+<dialog id="articleDialog9" aria-labelledby="articleTitle9" onclose="this.replaceChildren()"></dialog>
 <dialog id="assistDialog" aria-labelledby="asHeadline"></dialog>
 <script>
 // Die App zeigt den Stand aus dem privaten Repository und schreibt Eingaben dorthin zurück.
@@ -752,21 +1121,30 @@ function teamMessages(){
     ${rows.length?`<details class="archive" ${rows.slice(0,3).some(r=>r.status!=="accepted")?"open":""}><summary>Rückmeldungen zu den Eingaben (${rows.length})</summary>${rows.map(r=>line(r)).join("")}</details>`:""}</div>`;
 }
 function teamDashboard(){
-  const {te,agent,pending}=teamGroups();
-  const mine=te.filter(c=>teamLock(c.item_key)).length;
+  const {te,agent,pending}=teamGroups(),n=S.cases.length;
+  const held=te.filter(c=>teamLock(c.item_key)).length;
   const hints=agent.filter(c=>c.index).length;
   const delayed=pending.some(p=>teamNow()-Date.parse(p.at)>20*60e3);
-  const n=S.cases.length;
   const waiting=S.cases.filter(c=>S.sent.keys[c.item_key]).length;
-  return `<section class="card taskPanel"><div class="row leadRow"><h2>Prüfliste · ${n} ${n===1?"Eintrag":"Einträge"} insgesamt</h2>
-    <button class="textAction" onclick="loadAll()">Aktualisieren</button></div>
-    <div class="taskCounts">
-    <button onclick="teamGo('te')"><strong id="teamTE">${te.length}</strong><b>Offen für TE</b><span>${mine?mine+" davon in Bearbeitung":te.length?"Aufgaben ansehen":"Alles erledigt"}</span></button>
-    <button onclick="teamGo('agent')"><strong id="teamAgent">${agent.length}</strong><b>Beim Agenten</b><span>${hints?agent.length-hints+" Fälle · "+hints+" Recherchehinweis"+(hints===1?"":"e"):"Keine Aufgabe für TE"}</span></button>
-    <button ${pending.length||teamRows().length?"":'disabled style="cursor:default"'} onclick="focusEntry('teamMessages')"><strong id="teamPending">${pending.length}</strong><b>Eingereicht</b><span>${delayed?"Bestätigung überfällig":pending.length?"Bestätigung steht aus":"Keine Bestätigung offen"}</span></button></div>
-    ${delayed?'<p class="msg m-warn">Eingaben warten seit mehr als 20 Minuten auf Bestätigung. Bitte den Import prüfen und nichts erneut einreichen.</p>':""}
-    <div class="row leadRow"><span class="note">${te.length?"Die Prüfliste öffnet zuerst die Aufgaben für TE.":agent.length?"Die Nachrecherche liegt beim Agenten.":"Keine offenen Aufgaben für TE."}${pending.length>waiting?" Eingereichte Nachträge stehen außerhalb der Prüfliste.":""}</span>
-    <button class="textAction" onclick="teamGo('')">Alle ${n} anzeigen</button></div></section>`;
+  const done=n-te.length-agent.length-waiting;
+  const pendingLink=pending.length||teamRows().length;
+  const notice=`<button class="pending9" onclick="focusEntry('teamMessages')" ${pendingLink?"":"disabled"}><strong id="teamPending">${pending.length}</strong> eingereicht${pendingLink?icon9("right"):""}</button>`;
+  return `<section class="task9" aria-label="Zuständigkeiten">
+    <div class="split9">${icon9("todo")}<div class="parts9">
+    <button onclick="teamGo('')">Prüfliste · <b>${n}</b> ${n===1?"Eintrag":"Einträge"}</button>
+    <button onclick="teamGo('te')"><b>${te.length}</b> für TE</button>
+    <button onclick="teamGo('agent')"><b id="teamAgent">${agent.length}</b> beim Agenten</button>
+    ${waiting?`<button onclick="teamGo('pending')"><b>${waiting}</b> eingereicht</button>`:""}
+    ${done>0?`<span>${done} übernommen</span>`:""}</div>
+    <button class="explain9" aria-controls="splitInfo9" aria-expanded="false" onclick="const b=document.getElementById('splitInfo9');b.hidden=!b.hidden;this.setAttribute('aria-expanded',String(!b.hidden))">Aufteilung ${icon9("down")}</button></div>
+    <div id="splitInfo9" hidden><p>${te.length?"Die Prüfliste öffnet zuerst die Aufgaben für TE.":"Keine offenen Aufgaben für TE."}${held?" Davon in Bearbeitung bei TE: "+held+".":""}
+    ${agent.length?" Beim Agenten liegen "+(agent.length-hints)+(agent.length-hints===1?" Fall":" Fälle")+" · "+hints+" Recherchehinweis"+(hints===1?"":"e")+".":""}
+    ${pending.length>waiting?" Eingereichte Nachträge stehen außerhalb der Prüfliste.":""}
+    ${countOpen()>n?" Für weitere Einträge aus einem älteren Stand fehlen die Einzelangaben.":""}</p>
+    <div class="row"><button class="textAction" onclick="teamGo('')">Alle ${n} anzeigen</button>
+    <button class="textAction" onclick="go('add')">Nachtrag hinzufügen</button></div></div>
+    ${pendingLink?`<div class="pendingLine9">${notice}${pending.length?" · Bestätigung steht aus":" · Rückmeldungen ansehen"}</div>`:'<div hidden>'+notice+'</div>'}
+    ${delayed?'<p class="msg m-warn">Eingaben warten seit mehr als 20 Minuten auf Bestätigung. Bitte den Import prüfen und nichts erneut einreichen.</p>':""}</section>`;
 }
 function teamPoll(){
   if(!token()||S.loading||!S.status||S.saving||teamBusy||S.tab==="access")return;
@@ -804,8 +1182,8 @@ function teamPoll(){
       const empty=document.getElementById("noHits");if(empty)empty.hidden=S.cases.some(matchCase);
       const input=document.getElementById("reviewHit");if(input)input.textContent=listCount();
     }
-    const nav=document.querySelector("#nav button:nth-child(2)");
-    if(nav){const n=S.status?.versandt_am?0:teamGroups().te.length;nav.innerHTML="Prüfliste"+(n?'<span class="cnt">'+n+' TE</span>':"");}
+    const nav=document.getElementById("navTE9");
+    if(nav)nav.innerHTML=navCount9();
     teamNotice(teamChanged?"Neuer Monatsstand verfügbar. Deine Entwürfe bleiben beim Neuladen erhalten.":"");
     if(!assistState?.busy&&assistState?.key&&(teamForeign(assistState.key)||S.sent.keys[assistState.key]||teamDone(assistState.key)))
       asError("Dieser Fall wird schon bearbeitet oder wurde eingereicht. Bitte den Stand neu laden.");
@@ -821,12 +1199,14 @@ function teamPoll(){
 function teamSummary(){
   const {te,agent}=teamGroups(),n=S.cases.length;
   const waiting=S.cases.filter(c=>S.sent.keys[c.item_key]).length;
+  const hints=agent.filter(c=>c.index).length,searches=agent.length-hints;
+  const parts=[searches?searches+(searches===1?" Nachrecherche":" Nachrecherchen"):"",hints?hints+(hints===1?" Recherchehinweis":" Recherchehinweise"):""].filter(Boolean);
   const category=(group,label)=>`<button aria-pressed="${(S.filters.group||"")===group}" onclick="teamGo('${group}')">${label}</button>`;
   return `<div id="teamSummary" class="teamSummary" role="group" aria-label="Prüfliste filtern">
+    <p class="revSplit"><b>${te.length?te.length+(te.length===1?" Entscheidung":" Entscheidungen"):"Keine offene Entscheidung"} für TE.</b>${parts.length?" Beim Agenten "+(agent.length===1?"liegt ":"liegen ")+parts.join(" und ")+".":""}</p>
     ${category("te",te.length+" für TE")}${category("agent",agent.length+" beim Agenten")}
     ${waiting||S.filters.group==="pending"?category("pending",waiting+" eingereicht"):""}
-    ${category("","Alle "+n)}
-    <button class="textAction" onclick="loadAll()">Neu laden</button></div>`;
+    ${category("","Alle "+n)}</div>`;
 }
 for(const t of ["pointerdown","keydown","input"])document.addEventListener(t,()=>{teamActive=Date.now();},{passive:true});
 function refreshDashboard(){
@@ -856,7 +1236,7 @@ async function loadAll(){
     S.month=(S.index.find(m=>m.month===keep)||S.index.find(m=>!m.versandt_am)||S.index[0]||{}).month||"";
     await loadMonth();
   }catch(e){
-    S.err=e.code==="notoken"?"":e.code==="auth"?"Der Schlüssel ist ungültig oder abgelaufen. Bitte im Tab Zugang einen neuen eintragen.":
+    S.err=e.code==="notoken"?"":e.code==="auth"?"Der Schlüssel ist ungültig oder abgelaufen. Bitte unter Mehr › Zugang einen neuen eintragen.":
       e.code==="404"&&!S.month?"Noch keine Monatsdaten vorhanden. Sie erscheinen nach dem nächsten Monatslauf.":"Laden fehlgeschlagen: "+e.message;
     if(e.code==="notoken"||e.code==="auth")S.tab="access";
   }
@@ -959,14 +1339,87 @@ function saveDraft(){
 }
 function nDraft(){return Object.keys(S.draft.d).length+S.draft.a.length;}
 
+/* Dashboard und Navigation. Die Monatsdaten kommen ausschließlich aus der bestehenden Sitzung. */
+const icons9={
+grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+ check:'<path d="m5 12 4 4L19 6"/>',
+ todo:'<path d="M8 5H5v16h14V5h-3M8 13l3 3 5-6"/><rect x="8" y="3" width="8" height="4" rx="1"/>',
+ compare:'<path d="M3 7h17l-4-4M21 17H4l4 4"/>',
+ bars:'<path d="M4 20V10m8 10V4m8 16v-7M2 20h20"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/>',
+ article:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/>',
+ right:'<path d="m9 6 6 6-6 6"/>',left:'<path d="m15 6-6 6 6 6"/>',
+ arrow:'<path d="M3 12h17m-7-7 7 7-7 7"/>',
+ x:'<path d="M6 6l12 12M18 6 6 18"/>',
+ search:'<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
+ reload:'<path d="M20 6v5h-5M4 18v-5h5M5 8a8 8 0 0 1 14 0l1 3M4 13l1 3a8 8 0 0 0 14 0"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',
+ more:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+ external:'<path d="M7 17 17 7M7 7h10v10"/>',
+ add:'<path d="M12 4v16M4 12h16"/>',
+ person:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>'
+};
+const icon9=name=>'<svg class="icon9" aria-hidden="true" viewBox="0 0 24 24">'+icons9[name]+'</svg>';
+function setMenu9(open){
+  const button=document.getElementById("moreToggle"),menu=document.getElementById("moreMenu");
+  if(!button||!menu)return;
+  button.setAttribute("aria-expanded",String(!!open));menu.hidden=!open;
+}
+document.addEventListener("click",e=>{if(!e.target.closest?.("#more9"))setMenu9(false)});
+document.addEventListener("focusin",e=>{if(!e.target.closest?.("#more9"))setMenu9(false)});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&document.getElementById("moreToggle")?.getAttribute("aria-expanded")==="true"){
+    setMenu9(false);document.getElementById("moreToggle").focus();
+  }
+});
+function navCount9(){
+  const n=S.status&&!S.status.versandt_am?teamGroups().te.length:0;
+  return n?'<span class="cnt" aria-label="'+n+' für TE">'+n+'</span>':"";
+}
+function shell9(){
+  const $=id=>document.getElementById(id);
+  const primary=[["home","Übersicht","grid"],["cases","Prüfliste","todo"],["hits","Abgleich","compare"],["report","Bericht","bars"]];
+  const extra=[["add","Nachtrag","add"],["overview","Monatsanalyse","bars"],["control","Kontrolle","check"],["access","Zugang","person"]];
+  const ready=!!S.status&&!!token(),idle=!S.saving&&!S.loading;
+  const tabs=(a)=>a.map(([k,label,icon])=>{
+    const alt=k==="home"&&allAlerts().length?'<span class="cnt al" aria-label="Handlungsbedarf">!</span>':
+      k==="add"&&S.draft.a.length?'<span class="cnt">'+S.draft.a.length+'</span>':"";
+    const flag=k==="cases"?'<span id="navTE9">'+navCount9()+'</span>':alt;
+    return `<button ${S.tab===k?'class="on" aria-current="page"':""} onclick="navTo('${k}')" ${(!ready&&k!=="access"&&k!=="home")||!idle?"disabled":""}>${icon9(icon)}${label}${flag}</button>`;
+  }).join("");
+  $("nav").innerHTML=tabs(primary);
+  $("moreMenu").innerHTML=tabs(extra);
+  $("moreToggle").classList.toggle("on",extra.some(([k])=>S.tab===k));
+  $("moreToggle").innerHTML=icon9("more")+'<span>Mehr</span>'+(ready&&S.draft.a.length?'<i aria-label="Nachtrag als Entwurf"></i>':"");
+  $("moreToggle").disabled=!idle;
+  setMenu9(false);
+  $("sub").innerHTML=ready?'BlackRock <small>DACH</small>':'TE Monitoring';
+  $("reload9").innerHTML=icon9("reload");
+  $("reload9").hidden=S.tab!=="home"||!ready;$("reload9").disabled=!idle;
+  $("monthDock9").appendChild($("month"));
+  $("monthDock9").hidden=!token()||!S.index.length||S.tab==="home"&&ready;
+  $("main").dataset.view=S.tab;
+  document.body.classList.toggle("guest9",!token()||!ready&&!S.index.length&&S.tab==="access");
+}
+function monthHeading9(s){
+  const r=stat7(),stamp=articleTime(s.built_at);
+  const problem=r.late?"Bestätigung überfällig":r.stale?"Recherche nicht aktuell":r.hard?"Abweichungen prüfen":r.incomplete?"Prüfstand unvollständig":r.low?"Minutenreserve erreicht":"";
+  const label=s.month_de||S.month;
+  return `<div class="title9"><div><div class="eyebrow9">Medienmonitoring</div>
+    <h1 id="monthHeading9">${esc(label)}${icon9("down")}</h1></div>
+    <div class="time9"><span>${icon9("clock")}${Number.isFinite(stamp)?"Datenstand "+articleStamp(stamp)+" Uhr":"Datenstand fehlt"}</span>
+    ${problem&&!s.versandt_am?`<button class="status9" onclick="ctrlOpen7('${r.hard&&!r.stale&&!r.late?"quality":"operations"}')">${esc(problem)}${icon9("right")}</button>`:""}</div></div>`;
+}
+
 // ---------- Darstellung
 function render(){
+  const dialog=document.getElementById("articleDialog9");
+  if(dialog?.open&&(!token()||S.loading||S.tab!=="home"))dialog.close();
   const m=document.getElementById("month");
   m.disabled=S.loading||S.saving;
   m.innerHTML=S.index.map(x=>`<option value="${esc(x.month)}"${x.month===S.month?" selected":""}>${esc(x.month_de||x.month)}</option>`).join("")||`<option>–</option>`;
-  document.getElementById("sub").textContent=S.status?`BlackRock DACH · ${S.status.month_de}`:"Monitoring";
-  const tabs=[["home","Start",allAlerts().length?"!":0],["cases","Prüfliste",S.status?.versandt_am?0:teamGroups().te.length],["add","Nachtrag",S.draft.a.length],["hits","Abgleich"],["overview","Überblick"],["control","Kontrolle"],["report","Bericht"],["access","Zugang"]];
-  document.getElementById("nav").innerHTML=tabs.map(([k,l,n])=>`<button class="${S.tab===k?"on":""}" onclick="navTo('${k}')">${l}${n?`<span class="cnt${n==="!"?" al":""}">${n}${k==="cases"?" TE":""}</span>`:""}</button>`).join("");
+  shell9();
   const el=document.getElementById("main");
   let h=S.flash?`<div class="msg m-ok">${esc(S.flash)}</div>`:"";
   const notice=teamProblem||(teamChanged?"Neuer Monatsstand verfügbar. Deine Entwürfe bleiben beim Neuladen erhalten.":"");
@@ -976,7 +1429,9 @@ function render(){
   if(S.loading)h+=`<div class="card note">Lade …</div>`;
   else if(!S.status&&S.tab!=="access"&&token())h+='<div class="card"><button class="ghost" onclick="loadAll()">Neu laden</button></div>';
   else h+=({home:vHome,hits:vHits,overview:vOverview7,control:vControl7,cases:vCases,add:vAdd,report:vReport,access:vAccess}[S.tab]||vHome)();
-  el.innerHTML=h;renderBar();
+  el.innerHTML=h;
+  const heading=document.getElementById("monthHeading9");if(heading)heading.appendChild(m);
+  renderBar();
 }
 function navTo(t){
   if(t!=="cases")return go(t);
@@ -1121,36 +1576,50 @@ function applyFilter(k,v){
   document.getElementById("reviewHit").textContent=listCount();
   const summary=document.getElementById("teamSummary");if(summary)summary.outerHTML=teamSummary();
   document.getElementById("noHits").hidden=!!shown;
+  if(shown===1&&S.filters.q.trim()){
+    const single=document.querySelector(".review9 .case:not([hidden]) .reviewItem9");
+    if(single)single.open=true;
+  }
   renderBar();
 }
 function resetList(){S.filters=cleanFilters();render();window.scrollTo(0,0);}
 function jumpCase(i){
-  S.filters=cleanFilters();go("cases");focusEntry("decision-"+i);
+  S.filters=cleanFilters();go("cases");
+  const item=document.querySelector("#decision-"+i+" .reviewItem9");
+  if(item)item.open=true;
+  focusEntry("decision-"+i);
 }
 function showDrafts(){
   S.filters={...cleanFilters(),draft:true};go("cases");
   const pending=pendingDrafts();
   if(pending.length===1)revealDecision(pending[0].item_key);
 }
-function reviewHeader(){
+function reviewHeader(cards){
   const f=S.filters,n=countOpen();
   const priorities=["1","2","3","none"].filter(p=>S.cases.some(c=>(c.priority||"none")===p));
   const routes=[...new Set(S.cases.map(c=>c.route))].sort();
-  return `<section class="card listHead" id="reviewStart">
-    <div class="row leadRow"><h2>Prüfliste · ${esc(S.status.month_de)}</h2><strong id="reviewHit" aria-live="polite">${listCount()}</strong></div>
+  return `<section class="listHead" id="reviewStart">
+    <div class="revHeading"><h2>Prüfliste <small>${esc(S.status.month_de)}</small></h2>
+      <button class="textAction" onclick="loadAll()">Neu laden</button></div>
     ${n>S.cases.length?'<p class="msg m-warn">In diesem älteren Monatsstand fehlen Einzeldaten. Die Gesamtzahl enthält auch diese Fälle.</p>':""}
-    ${n?`${teamSummary()}<div class="filters">
-       <label class="f">Suche<input id="reviewQuery" type="search" value="${esc(f.q)}" placeholder="Medium, Titel, Datum oder #Nr." oninput="applyFilter('q',this.value)"></label>
-       <label class="f">Priorität<select id="reviewPriority" onchange="applyFilter('priority',this.value)">${opts(priorities.map(p=>[p,p==="none"?"Ohne Priorität":"Priorität "+p]),f.priority,"Alle")}</select></label>
-       <label class="f">Rechercheweg<select id="reviewRoute" onchange="applyFilter('route',this.value)">${opts(routes.map(v=>[v,v==="Agent"?"Beim Agenten":v]),f.route,"Alle")}</select></label>
-       <button class="ghost" onclick="resetList()">Zurücksetzen</button></div>
-       <div class="row reviewTools"><label><input id="reviewDraft" type="checkbox" ${f.draft?"checked":""} onchange="applyFilter('draft',this.checked)"> Nur Entwürfe</label>
-       ${S.counts.unified?`<button class="textAction" onclick="dl('pruefliste')">Prüfliste als Excel</button>`:""}
-       <button class="textAction" onclick="go('hits')">Trefferlisten abgleichen</button></div>
-       <p class="note">Die Überschrift öffnet das Original. Lass den Artikel auswerten oder entscheide selbst. Ein Vorschlag wird erst nach deiner Bestätigung übernommen.${S.cases.some(c=>c.agent)?" Für Einträge beim Agenten ist keine manuelle Prüfung nötig.":""}</p>
-       ${S.filters.group==="pending"?teamMessages():""}`:""}
+    ${n?teamSummary():'<p class="note">Keine offenen Prüffälle für diesen Monat.</p>'}
+    ${S.filters.group==="pending"?teamMessages():""}
   </section>
-    <div id="noHits" class="card" ${!n||S.cases.some(matchCase)?"hidden":""}>Keine passenden Fälle. <button class="ghost" onclick="resetList()">Alle anzeigen</button></div>`;
+  <div class="revPanel" ${n?"":"hidden"}>
+    <div class="revBar">
+      <div class="revFilterHead"><strong id="reviewHit" aria-live="polite">${listCount()}</strong><button class="textAction" onclick="resetList()">Zurücksetzen</button></div>
+      <div class="filters">
+        <label class="f">Suche<input id="reviewQuery" type="search" value="${esc(f.q)}" placeholder="Medium, Titel, Datum oder #Nr." oninput="applyFilter('q',this.value)"></label>
+        <label class="f">Priorität<select id="reviewPriority" onchange="applyFilter('priority',this.value)">${opts(priorities.map(p=>[p,p==="none"?"Ohne Priorität":"Priorität "+p]),f.priority,"Alle")}</select></label>
+        <label class="f">Prüfort<select id="reviewRoute" onchange="applyFilter('route',this.value)">${opts(routes.map(v=>[v,v==="Agent"?"Beim Agenten":v]),f.route,"Alle")}</select></label>
+      </div>
+      <div class="row reviewTools"><label><input id="reviewDraft" type="checkbox" ${f.draft?"checked":""} onchange="applyFilter('draft',this.checked)"> Nur Entwürfe</label>
+        ${S.counts.unified?`<button class="textAction" aria-label="Prüfliste als Excel" onclick="dl('pruefliste')"><span class="revLong">Prüfliste als </span>Excel</button>`:""}
+        <button class="textAction" aria-label="Trefferlisten abgleichen" onclick="go('hits')">Zum Abgleich</button></div>
+    </div>
+    <div class="revLabels" aria-hidden="true"><span>Datum</span><span>Medium</span><span>Prüfauftrag</span><span>Prüfung</span></div>
+    <div id="noHits" ${!n||S.cases.some(matchCase)?"hidden":""}>Keine passenden Fälle. <button class="ghost" onclick="resetList()">Alle anzeigen</button></div>
+    ${cards}</div>`;
 }
 function priorEvidence(){
   const closed=S.research.filter(x=>x.live==="resolved"||x.live==="lead");
@@ -1216,46 +1685,81 @@ function articleRows(data){
   }).sort((a,b)=>(articleTime(b.added_at)||0)-(articleTime(a.added_at)||0)||
     String(b.d||"").localeCompare(a.d||"")||String(a.m||"").localeCompare(b.m||"","de"));
   const shown=rows.slice(0,f.limit),filtered=terms.length||f.kind||f.market;
-  const label={month:"Monatsübersicht",recent:"Neu aufgenommen",report:"Zählen im Report"}[f.view];
-  const head=`<div class="articleMeta"><span class="note" role="status">${label} · ${filtered?rows.length+" von "+list.length:list.length+(list.length===1?" Beitrag":" Beiträge")}</span>
-    ${filtered?'<button class="textAction" onclick="articleChoose(S.articles.view)">Filter löschen</button>':""}</div>`;
-  if(!rows.length)return (filtered?head:"")+'<p class="note">'+(filtered?"Keine passenden Beiträge.":f.view==="recent"?
+  const activeFilters=[f.market,f.kind===ARTICLE_CORE?"Im Report":f.kind].filter(Boolean).join(" · ");
+  const head=filtered?`<div class="articleMeta"><span class="note" role="status">${rows.length} von ${list.length}${activeFilters?" · "+esc(activeFilters):""}</span>
+      <button class="textAction" onclick="articleChoose(S.articles.view)">Filter löschen</button></div>`:"";
+  if(!rows.length)return head+'<p class="note empty9">'+(filtered?"Keine passenden Beiträge.":f.view==="recent"?
     (data.uncertain?"Keine Neuzugänge mit belegter Aufnahmezeit.":"In den letzten 24 Stunden wurde für diesen Monat kein Artikel neu aufgenommen."):"Für diese Ansicht sind noch keine Beiträge erfasst.")+'</p>';
-  return head+shown.map(r=>{
+  return head+'<div class="cols9" aria-hidden="true"><span>Datum</span><span>Medium</span><span>Artikel</span><span>Einordnung</span></div>'+shown.map(r=>{
     const t=articleTime(r.added_at),market=medInfo(r.m)?.mk;
     const when=t<=data.built&&t<=teamNow()?articleStamp(t):"";
     const type=r.e===ARTICLE_CORE?"Im Report":r.e||"Ohne Einordnung";
     const title=r.t||"Beitrag Nr. "+r.nr;
-    return `<article class="articleRow"><div><b>${esc(r.m||"Medium fehlt")}${market?" · "+esc(market):""}</b>
-      <time title="Erschienen">${esc(fDate(r.d)||"Datum fehlt")}</time></div>
-      <div>${sourceLink(r.u,title)}<div class="entryInfo">
-      <span class="pill ${r.e===ARTICLE_CORE?"p-ok":"p-mut"}">${esc(type)}</span>
-      ${when?`<span class="${fresh.has(r.k)?"fresh":""}">${fresh.has(r.k)?"Neu · ":""}Aufgenommen am ${when} Uhr</span>`:""}
-      </div></div></article>`;
+    const url=safeUrl(r.u);
+    return `<article class="articleRow">
+      <time title="Erschienen" aria-label="Erschienen ${esc(fDate(r.d))}">${esc(fDate(r.d)||"Datum fehlt")}</time>
+      <div class="medium9">${esc(r.m||"Medium fehlt")}${market?"<small>"+esc(market)+"</small>":""}</div>
+      <div class="headline9">${url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`:esc(title)}
+        ${when?`<div class="when9 ${fresh.has(r.k)?"fresh":""}">${fresh.has(r.k)?"Neu · ":""}Aufgenommen am ${when} Uhr</div>`:""}</div>
+      <span class="tag9 ${r.e===ARTICLE_CORE?"yes9":""}">${r.e===ARTICLE_CORE?icon9("check"):""}${esc(type)}</span>
+      <button class="openArticle9" data-article="${esc(r.k)}" onclick="openArticle9(this)" aria-label="Details zu ${esc(title)}">${icon9("right")}</button>
+      </article>`;
   }).join("")+(rows.length>shown.length?`<div class="articlePage"><span class="note">${shown.length} von ${rows.length}</span>
-      ${rows.length-shown.length>25?'<button class="ghost" onclick="articleMore(false)">Weitere 25</button>':""}
-      <button class="ghost" onclick="articleMore(true)">Alle ${rows.length} anzeigen</button></div>`:"");
+    ${rows.length-shown.length>25?'<button class="ghost" onclick="articleMore(false)">Weitere 25</button>':""}
+    <button class="ghost" onclick="articleMore(true)">Alle ${rows.length} anzeigen</button></div>`:"");
 }
 function articlePanel(){
   const d=articleData(),f=articleState(d),search=articleTime(S.status.last_search_at);
-  const title=`<div class="row leadRow"><h2>Artikel · ${esc(S.status.month_de)}</h2>
-      <span class="note">${Number.isFinite(d.built)?"Stand "+articleStamp(d.built)+" Uhr":"Datenstand fehlt"}</span></div>`;
-  if(d.invalid)return `<section class="card" id="articlePanel" data-window="${articleWindow(d)}">${title}<div class="msg m-warn">Artikelliste und Monatszahlen sind unvollständig oder stimmen nicht überein. <button class="textAction" onclick="loadAll()">Neu laden</button></div></section>`;
-  const tab=(v,n,label)=>`<button data-articles="${v}" aria-pressed="${v===f.view}" aria-controls="articleRows" onclick="articleChoose('${v}')"><strong>${n}</strong>${label}</button>`;
+  const closed=S.status.versandt_am,te=teamGroups().te;
+  const section=`<section id="articlePanel" data-window="${articleWindow(d)}" aria-label="Monatsstand">`;
+  const tasks=closed?`<div class="msg m-ok">Bericht versandt am ${esc(fDate(closed))}. Dieser Monat ist abgeschlossen.</div>`:teamDashboard();
+  if(d.invalid)return section+`<div class="msg m-warn">Artikelliste und Monatszahlen sind unvollständig oder stimmen nicht überein. <button class="textAction" onclick="loadAll()">Neu laden</button></div>${tasks}</section>`;
+  const tab=(v,n,label,icon,sub)=>`<button data-articles="${v}" aria-pressed="${v===f.view}" aria-controls="articleRows" onclick="articleChoose('${v}')"><strong>${n}</strong>${n==="–"?'<b class="unknown9">Unbekannt</b>':""}<span>${label}${icon9(icon)}</span><small>${sub}</small></button>`;
   const recent=d.stale?"–":d.uncertain?(d.recent.length?"≥ "+d.recent.length:"–"):d.recent.length;
   const hint=d.stale?"In den letzten 24 Stunden wurde die Liste nicht aktualisiert. Neue Artikel lassen sich für diesen Zeitraum nicht verlässlich ausweisen.":d.uncertain?
     "Für ältere Einträge fehlt die genaue Aufnahmezeit. Unter „Neu“ stehen nur belegte Neuzugänge.":"„Neu“ zeigt die erste Aufnahme in diesen Monat. Das Datum beim Medium ist der Erscheinungstag.";
   const markets=[...new Set(d.rows.map(r=>medInfo(r.m)?.mk).filter(Boolean))].sort();
   const kinds=[...new Set(d.rows.map(r=>r.e).filter(Boolean))].sort();
-  return `<section class="card" id="articlePanel" data-window="${articleWindow(d)}">${title}
-    <div class="articleTabs" role="group" aria-label="Artikelansicht">
-    ${tab("recent",recent,"Neu in 24 Std.")}${tab("month",d.rows.length,"Gesamter Monat")}${tab("report",d.report.length,"Davon im Report")}</div>
-    <div class="articleHint ${d.stale||d.uncertain||search<teamNow()-ARTICLE_DAY?"warn":""}">${hint}${Number.isFinite(search)?" Letzte Mediensuche am "+articleStamp(search)+" Uhr.":""}</div>
-    ${f.view==="recent"&&d.stale?"":`<div class="articleTools">
-      <input type="search" id="articleSearch" aria-label="Artikel suchen" placeholder="Medium, Titel oder Datum suchen" value="${esc(f.q)}" oninput="articleFilter('q',this.value)">
-      <select aria-label="Markt" onchange="articleFilter('market',this.value)">${opts(markets.map(x=>[x,x]),f.market,"Alle Märkte")}</select>
-      <select aria-label="Einordnung" ${f.view==="report"?"disabled":""} onchange="articleFilter('kind',this.value)">${opts(kinds.map(x=>[x,x===ARTICLE_CORE?"Im Report":x]),f.view==="report"?ARTICLE_CORE:f.kind,"Alle Kategorien")}</select></div>`}
-    <div id="articleRows">${articleRows(d)}</div></section>`;
+  const title={month:"Monatsübersicht",recent:"Neu in 24 Stunden",report:"Im Report"}[f.view];
+  const count=f.view==="report"?d.report.length:f.view==="recent"?recent:d.rows.length;
+  const held=te.filter(c=>teamLock(c.item_key)).length;
+  return section+`<div class="metrics9" role="group" aria-label="Artikelansicht und Aufgaben">
+    ${tab("recent",recent,"Neu in 24 Std.","clock",d.stale?"Stand veraltet":d.uncertain?"Aufnahmezeit fehlt":"Nach Aufnahmezeit")}
+    ${tab("month",d.rows.length,"Im Monat erfasst","article","Alle Beiträge")}
+    ${tab("report",d.report.length,"Davon im Report","bars",d.rows.length?Math.round(100*d.report.length/d.rows.length)+" % aller Beiträge":"Noch keine Beiträge")}
+    ${closed?`<button class="cta9" onclick="go('report')"><span>Abgeschlossen ${icon9("check")}</span><b>Versandt</b><small>Zum Bericht ${icon9("arrow")}</small></button>`:
+    `<button class="cta9" onclick="teamGo('te')"><span>Offen für TE ${icon9("todo")}</span><strong id="teamTE">${te.length}</strong><small>${held?held+" in Bearbeitung":te.length?"Jetzt prüfen":"Alles erledigt"} ${icon9("arrow")}</small></button>`}</div>
+    ${tasks}
+    <section class="list9">
+      <div class="tools9"><h2>${title} <small>${count==="–"?"":count}</small></h2>
+      ${f.view==="recent"&&d.stale?"":`<div class="articleTools">
+      <label>${icon9("search")}<input type="search" id="articleSearch" aria-label="Artikel suchen" placeholder="Suche" title="Nach Titel, Medium oder Datum suchen" value="${esc(f.q)}" oninput="articleFilter('q',this.value)"></label>
+      <select aria-label="Markt" onchange="articleFilter('market',this.value)">${opts(markets.map(x=>[x,x]),f.market,"Land")}</select>
+      ${f.view==="report"?"":`<select aria-label="Einordnung" onchange="articleFilter('kind',this.value)">${opts(kinds.map(x=>[x,x===ARTICLE_CORE?"Im Report":x]),f.kind,"Kategorie")}</select>`}</div>`}</div>
+      ${f.view==="recent"?`<div class="articleHint ${d.stale||d.uncertain||search<teamNow()-ARTICLE_DAY?"warn":""}">${hint}${Number.isFinite(search)?" Letzte Mediensuche am "+articleStamp(search)+" Uhr.":""}</div>`:""}
+      <div id="articleRows">${articleRows(d)}</div>
+    </section>
+  </section>`;
+}
+function openArticle9(button){
+  if(!token()||!S.status||S.tab!=="home")return;
+  const d=articleData(),r=d.rows.find(item=>item.k===button.dataset.article);
+  if(!r||d.invalid)return;
+  const dialog=document.getElementById("articleDialog9"),time=articleTime(r.added_at);
+  const title=r.t||"Beitrag Nr. "+r.nr,market=medInfo(r.m)?.mk;
+  const fields=[
+    ["Medium",[r.m,market].filter(Boolean).join(" · ")||"Nicht belegt"],
+    ["Erschienen",fDate(r.d)||"Nicht belegt"],
+    ["Aufgenommen",time<=d.built&&time<=teamNow()?articleStamp(time)+" Uhr":"Nicht dokumentiert"],
+    ["Einordnung",r.e||"Nicht belegt"],
+    ["Im Monatsreport",r.e===ARTICLE_CORE?"Ja":"Nein"]
+  ];
+  const url=safeUrl(r.u);
+  dialog.innerHTML=`<div class="detailHeading9"><span>Artikel · ${esc(S.status.month_de||S.month)}</span><button aria-label="Schließen" onclick="this.closest('dialog').close()">${icon9("x")}</button></div>
+    <h2 id="articleTitle9">${esc(title)}</h2>
+    <dl>${fields.map(([name,value])=>`<div><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
+    ${url?`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Original öffnen ${icon9("external")}</a>`:'<p class="note">Kein bestätigter Direktlink vorhanden.</p>'}`;
+  dialog.showModal();dialog.scrollTop=0;
 }
 function articleTick(){
   const el=document.getElementById("articlePanel");
@@ -1273,7 +1777,7 @@ function articleTick(){
 function articleWindow(d){return [d.stale,d.uncertain,d.recent.length].join("/");}
 
 function vHome(){
-  if(!token())return `<div class="card"><h2>Willkommen</h2><p>Für den Start einmal im Tab <b>Zugang</b> Name und Schlüssel eintragen.</p><div class="row" style="margin-top:10px"><button class="btn" onclick="go('access')">Zum Zugang</button></div></div>`;
+  if(!token())return `<div class="card"><h2>Willkommen</h2><p>Für den Start unter <b>Mehr › Zugang</b> Name und Schlüssel eintragen.</p><div class="row" style="margin-top:10px"><button class="btn" onclick="go('access')">Zum Zugang</button></div></div>`;
   const s=S.status;if(!s)return vAlerts();
   const open=teamGroups().te.length;
   const st=(cls,sym,title,text,btn)=>`<div class="step"><div class="dot ${cls}">${sym}</div><div style="flex:1"><b>${title}</b><span class="note">${text}</span>${btn||""}</div></div>`;
@@ -1286,7 +1790,8 @@ function vHome(){
   else if(countOpen())next="Der ältere Monatsstand enthält noch Fälle ohne Einzelangaben.";
   else if(s.bericht_status!=="zur Abnahme")next="Bericht lesen, Takeaway bei Bedarf anpassen und zur Abnahme geben.";
   else next="Der Bericht liegt beim Berater zur Abnahme.";
-  return `${vAlerts()}${controlHome7()}${s.versandt_am?"":teamDashboard()}${articlePanel()}${hitHome()}
+  return `${vAlerts()}${monthHeading9(s)}${articlePanel()}
+  ${controlHome7()}${hitHome()}
   ${teamPending().length||teamRows().length?'<div class="card">'+teamMessages()+'</div>':""}
   <div class="card"><h2>Nächster Schritt</h2><p>${esc(next)}</p></div>
   <div class="card"><h2>Stand ${esc(s.month_de)}</h2>
@@ -1339,7 +1844,18 @@ function caseCard(c){
   const reservation=!sent&&!c.index&&!teamDone(k)?`<div class="teamLease${other?" taken":""}">${teamLeaseText(k)}</div>`:"";
   const title=c.title||"Artikel öffnen";
   const article=safeUrl(c.url)?`<a href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener noreferrer">${esc(title)} <span aria-hidden="true">↗</span></a>`:esc(title);
+  const when=fDate(c.date),market=medInfo(c.medium)?.mk;
+  const marker=teamDone(k)?"Übernommen":sent?"Eingereicht":changed?"Erneut prüfen":other?"In Bearbeitung":mine?"In eigener Bearbeitung":d.z?"Entwurf":prior?"Rückmeldung prüfen":"";
+  const expanded=mine||d.z||document.getElementById?.("decision-"+idx)?.querySelector?.(".reviewItem9")?.open;
   return `<article class="card case${sent?" sent":""}" id="decision-${idx}" data-row="${idx}" ${matchCase(c)?"":"hidden"}>
+   <details class="reviewItem9" ${expanded?"open":""}>
+    <summary>
+      <span class="revWhen" title="${esc(when||"Erscheinungsdatum offen")}">${esc(when&&c.date.startsWith(S.month)?when.slice(0,6):when||"Offen")}</span>
+      <span class="revMedium">${esc(c.display||c.medium||"Medium offen")}${market?`<small>${esc(market)}</small>`:""}</span>
+      <span class="revTopic">${esc(c.title||"Titel noch offen")}${marker?`<small>${esc(marker)}</small>`:""}</span>
+      <span class="route${c.agent?" revAgent":""}">${esc(c.agent?(c.index?"Hinweis":"Nachrecherche"):c.route)}</span>
+    </summary>
+    <div class="revDetail">
    <div class="row leadRow"><div class="pub">${c.nr?`<span class="ref">#${esc(c.nr)}</span>`:""}${esc(c.display||c.medium||"Medium offen")}<span> · ${esc(fDate(c.date)||"Erscheinungsdatum offen")}</span></div>
      <div class="row">${c.priority?`<span class="rank">Priorität ${esc(c.priority)}</span>`:""}<span class="route">${esc(c.agent?"Beim Agenten":c.route)}</span></div></div>
    <h4>${article}</h4>
@@ -1359,6 +1875,8 @@ function caseCard(c){
      <button class="nein${d.z==="nein"?" on":""}" aria-pressed="${d.z==="nein"}" onclick="setZ('${k}','nein')">Nicht erfassen</button>
      <button class="dub${d.z==="Dublette"?" on":""}" aria-pressed="${d.z==="Dublette"}" onclick="setZ('${k}','Dublette')">Dublette</button></div>
      ${d.z&&mine?decisionForm(c,d):""}`}
+     <p class="note">Ein Vorschlag wird erst nach deiner Bestätigung übernommen.</p>
+    </div></details>
   </article>`;
 }
 function caseEntry(c,d){const p=c.proposal||{};return {link:c["Link (Pflicht)"],medium:d.medium??c["Medium (wie in Medien/Aliasse)"],date:d.date??c["Datum (TT.MM.JJJJ)"],
@@ -1371,9 +1889,9 @@ function caseNear(k,j){const c=S.cases.find(x=>x.item_key===k),d=S.draft.d[k];if
 function vCases(){
   if(!S.status)return "";
   if(S.status.versandt_am)return `<div class="card"><h2>Prüfliste</h2><p>Versandt am ${esc(fDate(S.status.versandt_am))}. Dieser Monat ist abgeschlossen.</p>${priorEvidence()}</div>`;
-  return reviewHeader()+S.cases.map(caseCard).join("")+
+  return '<div class="review9">'+reviewHeader(S.cases.map(caseCard).join(""))+
     `<datalist id="media">${S.media.map(m=>`<option value="${esc(m)}"></option>`).join("")}</datalist>
-     <button id="backTop" class="ghost" onclick="window.scrollTo(0,0)">Zurück zu den Filtern</button>${priorEvidence()}`;
+     <button id="backTop" class="ghost" onclick="window.scrollTo(0,0)">Zurück zu den Filtern</button>${priorEvidence()}</div>`;
 }
 function refreshDecision(k){
   const i=S.cases.findIndex(c=>c.item_key===k);
@@ -1393,6 +1911,7 @@ function revealDecision(k,issue){
   if(!form?.closest)return;
   const card=form.closest(".case"),seg=card.querySelector(".seg");
   if(card.hidden)return;
+  const detail=form.closest(".reviewItem9");if(detail)detail.open=true;
   let target=seg.querySelector(".on");
   if(issue){
     clearIssue(form);
@@ -1745,12 +2264,38 @@ function openStatus(){
   const groups=teamGroups(),waiting=S.cases.filter(c=>S.sent.keys[c.item_key]).length;
   return countOpen()?`Prüfliste insgesamt ${countOpen()} · ${groups.te.length} für TE · ${groups.agent.length} beim Agenten${waiting?" · "+waiting+" eingereicht":""}. Weitere Entscheidungen können den Bericht ändern.`:"";
 }
+function reportList9(){
+  if(S.saving||!S.status||articleData().invalid)return;
+  const f=articleState(articleData());
+  Object.assign(f,{view:"report",q:"",kind:"",market:"",limit:8});
+  go("home");
+}
+function report9(){
+  const d=articleData();
+  if(d.invalid)return '<div class="msg m-warn">Die Artikelzahlen konnten nicht abgeglichen werden. Bitte den Monatsstand erneut laden.</div>';
+  const total=d.rows.length,n=d.report.length,parts=new Map();
+  const regions={DE:0,AT:0,CH:0,other:0};
+  for(const r of d.rows){
+    if(r.e!==ARTICLE_CORE){const k=r.e||"Ohne Einordnung";parts.set(k,(parts.get(k)||0)+1);continue;}
+    const m=medInfo(r.m)?.mk||"";
+    regions[m==="AT"||m==="DE"?m:m==="CH"||m.startsWith("CH-")?"CH":"other"]++;
+  }
+  const countries=[["Deutschland","DE"],["Österreich","AT"],["Schweiz","CH"],["Ohne Zuordnung","other"]].filter(([,k])=>k!=="other"||regions[k]);
+  return `<section class="report9" aria-label="Berichtsstand">
+   <div class="card"><h2>Im Report · ${esc(S.status.month_de||S.month)}</h2>
+   <strong>${n} von ${total}</strong><div class="track9"><i style="width:${total?n*100/total:0}%"></i></div>
+   <p class="note">${parts.size?"Weitere Beiträge · ":""}${Array.from(parts,([k,v])=>esc(k)+" ("+v+")").join(" · ")}</p>
+   <button class="textAction" onclick="reportList9()">Beiträge anzeigen ${icon9("right")}</button></div>
+   <div class="card"><h2>Beiträge je Land</h2>
+   ${countries.map(([label,k])=>`<div class="region9"><span>${label}</span><span class="track9"><i style="width:${n?regions[k]*100/n:0}%"></i></span><b>${regions[k]}</b></div>`).join("")}
+   <button class="textAction" onclick="go('overview')">Monatsanalyse ${icon9("right")}</button></div></section>`;
+}
 function vReport(){
   const s=S.status;if(!s)return "";
   const f=s.files||{},tp=s.takeaway_pruefung||{},tkBad=(tp.issues||[]).length,gw=((s.gegenprobe||{}).hinweise)||[],gate=ctrlGate7(),can=!gate.stop;
   const open=teamGroups().te.length;
   const badge=s.bericht_status==="zur Abnahme"?"p-ok":s.bericht_status==="zur Prüfung"?"p-warn":"p-mut";
-  return `<div class="card"><h2>Bericht ${esc(s.month_de)}</h2><p>Status: <span class="pill ${badge}">${esc(s.bericht_status)}</span>${s.bericht_status_von?` <span class="note">${esc(s.bericht_status_von)}, ${fWhen(s.bericht_status_am)}</span>`:""}</p>
+  return `${report9()}<div class="card"><h2>Bericht ${esc(s.month_de)}</h2><p>Status: <span class="pill ${badge}">${esc(s.bericht_status)}</span>${s.bericht_status_von?` <span class="note">${esc(s.bericht_status_von)}, ${fWhen(s.bericht_status_am)}</span>`:""}</p>
    ${!s.versandt_am&&openStatus()?`<div class="msg m-warn" style="margin-top:10px">${esc(openStatus())} <button class="textAction" onclick="S.filters=cleanFilters();go('cases')">Zur Prüfliste</button></div>`:""}
    ${s.ungeprueft?`<div class="msg m-warn" style="margin-top:10px">Die inhaltliche Prüfung ist noch nicht fertig (${s.ungeprueft} Treffer). Der Bericht ist bis dahin nur ein Vorentwurf.</div>`:""}
    ${tkBad?`<div class="msg m-warn" style="margin-top:10px"><b>Takeaway: ${tkBad===1?"eine Aussage stimmt":tkBad+" Aussagen stimmen"} nicht mit den Zahlen überein.</b> Bitte unten korrigieren und speichern. Trifft ein Befund nicht zu, kurz im Original prüfen; die Entscheidung liegt bei TE.<ul>${(tp.issues||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
@@ -1759,7 +2304,7 @@ function vReport(){
    <div class="row" style="margin-top:10px">${f.bericht_pdf?`<button class="btn" onclick="dl('bericht_pdf')">Bericht (PDF)</button>`:""}${f.bericht_pptx?`<button class="ghost" onclick="dl('bericht_pptx')">PowerPoint</button>`:""}
    ${f.datenbank?`<button class="ghost" onclick="dl('datenbank')">Datenbank (Excel)</button>`:""}${f.pruefliste&&S.counts.unified?`<button class="ghost" onclick="dl('pruefliste')">Prüfliste (Excel)</button>`:""}</div></div>
   ${s.versandt_am?"":`<div class="card"><h2>Takeaway</h2><p class="note">Die Kernaussage fasst die wichtigsten Ergebnisse für Deutschland und Österreich, die Schweiz und die kommerziellen Schwerpunkte zusammen. Änderungen bitte auf Englisch, höchstens 500 Zeichen. Bei leerem Feld gilt der Entwurf.</p>
-   <label class="f">Takeaway im Bericht${s.takeaway_von?` (zuletzt von ${esc(s.takeaway_von)})`:""}<textarea id="tk" maxlength="500" oninput="document.getElementById('tkn').textContent=this.value.length+' von 500 Zeichen'">${esc(S.sentTk!==null?S.sentTk:(s.takeaway_von?s.takeaway:""))}</textarea></label><p class="note" id="tkn">${(S.sentTk!==null?S.sentTk:(s.takeaway_von?s.takeaway:"")).length} von 500 Zeichen</p>${S.sentTk!==null?`<p class="note">Eingereicht. Bitte die Bestätigung unter „Start“ prüfen.</p>`:""}
+   <label class="f">Takeaway im Bericht${s.takeaway_von?` (zuletzt von ${esc(s.takeaway_von)})`:""}<textarea id="tk" maxlength="500" oninput="document.getElementById('tkn').textContent=this.value.length+' von 500 Zeichen'">${esc(S.sentTk!==null?S.sentTk:(s.takeaway_von?s.takeaway:""))}</textarea></label><p class="note" id="tkn">${(S.sentTk!==null?S.sentTk:(s.takeaway_von?s.takeaway:"")).length} von 500 Zeichen</p>${S.sentTk!==null?`<p class="note">Eingereicht. Bitte die Bestätigung unter „Übersicht“ prüfen.</p>`:""}
    <p class="note" style="margin-top:6px"><b>${s.takeaway_quelle==="OpenAI"?"Entwurf von OpenAI · GPT-6.3 Astra":s.takeaway_quelle==="Claude"?"Früherer Entwurf von Claude":"Entwurf aus den Berichtsregeln"}:</b> ${esc(s.takeaway_regel||s.takeaway)}</p>
    <div class="row" style="margin-top:10px"><button class="btn" ${S.saving?"disabled":""} onclick="sendReport({takeaway:document.getElementById('tk').value.trim()})">Takeaway speichern</button></div></div>`}
   <div class="card"><h2>Prioritäten im Bericht</h2>${(s.prioritaeten||[]).map(p=>`<div class="act">${esc(typeof p==="string"?p:JSON.stringify(p))}</div>`).join("")||`<p class="note">keine</p>`}
@@ -1778,7 +2323,7 @@ async function dl(key){
 // ---------- Speichern
 async function send(typ,eintraege,extra){
   if(S.saving||!S.status||S.status.versandt_am||(S.itemError&&typ!=="bericht"))return false;
-  if(!myName()){S.tab="access";S.err="Bitte zuerst im Tab Zugang deinen Namen eintragen.";render();return false;}
+  if(!myName()){S.tab="access";S.err="Bitte zuerst unter Mehr › Zugang deinen Namen eintragen.";render();return false;}
   S.saving=true;S.err="";document.getElementById("month").disabled=true;document.getElementById("main").inert=true;renderBar();
   try{
     const doc=Object.assign({typ,monat:S.month,von:myName(),zeit:new Date().toISOString(),app:"te-monitoring-1"},eintraege?{eintraege}:{},extra||{});
@@ -1807,17 +2352,17 @@ async function saveDecisions(only){
     for(const r of rows)delete S.draft.d[r.item_key];
     saveDraft();
     if(!pendingDrafts().length)S.filters.draft=false;
-    S.flash=`${rows.length===1?"Eine Entscheidung":rows.length+" Entscheidungen"} eingereicht. Die Bestätigung findest du unter „Start“.`;render();
+    S.flash=`${rows.length===1?"Eine Entscheidung":rows.length+" Entscheidungen"} eingereicht. Die Bestätigung findest du unter „Übersicht“.`;render();
     if(only)focusEntry("decision-"+S.cases.findIndex(c=>c.item_key===only));else window.scrollTo(0,0);
   }
 }
 async function saveAdditions(){
   const {rows,bad}=additionRows();if(bad.length){S.err="Bitte ergänzen: "+bad.join("; ");render();return;}
   if(!rows.length)return;
-  if(await send("nachtraege",rows)){S.draft.a=[];saveDraft();S.flash=`${rows.length} Nachträge eingereicht. Die Bestätigung findest du unter „Start“.`;render();}
+  if(await send("nachtraege",rows)){S.draft.a=[];saveDraft();S.flash=`${rows.length} Nachträge eingereicht. Die Bestätigung findest du unter „Übersicht“.`;render();}
 }
 async function sendReport(x){
-  if(await send("bericht",null,x)){if("takeaway" in x)S.sentTk=x.takeaway;S.flash="Änderung eingereicht. Die Bestätigung findest du unter „Start“.";render();}
+  if(await send("bericht",null,x)){if("takeaway" in x)S.sentTk=x.takeaway;S.flash="Änderung eingereicht. Die Bestätigung findest du unter „Übersicht“.";render();}
 }
 function renderBar(){
   const b=document.getElementById("bar");let h="";
@@ -3320,7 +3865,7 @@ async function asConfirm(){
     await putInbox(a.id,doc);
     if(a.hitRow&&H?.rows.includes(a.hitRow)){
       a.hitRow.sent=true;
-      H.results[H.rows.indexOf(a.hitRow)]={status:"pending",caseIndex:-1,reason:"Eingereicht. Die Bestätigung findest du unter Start."};
+      H.results[H.rows.indexOf(a.hitRow)]={status:"pending",caseIndex:-1,reason:"Eingereicht. Die Bestätigung findest du unter Übersicht."};
       H.msg="";H.filter="";
     }
     if(a.key){
@@ -3333,7 +3878,7 @@ async function asConfirm(){
       ls(key,JSON.stringify([...sent,fingerprint].slice(-250)));
     }
     saveDraft();a.busy=false;S.saving=false;asClose();
-    S.flash="Eingereicht. Die Bestätigung findest du unter „Start“.";S.err="";
+    S.flash="Eingereicht. Die Bestätigung findest du unter „Übersicht“.";S.err="";
     render();
     if(a.key&&!asEl("decision-"+a.idx)?.hidden)focusEntry("decision-"+a.idx);else window.scrollTo(0,0);
   }catch(e){
@@ -3943,7 +4488,7 @@ async function hitRecheck(h,rows=h.rows){
   if(!hitActive(h)||h.seq!==seq)return false;
   const builtDay=Number.isFinite(Date.parse(h.built))?new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin"}).format(new Date(h.built)):"";
   results.forEach((v,i)=>{
-    if(rows[i].sent){v.status="pending";v.reason="Eingereicht. Den Bearbeitungsstand findest du unter Start."}
+    if(rows[i].sent){v.status="pending";v.reason="Eingereicht. Den Bearbeitungsstand findest du unter Übersicht."}
     if(builtDay&&v.status==="missing"&&rows[i].date>builtDay){
       v.later=true;
       v.reason="Nach dem Datenstand veröffentlicht. Der Vergleich kann noch keine Suchlücke belegen.";
@@ -4821,7 +5366,7 @@ function controlHome7(){
     <div class="row"><i aria-hidden="true"></i><h2>${esc(line)}</h2></div>
     <p>Letzter erfolgreicher Suchabruf · ${esc(r.when)}</p>
     <p class="note">${r.late?esc(r.late)+" länger als zwei Stunden unbestätigt. ":""}${stat}</p>
-    </div><div class="row"><button id="manage7" class="btn" onclick="go('overview')">Überblick</button>
+    </div><div class="row"><button id="manage7" class="btn" onclick="go('overview')">Monatsanalyse</button>
     <button class="ghost" id="control7" onclick="ctrlOpen7()">Kontrolle öffnen</button></div></section>`;
 }
 function cause7(c){
