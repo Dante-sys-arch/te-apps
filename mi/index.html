@@ -1786,7 +1786,7 @@ function articleData(){
   const currentSearch=search>=cut&&search<=built&&search<=now;
   const hints=new Set((S.cases||[]).filter(c=>c.index||c.issue).map(c=>c.item_key));
   const journal=timeline&&s.article_history?.journal!==false;
-  const tracked=timeline?(S.items||[]).filter(r=>r.s==="ja"||r.s==="offen"&&!hints.has(r.k)&&r.t&&r.m):rows;
+  const tracked=timeline?(S.items||[]).filter(r=>!hints.has(r.k)&&(r.s==="ja"||r.audited_exclusion||r.s==="offen"&&r.m)):rows;
   const within=(list,field)=>list.filter(r=>{
     const t=articleTime(r[field]);
     return t>=cut&&t<=now&&t<=built;
@@ -1803,15 +1803,17 @@ function articleData(){
   return {built,rows,report,recent,stale,uncertain,invalid,timeline,journal,currentSearch,tracked,found,reviewed,delayed};
 }
 const articleEvents9={found:["found_at","Gefunden"],reviewed:["reviewed_at","Bewertet"],recent:["added_at","Aufgenommen"]};
-const delayTypes9={discovery:"Später Fund",processing:"Späte Verarbeitung",review:"Späte Bewertung",manual:"Manueller Nachtrag",unclear:"Ursache offen"};
+const delayTypes9={discovery:"Später Fund",admission:"Späte Aufnahme",processing:"Späte Verarbeitung",review:"Späte Bewertung",manual:"Manueller Nachtrag",unclear:"Ursache offen"};
 function delayMatch9(r,kind){
-  return !kind||r.late_kind===kind||r.late_kinds?.includes(kind)||kind==="processing"&&r.delayed_processing||kind==="discovery"&&r.delayed_discovery;
+  return !kind||r.late_kind===kind||r.late_kinds?.includes(kind)||kind==="admission"&&r.delayed_admission||kind==="processing"&&r.delayed_processing||kind==="discovery"&&r.delayed_discovery;
 }
 function eventStamp9(r,field,built){
   const t=articleTime(r[field]);
   return t<=built&&t<=teamNow()?articleStamp(t)+" Uhr":"";
 }
 function eventTitle9(r){
+  if(r.s==="nein")return "Ausgeschlossen";
+  if(r.s==="Dublette")return "Dublette";
   return r.s==="offen"?"Noch offen":r.e===ARTICLE_CORE?"Im Report":r.e||"Ohne Einordnung";
 }
 function articleState(data){
@@ -1888,10 +1890,10 @@ function articlePanel(){
   const searchNote=f.view==="found"&&!d.currentSearch?"Kein Suchlauf in den letzten 24 Stunden belegt.":
     event&&search<=d.built&&search<=teamNow()?"Letzte Mediensuche am "+articleStamp(search)+" Uhr.":"";
   const hint=event&&d.stale?"Der Datenstand ist veraltet oder ungültig. Die letzten 24 Stunden lassen sich nicht zuverlässig ausweisen.":({
-    found:"Erstmals in der Suche gefunden. Dazu gehören auch noch offene Artikel. Die Veröffentlichung kann früher liegen.",
+    found:"Erstmals in der Suche gefunden. Offene und später ausgeschlossene Beiträge können dazugehören.",
     reviewed:"Zeitpunkt der letzten belegten Bewertung. Bei einer Teamentscheidung gilt die Einreichung, auch wenn sie später verarbeitet wurde.",
     recent:"Erstmals in die Monatsliste übernommen. Ein Artikel kann schon früher gefunden und bewertet worden sein.",
-    delayed:"Ein Fund gilt ab dem zweiten Tag nach Veröffentlichung als spät. Die Verarbeitung gilt als verspätet, wenn sie länger als 20 Minuten dauert. Mehrere Ursachen pro Artikel sind möglich."
+    delayed:"Fund und Aufnahme gelten jeweils ab dem zweiten Kalendertag nach Erscheinen als spät. Die Verarbeitung gilt ab mehr als 20 Minuten als verspätet. Ein Beitrag kann in mehreren Gruppen erscheinen."
   })[f.view]||"";
   const note=!d.timeline?"Zeitpunkte für Fund, Bewertung und Verzögerungen fehlen in diesem Monatsstand.":
     ["found","delayed"].includes(f.view)&&!d.journal?"Das Suchprotokoll fehlt. Die Fundzeiten sind unvollständig.":f.view==="recent"&&d.uncertain?
@@ -1920,7 +1922,7 @@ function articlePanel(){
       <label>${icon9("search")}<input type="search" id="articleSearch" aria-label="Artikel suchen" placeholder="Suche" title="Nach Titel, Medium oder Datum suchen" value="${esc(f.q)}" oninput="articleFilter('q',this.value)"></label>
       <select aria-label="Markt" onchange="articleFilter('market',this.value)">${opts(markets.map(x=>[x,x]),f.market,"Land")}</select>
       ${f.view==="report"?"":`<select aria-label="Einordnung" onchange="articleFilter('kind',this.value)">${opts(kinds.map(x=>[x,x]),f.kind,"Kategorie")}</select>`}</div>`}</div>
-      ${f.view==="delayed"?`<label class="delayTools9">Ursache<select onchange="articleFilter('delay',this.value)">${opts(Object.entries(delayTypes9).map(([k,v])=>[k,v+" · "+d.delayed.filter(r=>delayMatch9(r,k)).length]),f.delay,"Alle Ursachen")}</select></label>`:""}
+      ${f.view==="delayed"?`<label class="delayTools9">Verzögerung<select onchange="articleFilter('delay',this.value)">${opts(Object.entries(delayTypes9).map(([k,v])=>[k,v+" · "+d.delayed.filter(r=>delayMatch9(r,k)).length]),f.delay,"Alle Verzögerungen")}</select></label>`:""}
       ${hint||note?`<div class="articleHint ${event&&(d.stale||!d.timeline||f.view==="recent"&&d.uncertain||f.view==="found"&&(!d.journal||!d.currentSearch))?"warn":""}">${esc([hint,note,searchNote].filter(Boolean).join(" "))}</div>`:""}
       <div id="articleRows">${articleRows(d)}</div>
     </section>
@@ -1942,7 +1944,7 @@ function openArticle9(button){
     [stamp("submitted_at")===stamp("reviewed_at")&&stamp("reviewed_at")?"Bewertet und eingereicht":"Zuletzt bewertet",stamp("reviewed_at")||"Nicht belegt"],
     ...(stamp("submitted_at")&&stamp("submitted_at")!==stamp("reviewed_at")?[["Eingereicht",stamp("submitted_at")]]:[]),
     ...(stamp("processed_at")?[["Verarbeitet",stamp("processed_at")]]:[]),
-    ["Aufgenommen",r.s==="offen"?"Noch offen":detail("added_at","known_by")],
+    ["Aufgenommen",r.s==="ja"?detail("added_at","known_by"):r.s==="offen"?"Noch offen":"Nicht in der Monatsliste"],
     ["Einordnung",eventTitle9(r)],
     ["Zählt zur KPI",r.s==="offen"?"Noch offen":r.e===ARTICLE_CORE?"Ja":"Nein"]
   ];
@@ -5301,6 +5303,7 @@ function auditOverview7(state){
   const metric=(title,val,note)=>`<div><span>${title}</span><strong>${esc(val)}</strong><small>${esc(note)}</small></div>`;
   const ratio=x=>x+" / "+n.total,known=state.days>0&&a.journal;
   const today=a.today===state.today,open=s.actionable+(s.manual||0);
+  const searchErrors=n.errors+s.errors+(a.fallback?.errors||0);
   const rows=Array.from({length:state.expected+Number(state.current)},(_,i)=>{
     const v=a.calendar[i],date=state.day(i+1),provisional=date===state.today;
     const valid=a.journal&&v&&(i<state.days||provisional);
@@ -5321,6 +5324,7 @@ function auditOverview7(state){
       ${metric("Zusatzsuche täglich",known?ratio(n.extended):"–","Produkte, Sprecher, Themen")}
       ${metric("Zweitsuche",a.journal?s.current+" / "+s.sites:"–",state.fresh?"aktuelle Verlagsindizes":"Verlagsindizes zum Datenstand")}
     </div>
+    ${a.journal?`<p><b>Fehlgeschlagene Suchabfragen</b> · ${esc(searchErrors)} insgesamt, davon ${esc(n.errors)} bei der Suche je Website, ${esc(s.errors)} im Verlagsindex und ${esc(a.fallback?.errors||0)} bei der Titelsuche.</p>`:""}
     ${today&&a.journal?`<p><b>Heute, ${esc(fDate(a.today))}</b> · ${esc(n.today_checked)} von ${n.total} Medien vorläufig mit allen fünf Gruppen geprüft.</p>`:""}
     <p class="note">Für einen vollständigen Tag müssen alle Websites und Landesausgaben nach Tagesende erfolgreich geprüft sein. Einzelne Artikel können fehlen.</p>
     ${!s.attempts?'<p class="note">Für die unabhängige Zweitsuche liegt noch kein Abruf vor.</p>':""}
@@ -6130,6 +6134,10 @@ function ctrlGate7(){
     reasons.push("Zweitsuche für fehlende Websites nachholen");
   if(a?.rows.some(x=>x.gaps.some(g=>g.site&&(!g.flags.length||g.flags.some(f=>!["error","capped"].includes(f)))))&&!a.blockers.length)
     reasons.push("Ausstehende Tagessuchen nachholen");
+  const missingTitleSearch=x=>!x.sites.length&&(a.families.some(f=>x.fallback?.attempted_days?.[f]!==a.days)||
+      !Array.isArray(x.fallback?.gaps)||x.fallback.gaps.some(g=>!g.flags?.length||g.flags.some(f=>!["error","capped"].includes(f))));
+  if(a?.month_complete&&!a.blockers.length&&a.rows.some(missingTitleSearch))
+    reasons.push("Ausstehende Titelsuchen bei Medien ohne bestätigte Website nachholen");
   if(!r.horizon.ended)reasons.push("Abnahme erst nach dem letzten Monatstag");
   else if(!verified)reasons.push("Tagesnachweis bis Monatsende fehlt");
   if(r.st.ungeprueft)reasons.push(r.st.ungeprueft+" Treffer noch unbewertet");
