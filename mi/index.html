@@ -5676,9 +5676,11 @@ function dailyProgress9(j){
   if(a)sources.push(`Themenarchive · ${num(a.ok)} von ${num(a.planned)} erfolgreich geprüft, ${num(a.capped)} nur teilweise, ${num(a.error)} ohne Bestätigung. Neue Hinweise · ${num(a.new_items)}`);
   if(g)sources.push(`GDELT · ${g.ok===1?"erfolgreich geprüft":g.capped?"nur teilweise geprüft":"ohne Bestätigung"}. Neue Hinweise · ${num(g.new_items)}`);
   return `<h3>${title} · ${labels[j.state]||labels.unknown}</h3>
-    <p>${esc(fWhen(j.at))} · Google News · ${num(j.ok)} erfolgreiche Abfragen · ${num(j.error)} Fehler · ${num(j.not_executed)} ausstehend</p>
+    <p>${esc(fWhen(j.at))} · Google News · ${num(j.calls)} Abrufe</p>
+    <p>${num(j.ok)} ${j.excluded_results==null?"technisch erfolgreiche":"bestätigte"} Suchaufträge · ${num(j.error)} fehlgeschlagen · ${num(j.not_executed)} noch nicht gestartet</p>
+    ${j.excluded_results>0?`<p class="note">${num(j.excluded_results)} Treffer ohne passenden Medien- oder Datumsnachweis aussortiert.</p>`:""}
     ${pause}${sources.map(v=>'<p class="note">'+v+'</p>').join("")}
-    <p class="note">Die Zahlen gelten für diesen Durchlauf. Neue Hinweise werden vor der Aufnahme geprüft.${stop?"":next}</p>`;
+    <p class="note">Die Zahlen gelten für diesen Durchlauf. Ein Suchauftrag kann mehrere Abrufe erfordern. Neue Hinweise werden vor der Aufnahme geprüft.${stop?"":next}</p>`;
 }
 function ctrlOperations7(){
   const r=stat7(),{h,st}=r,b=h?.budget,j=h?.last_daily;
