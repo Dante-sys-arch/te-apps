@@ -189,6 +189,7 @@ body:has(#assistDialog[open]){overflow:hidden}
 #assistDialog #asConfirm{background:#086851}
 #assistDialog .asVerdict{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:center;background:#e7f1ff;color:#153f7f;border-radius:9px;padding:13px 15px;margin:12px 0}
 #assistDialog .asVerdict b{font-size:17px}
+#assistDialog .asVerdict span{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
 #assistDialog .asVerdict.yes{background:#e2f5ee;color:#065f46}
 #assistDialog .asWhy{line-height:1.48;padding:3px 0 12px}
 #assistDialog .asResult{display:grid;grid-template-columns:minmax(120px,32%) 1fr;gap:0;font-size:14px}
@@ -3122,8 +3123,17 @@ function localProposal(input={}){
   const appraisal=match(source+"\\s+(?:(?:und|et|and) [\\p{Lu}][\\p{L}.-]+(?: [\\p{Lu}][\\p{L}.-]+){0,2} )?(?:erwart\\w*|sag\\w*|schreibt|schrieb|erklärt\\w*|meint\\w*|empfiehlt|lobt|prognostiziert|warnt\\w*|begrüßt|kommentiert|betont\\w*|beurteil\\w*|bewerte\\w*|sieht|hält .{0,65} für|bleibt (?:optimistisch|pessimistisch)|rechnet|schätzt|rät|äußert\\w*|äussert\\w*|bestätigt|sagt zu|veröffentlicht|attend|prédit|prévoit|estime|préconise|pense|anticipe|recommande|explique|souligne|affirme|says|said|expects|warns|predicts|sees|recommends)\\b|(?:laut|selon|according to|nach (?:angaben|einschätzung|ansicht) von) "+source+",?\\s+(?:dürft\\w*|wird|werden|gilt|sind|[a-zéüäöß]{3,})\\b|"+source+" zufolge\\b|(?:zitiert|befragt) (?:den |die )?"+source+"\\b|"+source+".{0,16}(?:wird zitiert|kommt zu wort|spricht selbst|äußert sich|äussert sich)|(?:BlackRock|iShares)[ -](?:stratege|strategin|analyst|analystin|sprecher|sprecherin|chef|chefin).{0,65}(?:zitiert|erklärt|erwartet|warnt|sagt|rät|meint|empfiehlt|kommentiert|rechnet)");
   const action=match(source+"(?: (?:hat|haben|hatte|kündigt|will|soll|wird|plant|muss|darf|kann|konnte|möchte))? (?:zahlt .{0,30}Dividende|leitet als konsortialführer|kauft|kaufen|kaufte|übernimmt|übernehmen|übernahm|investiert|investieren|investierte|erwirbt|erwerben|erwarb|eröffnet|öffnet|lanciert|startet|gründet|beteiligt sich|legt.{0,60} auf|setzt.{0,30} auf|nennt.{0,25}neuen|kündigt.{0,75} an|bringt.{0,75}auf den markt|ernennt|beruft|entlässt|bestellt|verpflichtet|erhält|bekommt|gewinnt|beschließt|schließt|präsentiert|gibt.{0,60}bekannt|fusioniert|verkauft|veräußert|senkt|reduziert|erhöht|streicht|baut.{0,55}aus|ändert|genehmigt|sichert sich|kritisiert|überholt|expandiert|kooperiert|met en place|lance|rachète|achète|annonce|investit|nomme|réduit|relève|acquires|buys|launches|announces|introduces|hires|raises|cuts|appoints|invests)\\b|"+source+" (?:hat|hatte|haben|hätten|a|vient de) .{0,92}(?:aufgelegt|lanciert|angekündigt|übernommen|eingeführt|eingestellt|erworben|gekauft|bestellt|berufen|gestartet|investiert|gesenkt|gestrichen|erhöht|veröffentlicht|lancé|acheté)|(?:konsortium mit|gemeinsam mit) "+source+" (?:kauft|übernimmt|erwirbt|investiert)|(?:neue[rns]? |lancement d.un )(?:ETF|fonds|Produkt)s? (?:von |de )"+source+"|"+source+" (?:als|ist) (?:käufer|ankerinvestor|federführend|übernehmer)");
   const flow=/kurs des iShares|wertentwicklung des iShares|zufl|abfl|flossen.{0,65}\b(?:ab|zu|aus|in)\b|mittelabzug|mittelrückgabe|rückgaben?\b|abgezogen|abflossen|abgeflossen|zugeflossen|mittelbewegungen|flux (?:nets|entrants|sortants)|sorties? (?:de capitaux|nettes)|décollecte|retraits?\b|inflows?|outflows?|redemptions?|(?:nur|reine[rn]?) (?:kurse|kursangaben|kursentwicklung|fondskurs|kursmeldung)|(?:etf|fonds|IBIT|ETHA).{0,25}(?:kurs|notiert|steigt um|fällt um|verliert \d)/i;
-  const fund=/\b(?:iShares|ETF\w*|ETP\w*|(?:[a-zäöüß]+)?fonds\w*|produkt\w*|IBIT|ETHA|trust|funds?)\b/i;
-  const flowOnly=!article&&flow.test(content)&&fund.test(content)||actorLines.some(s=>flow.test(s)&&(fund.test(s)||/bitcoin|krypto|crypto|fonds|etf|ibit|etha/i.test(title)))||
+  // A product must belong to the passage in question. "Fondsbranche",
+  // "Fondsmanager" and "Produktivität" are not product names.
+  const fund=/\b(?:iShares|ET[FP]s?|[a-zäöüß]*fonds(?:anteil\w*|kurs\w*|vermögen)?|produkt(?:e|en|s|es)?|IBIT|ETHA|trust|funds?)\b/i;
+  const metricTerms=/kundengeld|kundenvermögen|neugeld|(?:zu|ab)fl(?:uss|üsse)|(?:zu|ab)geflossen|(?:flossen|fließen|floss|fließt).{0,85}\b(?:zu|ab)\b|marktanteil|verwaltet\w* (?:[\w.,]+ ){0,6}vermögen|\bAUM\b|assets under management|net (?:in|out)flows?/i;
+  const companyMetric=s=>/\bBlackRocks?\b/i.test(s)&&!fund.test(s)&&!outside.test(s)&&
+    !/bitcoin|krypto|crypto|einzelfonds|einzelprodukt|portfolio|\?/i.test(s)&&metricTerms.test(s)&&
+    /\d|millionen|milliarden|billionen|zugeflossen|abgeflossen|verzeichnet|verbucht/i.test(s);
+  const productFlowContext=/\b(?:bitcoin|krypto|crypto|[a-zäöüß]*fonds|etfs?|ibit|etha)\b/i.test(title)||!article&&fund.test(content);
+  const isCompanyFigure=s=>companyMetric(s)&&(!productFlowContext||/kundengeld|konzern|neugeld|kundenvermögen|marktanteil/i.test(s));
+  const metricLine=actorLines.find(isCompanyFigure);
+  const flowOnly=!article&&!metricLine&&flow.test(content)&&fund.test(content)||actorLines.some(s=>flow.test(s)&&!isCompanyFigure(s)&&(fund.test(s)||productFlowContext))||
     context(title)&&flow.test(title)&&fund.test(title)||!article&&/reine (?:kurs|[a-zäöü-]*fluss)(?:- oder fluss)?meldung/i.test(content);
   const sourceOnly=justFigure||actorLines.length===1&&/^quelle\s*:|^source\s*:/i.test(redacted);
   const marketVoice=!sourceOnly&&(named.length>0||documented.some(s=>study.test(s)||appraisal.test(s)||
@@ -3298,7 +3308,7 @@ function localProposal(input={}){
     rs.evidenceLine=assessment.line;rs.evidenceHeading=assessment.heading;
   }
   const charged=/\b(?:stimmrechtsmitteilung|stimmrechtsanteil|meldeschwelle|pflichtmitteilung|stimmrechtsmeldung|meldung über (?:die )?stimmrechte|anteilsmeldung|aktionärsliste|beteiligungsmeldung|total voting rights|déclaration de participation)\b/i;
-  const pureStock=/\b(?:blackrock[- ]aktie\w*|blackrock.{0,30}mit seiner aktie|aktie\w* (?:von|der) BlackRock|aktienkurs (?:von|der) BlackRock|action BlackRock|blackrock (?:shares|stock))\b/i;
+  const pureStock=/\b(?:blackrock[- ]aktie(?:n(?:kurs|wert|preis)?)?|blackrock.{0,30}mit seiner aktie|aktie(?:n(?:kurs|wert|preis)?)? (?:von|der) BlackRock|action BlackRock|blackrock (?:shares|stock))\b/i;
   const tableRow=article&&actorLines.length===1&&main.some((line,i)=>
     i>0&&/^(?:tabelle|liste|rangliste|übersicht)\b.{0,65}$/i.test(main[i-1])&&context(line)&&fund.test(line)&&
     /\d+(?:[.,]\d+)?\s*(?:%|Prozent|Euro|EUR)\s*$/i.test(line)&&
@@ -3324,6 +3334,11 @@ function localProposal(input={}){
     return exclude(charged.test(relevant)||pureStock.test(relevant)?"Es geht nur um eine Aktie, eine Beteiligung oder eine Pflichtmitteilung.":"Es liegt nur ein Name, ein Listeneintrag oder ein früherer Arbeitgeber vor.");
   }
   if(marketVoice)return yes(focus?"dedicated":"significant",named.length?"Die Aussage einer namentlich identifizierten Person von BlackRock ist dem Beitrag zugeordnet.":"Die Passage gibt eine Einschätzung, Aussage oder Untersuchung von BlackRock oder Daten von Preqin wieder.");
+  const disclosure=actorLines.find(s=>isCompanyFigure(s)&&/\bBlackRock (?:meldet|meldete|hat .{0,95}gemeldet|gab .{0,95}bekannt|teilte .{0,95}mit)\b/i.test(s)&&!/\b(?:nicht|kein\w*|weder)\b/i.test(s));
+  if(disclosure){
+    rs.thema=TOPIC[8][0];
+    return {...yes(titleFocus?"dedicated":"significant","BlackRock gibt eigene Geschäftszahlen bekannt."),supportLine:disclosure};
+  }
   if(isAction)return yes(focus?"dedicated":"significant","Eine Entscheidung oder Geschäftshandlung von BlackRock ist belegt. Dafür reicht auch ein einzelner Satz.");
   if(assessment){
     if(assessment.active)rs.thema=TOPIC[5][0];
@@ -3345,12 +3360,33 @@ function localProposal(input={}){
   }
   if(centered||standalone||aladdin&&titleFocus&&/plattform|software|risiko/i.test(redacted))
     return yes(focus||aladdin&&titleFocus?"dedicated":"significant","BlackRock oder ein eigenes Produkt ist Hauptthema oder Gegenstand eines eigenen Abschnitts.");
+  // An isolated company figure in a sector story is background. Require
+  // actual editorial focus for a counted proposal. PDF line wraps alone
+  // do not establish a separate paragraph.
+  if(metricLine&&!actorLines.some(s=>fund.test(s))&&!pureStock.test(title)){
+    const companyTitle=titleFocus&&!fund.test(title)&&metricTerms.test(title);
+    const follow=sentences[sentences.indexOf(metricLine)+1]||"";
+    const section=article&&/^(?:(?:der|dem) (?:konzern|vermögensverwalter) )?BlackRocks?\b/i.test(metricLine)&&
+      /^(?:BlackRock\b|Der (?:Konzern|Vermögensverwalter|US-Konzern)\b|Das Unternehmen\b)/i.test(follow)&&
+      !outside.test(follow)&&!fund.test(follow)&&/\d/.test(follow)&&
+      (metricTerms.test(follow)||/umsatz|gewinn|ergebnis|verwaltet/i.test(follow))&&
+      /\n[ \t]*\n/.test(text)&&text.split(/\n[ \t]*\n/).some(block=>normalize(block)===metricLine+" "+follow);
+    if(companyTitle||section||!titleFocus&&actorLines.length<=2){
+      rs.thema=TOPIC[8][0];
+      const kind=companyTitle?"dedicated":section?"significant":"brief";
+      const why=companyTitle?"Die Geschäftszahlen von BlackRock sind das Thema des Beitrags.":section?
+        "Ein eigener Abschnitt behandelt die Geschäftszahlen von BlackRock.":
+        "Die Redaktion nennt eine Kennzahl von BlackRock zur Einordnung der Branche. Eine eigene Aussage oder Neuigkeit von BlackRock ist hier nicht erkennbar.";
+      return {...yes(kind,why),supportLine:metricLine};
+    }
+  }
   if(background.test(redacted)||frame||!article&&background.test(content)&&mention)
     return yes("brief","Die Erwähnung ordnet den Markt oder die Rolle von BlackRock ein. Eine eigene Aussage, Produktbewertung oder Neuigkeit ist nicht belegt.");
   if(mention&&actorLines.length>=3&&titleFocus&&article)
     return yes("dedicated","Titel und mehrere Passagen behandeln BlackRock als Hauptthema.");
-  if(fund.test(scope))return {...ask("Wie wird das Produkt an der Fundstelle beschrieben?"),productQuestion:true};
-  return ask("Welche Rolle hat BlackRock? Bitte die konkrete Aussage, Handlung oder den bloßen Hintergrund der Nennung angeben.");
+  const productLine=actorLines.find(s=>fund.test(s))||(context(title)&&fund.test(title)?title:"");
+  if(productLine)return {...ask("Was steht über das Produkt im Artikel?"),productQuestion:true,supportLine:productLine};
+  return {...ask("Welche Rolle spielt BlackRock im Artikel?"),roleQuestion:mention,supportLine:actorLines[0]};
 
 }
 
@@ -3378,7 +3414,7 @@ function teamAssist(idx=-1,addition=-1){
   const c=idx>=0?S.cases[idx]:null,x=addition>=0?S.draft.a[addition]:null;
   if(idx>=0&&(!c||c.index||S.sent.keys[c.item_key])||addition>=0&&!x)return;
   const meta={title:c?.title||x?.titel||asRead("aTit"),medium:c?.medium||x?.medium||asRead("aMed"),date:c?.date||x?.date||asRead("aDate"),url:c?.url||x?.link||asRead("aLink")};
-  const a=assistState={month:S.month,idx,addition,x,c,key:c?.item_key||"",meta,files:[],read:null,source:x?.src||"",text:"",mode:"note",complete:false,noHit:false,edited:false,ctrl:new AbortController(),busy:false,stage:"input",existing:c?!!S.draft.d[c.item_key]?.z:!!x?.z};
+  const a=assistState={month:S.month,idx,addition,x,c,key:c?.item_key||"",meta,files:[],read:null,source:x?.src||"",text:"",mode:"auto",complete:false,noHit:false,edited:false,ctrl:new AbortController(),busy:false,stage:"input",existing:c?!!S.draft.d[c.item_key]?.z:!!x?.z};
   const dlg=asEl("assistDialog");
   dlg.oncancel=e=>{e.preventDefault();asClose();};
   dlg.onclose=()=>{if(assistState===a&&!dlg.open)asClose();};
@@ -3438,12 +3474,12 @@ function asInput(info=""){
       <p class="asHint" id="asFileHint" role="status"></p>
     </div>
     <details id="asTextPanel" open class="asMeta">
-      <summary id="asTextHead">Oder Text eingeben</summary>
-      <label class="f" id="asTextField"><textarea id="asText" aria-label="Artikeltext oder kurze Notiz" maxlength="150000" rows="2" placeholder="Artikeltext einfügen oder kurz beschreiben, was über BlackRock im Beitrag steht.">${esc(a.text)}</textarea></label>
-      <details id="asTextOptions" ${a.noHit||a.complete||a.mode==="article"?"open":""}>
-        <summary>Weitere Textoptionen</summary>
+      <summary id="asTextHead">Oder Artikeltext einfügen</summary>
+      <label class="f" id="asTextField"><textarea id="asText" aria-label="Artikeltext oder kurze Notiz" maxlength="150000" rows="3" placeholder="Artikel oder Auszug hier einfügen und auf „Auswerten“ tippen.">${esc(a.text)}</textarea></label>
+      <details id="asTextOptions" ${a.noHit||a.complete||a.mode!=="auto"?"open":""}>
+        <summary>Textoptionen (optional)</summary>
         <div id="asTextSettings">
-          <label class="f">Art der Texteingabe<select id="asMode">${opts([["note","Kurzangabe oder Auszug"],["article","Ganzer Artikel"]],a.mode)}</select></label>
+          <label class="f">Art der Texteingabe<select id="asMode">${opts([["auto","Automatisch erkennen"],["article","Ganzer Artikel"],["note","Kurzangabe oder Auszug"]],a.mode)}</select></label>
           <label class="tick"><input id="asComplete" type="checkbox" ${a.complete?"checked":""}>Alle relevanten Passagen enthalten</label>
         </div>
         <label id="asNoHitBox" class="tick"><input id="asNoHit" type="checkbox" onchange="asNoHitChange()" ${a.noHit?"checked":""}>Gesamten Artikel geprüft und keinen Bezug zu BlackRock oder seinen Marken gefunden</label>
@@ -3463,7 +3499,7 @@ function asList(){
   asEl("asChoose").textContent=n?"+ Weitere Seite hinzufügen":"PDF, Fotos oder Scans auswählen";
   asEl("asFileHint").textContent=n?(n>1?"Reihenfolge prüfen und auf „Auswerten“ tippen.":"Die Datei genügt. Tippe auf „Auswerten“."):"Ein vollständiges PDF genügt. Mehrere Bilder desselben Artikels kannst du zusammen auswählen.";
   asEl("asFileHint").classList.toggle("asReady",!!n);
-  asEl("asTextHead").textContent=n?"Notiz ergänzen (optional)":"Oder Text eingeben";
+  asEl("asTextHead").textContent=n?"Notiz ergänzen (optional)":"Oder Artikeltext einfügen";
   asEl("asTextPanel").open=!n||!!asRead("asText");
   asEl("asTextOptions").hidden=!!n;
   asEl("asFileList").innerHTML=a.files.map((file,i)=>`<div class="asFileRow"><span>${n>1?(i+1)+". ":""}${esc(file.name)}</span>${n>1?`<button class="ghost" aria-label="Teil ${i+1} nach oben" ${!i?"disabled":""} onclick="asMove(${i},-1)">↑</button><button class="ghost" aria-label="Teil ${i+1} nach unten" ${i===a.files.length-1?"disabled":""} onclick="asMove(${i},1)">↓</button>`:""}<button class="textAction" aria-label="Teil ${i+1} entfernen" onclick="asMove(${i},0)">Entfernen</button></div>`).join("");
@@ -3495,7 +3531,8 @@ function asIssues(p,ready=false){
   const m=medInfo(p.medium);
   if(m.since&&m.since>a.month)return ["Das Medium wird erst ab "+m.since+" im Medienkreis geführt.","asMedium"];
   if(m.f==="agency")return ["Bitte das veröffentlichende Medium auswählen. Agenturen selbst zählen nicht.","asMedium"];
-  if(!p.date||!/^\d{4}-\d{2}-\d{2}$/.test(p.date)||!p.date.startsWith(a.month+"-")||isNaN(Date.parse(p.date))||!new Date(p.date).toISOString().startsWith(p.date))return ["Das Datum der ersten Veröffentlichung muss im "+S.status.month_de+" liegen. Bitte den Monat oder das Datum prüfen.","asDate"];
+  if(!p.date)return ["Wann ist der Artikel zuerst erschienen? Bitte das Datum ergänzen. Dein Text oder deine Datei bleibt erhalten.","asDate"];
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(p.date)||!p.date.startsWith(a.month+"-")||isNaN(Date.parse(p.date))||!new Date(p.date).toISOString().startsWith(p.date))return ["Das Datum der ersten Veröffentlichung muss im "+S.status.month_de+" liegen. Bitte den Monat oder das Datum prüfen.","asDate"];
   if(!p.title||p.title.length<3||p.title.length>480||/\n/.test(p.title))return ["Bitte die Überschrift des Artikels eintragen.","asTitle"];
   if(p.url&&(!safeUrl(p.url)||p.url.length>500||/[?&](?:access_token|key|token|password|signature|session|authorization)=/i.test(p.url)))return ["Bitte einen gültigen Artikel-Link ohne Zugangsdaten eintragen.","asUrl"];
   if(a.c?.url&&p.url!==a.c.url)return ["Bitte den ursprünglichen Artikel prüfen.","asUrl"];
@@ -3640,14 +3677,29 @@ function asFileContext(a){
   return {meta,text,wholeFile:read.numberedAll&&a.files.length===1&&asEvidenceSource(a)==="PDF"&&end>500};
 }
 function asExcerpt(a,p){
-  if(!a.read)return "";
-  const full=a.read.text,needle=p.evidenceLine;
-  let idx=needle?full.indexOf(needle):-1;
-  if(idx<0)idx=full.search(/\b(?:black[\s-]?rocks?|i-?shares|aladdin|preqin|eFront)\b/i);
-  if(idx<0)return "";
-  const page=(a.read.starts||[]).filter(s=>s.offset<=idx).at(-1)?.page;
-  const position=needle?idx+Math.max(0,needle.search(/\b(?:BlackRock|iShares)/i)):idx;
-  const lastStop=full.lastIndexOf(". ",position-1),start=Math.max(0,lastStop<0?0:lastStop+2,full.lastIndexOf("\n",idx-1)+1,position-80);
+  if(a.noHit)return "";
+  const needle=p.evidenceLine||p.supportLine;
+  const brand=/\b(?:b[lI1]ack[\s-]?r[o0]cks?|[iIl1][ -]?shares|aladdin|preqin|eFront|BII|IBIT|ETHA|Larry Fink)\b/i;
+  // Quote only the original input. Never attribute a typed note to a PDF page.
+  const sources=[a.read,{text:a.text}].filter(s=>s?.text);
+  let source,position=-1;
+  if(needle){
+    const start=Math.max(0,needle.search(brand));
+    const words=needle.slice(start,start+120).trim().split(/\s+/).slice(0,10);
+    const pattern=new RegExp(words.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("\\s+"),"i");
+    for(const s of sources){
+      position=s.text.search(pattern);
+      if(position>=0){source=s;break;}
+    }
+  }
+  if(!source){
+    source=sources.find(s=>brand.test(s.text));
+    if(!source)return "";
+    position=source.text.search(brand);
+  }
+  const full=source.text;
+  const page=(source.starts||[]).filter(s=>s.offset<=position).at(-1)?.page;
+  const lastStop=full.lastIndexOf(". ",position-1),start=Math.max(0,lastStop<0?0:lastStop+2,full.lastIndexOf("\n",position-1)+1,position-80);
   const clip=full.slice(start,position+340).replace(/\s+/g," ").trim().replace(/([.!?])\s+[A-ZÄÖÜ].*$/u,"$1");
   // Show a second source only when we can locate it verbatim in this file.
   let extra="";
@@ -3659,13 +3711,13 @@ function asExcerpt(a,p){
       const pattern=tokens.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("\\s+");
       const found=new RegExp(pattern,"i").exec(full);
       if(found&&Math.abs(found.index-position)>clip.length){
-        const pg=(a.read.starts||[]).filter(s=>s.offset<=found.index).at(-1)?.page;
+        const pg=(source.starts||[]).filter(s=>s.offset<=found.index).at(-1)?.page;
         const quote=found[0].replace(/\s+/g," ").trim();
         extra=`<strong>Urteil im Vergleich${pg?" · Seite "+pg:""}</strong><p>${esc(quote)}${/[.!?]$/.test(quote)?"":"…"}</p>`;
       }
     }
   }
-  return `<aside class="asExcerpt"><strong>Fundstelle${page?" · Seite "+page:""}</strong>${p.evidenceHeading?`<div class="asSection">${esc(p.evidenceHeading)}</div>`:""}<p>${esc(clip)}${/[.!?]$/.test(clip)?"":"…"}</p>${extra}</aside>`;
+  return `<aside class="asExcerpt"><strong>Fundstelle${page?" · Seite "+page:source!==a.read?a.read?" · Notiz":" · Eingefügter Text":""}</strong>${p.evidenceHeading?`<div class="asSection">${esc(p.evidenceHeading)}</div>`:""}<p>${esc(clip)}${/[.!?]$/.test(clip)?"":"…"}</p>${extra}</aside>`;
 }
 const asProductAnswers=[
   ["Produkt wird bewertet oder empfohlen","Thema oder Stimme","Die Redaktion bewertet das Produkt von BlackRock."],
@@ -3675,25 +3727,39 @@ const asProductAnswers=[
   ["BlackRock äußert sich zum Thema","Thema oder Stimme","BlackRock gibt eine eigene Einschätzung ab."],
   ["Es gibt eine Neuigkeit zum Produkt","Thema oder Stimme","Der Beitrag berichtet über eine Änderung oder Neuigkeit zum Produkt."]
 ];
+const asRoleAnswers=[
+  ["Nur Hintergrund oder Beispiel","Nebenerwähnung","BlackRock wird zur Einordnung oder als Beispiel erwähnt."],
+  ["Nur ein Name in einer Liste","Nicht erfasst","BlackRock wird ohne eigene Rolle aufgezählt."],
+  ["BlackRock kommt selbst zu Wort","Thema oder Stimme","Der Artikel gibt eine Aussage von BlackRock wieder."],
+  ["Eigener Abschnitt oder Neuigkeit über BlackRock","Thema oder Stimme","Der Artikel behandelt BlackRock in einem eigenen Abschnitt oder berichtet über eine eigene Neuigkeit."],
+  ["BlackRock ist das Hauptthema","Thema oder Stimme","BlackRock steht im Mittelpunkt des Artikels.","dedicated"]
+];
+function asAnswers(p){
+  return p?.productQuestion?asProductAnswers:p?.roleQuestion?asRoleAnswers:[];
+}
 function asChoice(index){
   const a=assistState;
-  if(!a||!asOpenFor(a)||a.stage!=="question"||!a.pending?.productQuestion||!asProductAnswers[index])return;
-  const [,group,reason]=asProductAnswers[index];
-  a.pending=asNormalize({...a.pending,group,reason,question:"",productQuestion:false});
+  if(!a||!asOpenFor(a)||a.stage!=="question"||!asAnswers(a.pending)[index])return;
+  const [,group,reason,art]=asAnswers(a.pending)[index];
+  a.pending=asNormalize({...a.pending,group,reason,art,question:"",productQuestion:false,roleQuestion:false});
   const match=asDupMatch(a.pending);
   if(match&&a.pending.z==="ja")return asResolveDuplicate(match);
   asPreview();
 }
 function asAsk(p){
   const a=assistState;a.pending=p;
-  const product=p.productQuestion,missing=p.noReferenceQuestion;
+  const choices=asAnswers(p),missing=p.noReferenceQuestion;
   const q=p.question||"Welche Rolle spielt BlackRock im Beitrag?";
-  asScreen("question",a.read?"Fundstelle klären":"Eine Angabe fehlt",`<h3>${esc(q)}</h3>
+  asScreen("question",choices.length?"Fundstelle prüfen":"Beleg prüfen",`<h3>${esc(q)}</h3>
     ${asExcerpt(a,p)}
-    ${product?`<p class="asHint">Ein Tipp genügt für die Vorschau. Du kannst die Entscheidung danach ändern oder abbrechen.</p><div class="asChoices">${asProductAnswers.map(([label],i)=>`<button class="ghost" onclick="asChoice(${i})">${esc(label)}</button>`).join("")}</div>`:""}
+    ${choices.length?`<p class="asHint">Wähle die passende Aussage für die Vorschau. Du brauchst keine Notiz.</p><div class="asChoices">${choices.map(([label],i)=>`<button class="ghost" onclick="asChoice(${i})">${esc(label)}</button>`).join("")}</div>`:""}
     ${missing?'<button class="ghost" id="asChecked" onclick="asConfirmRead()">Artikel vollständig, kein Bezug gefunden</button>':""}
-    <label class="f">${product||missing?"Oder eine kurze Notiz ergänzen":"Kurze Ergänzung"}<textarea id="asAnswer" placeholder="Welche Aussage oder Passage fehlt?"></textarea></label>
-    ${asProof()}`,`<button class="ghost" onclick="asInput()">Zurück</button><button id="asEdit" class="textAction" onclick="asEdit()">Selbst einordnen</button><button class="btn" id="asRecheck" onclick="asAnswer()">Erneut auswerten</button>`);
+    <details class="asMeta" ${choices.length||missing?"":"open"}>
+      <summary>Text ergänzen (optional)</summary>
+      <label class="f"><textarea id="asAnswer" rows="2" aria-label="Ergänzung" placeholder="Weitere Textstelle oder kurze Notiz" oninput="asEl('asRecheck').disabled=!this.value.trim()"></textarea></label>
+      <button class="btn" id="asRecheck" onclick="asAnswer()" disabled>Mit Ergänzung auswerten</button>
+    </details>
+    ${asProof()}`,`<button class="ghost" onclick="asInput()">Zurück</button><button id="asEdit" class="textAction" onclick="asEdit()">Selbst einordnen</button>`);
 }
 function asConfirmRead(){
   const a=assistState;
@@ -3702,7 +3768,7 @@ function asConfirmRead(){
 }
 function asAnswer(){
   const a=assistState,value=asRead("asAnswer");
-  if(!value)return asError("Bitte eine kurze Ergänzung eingeben oder zur Datei zurückgehen.","asAnswer");
+  if(!value||!a||!asOpenFor(a)||a.stage!=="question")return;
   a.text=[a.text,value].filter(Boolean).join("\n");
   asRun(true);
 }
@@ -3731,7 +3797,10 @@ async function asRun(retry=false){
     if(article.conflict){asInput(article.conflict);return;}
     const text=[article.text,a.text].filter(Boolean).join("\n\n");
     if(text.length>180000){asInput("Der Text ist zu lang. Bitte nur den einzelnen Artikel oder die relevanten Passagen verwenden.");return;}
-    const mode=a.read||a.mode==="article"||a.text.length>700?"article":"note";
+    // Detect the format without certifying completeness on the reader's behalf.
+    const formatted=a.text.length>700||/^(?:beitrag|titel|medium|datum|erscheinungsdatum|überschrift|vorspann|headline)\s*(?::|$)/im.test(a.text)||
+      a.text.length>180&&a.text.split(/\n/).filter(l=>l.trim()).length>=3;
+    const mode=a.read||a.mode==="article"||a.mode==="auto"&&formatted?"article":"note";
     a.learningBase=null;
     const p=localProposal({...article.meta,text,wholeFile:article.wholeFile,month:a.month,mode,complete:a.complete,noHit:a.noHit,source:a.source});
     if(p.blocked){
@@ -3850,16 +3919,16 @@ function asPreview(){
   const issue=asIssues(p,true);if(issue)return asEdit(issue[0]);
   const m=medInfo(p.medium),count=p.group===asGroups[0],record=p.z==="ja";
   const articleKind=p.art==="Anzeige"?"Anzeige":p.art==="significant"&&p.evidenceLine&&!a.edited?"Redaktionelle Produktbewertung (significant)":asLabel(ART,p.art);
-  const rows=[["Medium",p.medium+" · Tier "+m.t],["Erstveröffentlichung",fDate(p.date)],["Beleg",a.source],["In der Datenbank erfassen",record?"Ja":p.z==="Dublette"?"Als Dublette":"Nein"]];
+  const rows=[["Medium",p.medium+" · Tier "+m.t],["Erschienen am",fDate(p.date)],["Beleg",a.source]];
   if(record)rows.push(["Art",articleKind],["Thema",asLabel(TOPIC,p.thema)],["Ton",p.ton],["BlackRock-Sprecher",p.sp||"Keine"],["Marke in Titel oder Vorspann",p.prom?"Ja":p.promKnown?"Nein":"Nein vorgeschlagen · bitte prüfen"]);
   rows.push(["Dublettenprüfung",p.z==="Dublette"?"Derselbe Beitrag im selben Medium":a.other?"Als eigenständig geprüft":"Kein gleicher Link oder passender Titel gefunden"]);
   const target=p.dub?asDupOptions(p).find(x=>(x.u||x.k)===p.dub):null;
   const aside=p.group==="Nebenerwähnung"?(m.t==="1"?"Wird separat als Tier-1-Nebenerwähnung ausgewiesen. ":"")+(p.ton==="kritisch"?"Wird bei den kritischen Nebenerwähnungen ausgewiesen.":""):"";
   asScreen("preview",a.edited?"Korrigierte Vorschau":"Entscheidungsvorschau",`<h3>${p.url?sourceLink(p.url,p.title):esc(p.title)}</h3>
-    <div class="asVerdict ${count?"yes":""}"><b>${esc(p.group)}</b><strong>Zählt im Bericht · ${count?"Ja":"Nein"}</strong></div>
+    <div class="asVerdict ${count?"yes":""}"><b>${esc(p.group)}</b><span><strong>In der Datenbank erfassen · ${record?"Ja":p.z==="Dublette"?"Als Dublette":"Nein"}</strong><strong>Zählt im Bericht · ${count?"Ja":"Nein"}</strong></span></div>
     <p class="asWhy">${esc(p.reason)}${aside?" "+esc(aside):""}</p>
     ${record&&p.toneReason?`<p class="asToneWhy" data-tone-value="${esc(p.ton)}"><strong>Ton · ${esc(p.ton)}</strong> ${esc(p.toneReason)}</p>`:""}
-    ${record&&p.evidenceLine&&!a.edited?asExcerpt(a,p):""}
+    ${record&&(p.evidenceLine||p.supportLine)&&!a.edited?asExcerpt(a,p):""}
     <dl class="asResult">${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
     ${target?`<div class="asDup">Original · ${sourceLink(target.u,itemTxt(target))}</div>`:""}
     ${!p.url?'<p class="asHint">Ohne Weblink. Medium, Datum und Überschrift dienen zur Zuordnung.</p>':""}
