@@ -2122,6 +2122,7 @@ function decisionRows(only){
     const reject=(field,text)=>{bad.push(c.medium+" · "+text);issues.push({k,field,text});};
     if(d.z==="nein"&&!d.note?.trim()){reject("note","Bitte einen kurzen Grund für den Ausschluss angeben.");continue;}
     if(d.z==="Dublette"&&(!safeUrl(d.dub)||normUrl(d.dub)===normUrl(c.url))){reject("dub","Bitte auf den bereits erfassten anderen Beitrag verlinken.");continue;}
+    if(d.z==="Dublette"&&foreignPublisher(medInfo(d.medium||c.medium),d.dub)){reject("dub","Der Link gehört zu einem anderen Medium. Bitte die frühere Fassung aus demselben Medium verlinken.");continue;}
     if(S.draft.a.some(x=>x.archiveKey===k&&x.z)){reject("","Auch als Nachtrag vorgemerkt. Bitte den doppelten Entwurf entfernen.");continue;}
     const p=c.proposal||{};
     const r={item_key:k,"Link (Pflicht)":c.url||"","Medium (wie in Medien/Aliasse)":d.medium??c.medium??"",
@@ -2177,6 +2178,20 @@ function keyOf(link){const n=normUrl(link);if(!n)return "";if(KEYS.has(n))return
   if(window.crypto&&crypto.subtle)crypto.subtle.digest("SHA-256",new TextEncoder().encode(n)).then(h=>{
     KEYS.set(n,"U"+[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,16));render();}).catch(()=>{});return "";}
 function medInfo(name){if(!S.panel||!name)return null;const id=S.panel.aliases[String(name).trim().toLowerCase()];return id?Object.assign({id},S.panel.media[id]||{}):null;}
+// Titles that the panel explicitly groups together share a duplicate check.
+// A syndicated URL alone does not establish that two outlets are the same.
+function sameOutlet(m,medium,group){
+  const other=medInfo(medium);
+  if(!m)return false;
+  if(other)return (m.g||m.id)===(other.g||other.id);
+  return !!group&&group===(m.g||m.id);
+}
+function foreignPublisher(m,url){
+  if(!m||!safeUrl(url))return false;
+  const host=new URL(url).hostname.replace(/^www\./,"");
+  const publishers=Object.values(S.panel.media).filter(x=>x.hosts?.includes(host));
+  return publishers.length>0&&!publishers.some(x=>x.g===m.g);
+}
 function days(a,b){return Math.abs(Date.parse(a)-Date.parse(b))/864e5;}
 function itemTxt(r){return `${r.m||""}, ${fDate(r.d)||"ohne Datum"}${r.t?`: „${r.t}“`:""} (${STATUS_TXT[r.s]||r.s}${r.s==="nein"&&r.w?", "+r.w:""})`;}
 // Hinweise zu einem Eintrag. e: {link, medium, date, title, z, art, sp, key (Fall der Prüfliste), notdup}
@@ -2185,6 +2200,8 @@ function checks(e){
   const out=[],all=S.items.concat(S.prevItems),mi=medInfo(e.medium),k=keyOf(e.link);
   const hit=k?all.find(r=>r.k===k&&r.k!==e.key):null;
   const known=!e.key&&S.cases.find(c=>(e.link&&normUrl(c.url)===normUrl(e.link))||(hit?.s==="offen"&&c.item_key===hit.k));
+  if(!e.key&&mi&&((known&&known.medium&&!sameOutlet(mi,known.medium))||(hit&&(hit.m||hit.g)&&!sameOutlet(mi,hit.m,hit.g))))
+    return [{lvl:"stop",existing:true,text:"Dieser Link ist einem anderen Medium zugeordnet. Bitte den Direktlink der gewählten Ausgabe prüfen."}];
   if(known)return [{lvl:"stop",existing:true,text:manualCase(known)?"Dieser Artikel steht schon in der Prüfliste. Bitte dort entscheiden.":
     "Die Fundstelle ist unter „Recherche“ dokumentiert. Bitte keinen zweiten Eintrag anlegen."}];
   if(hit){
@@ -2199,7 +2216,7 @@ function checks(e){
   if(e.z==="ja"&&e.art==="brief"&&!e.sp)out.push({lvl:"info",text:"Nebenerwähnungen zählen nicht zur KPI. Tier 1 und kritische Erwähnungen beider Stufen erscheinen separat im Bericht."});
   if(e.z==="ja"&&e.art==="brief"&&e.sp)out.push({lvl:"info",text:"Ein Sprecher von BlackRock ist eingetragen: Eine Aussage von BlackRock gilt als „eigener Abschnitt oder Aussage“ und zählt. Steht nur der Name im Text, den Sprecher bitte löschen."});
   if(mi&&!hit&&e.z!=="nein"&&e.z!=="Dublette"&&!out.some(w=>w.lvl==="stop")){
-    const near=all.filter(r=>r.g===mi.g&&r.s!=="nein"&&r.k!==e.key&&r.t&&(!e.date||!r.d||days(e.date,r.d)<=3));
+    const near=all.filter(r=>r.s==="ja"&&sameOutlet(mi,r.m,r.g)&&r.k!==e.key&&r.t&&(!e.date||!r.d||days(e.date,r.d)<=3)&&!foreignPublisher(mi,r.u));
     const same=near.filter(r=>sameText(r.t,e.title));
     if(same.length&&!e.notdup)out.push({lvl:"warn",kind:"same",item:same[0],text:`Möglicherweise derselbe Artikel: ${itemTxt(same[0])}. Gedruckt und online, neue Überschrift oder neue Fassung zählen einmal.`});
     // other articles of the same medium in these days: only where a print edition can exist (a printed headline often differs)
@@ -3616,7 +3633,7 @@ function asInput(info=""){
     </div>
     <details id="asTextPanel" open class="asMeta">
       <summary id="asTextHead">Oder Artikeltext einfügen</summary>
-      <label class="f" id="asTextField"><textarea id="asText" aria-label="Artikeltext oder kurze Notiz" maxlength="150000" rows="3" placeholder="Artikel oder Auszug hier einfügen und auf „Vorschau erstellen“ tippen.">${esc(a.text)}</textarea></label>
+      <label class="f" id="asTextField"><textarea id="asText" aria-label="Artikeltext oder kurze Notiz" maxlength="150000" rows="3" placeholder="Artikeltext, Auszug oder kurze Notiz hier einfügen.">${esc(a.text)}</textarea></label>
       <details id="asTextOptions" ${a.noHit||a.complete||a.mode!=="auto"?"open":""}>
         <summary>Textoptionen (optional)</summary>
         <div id="asTextSettings">
@@ -3628,7 +3645,7 @@ function asInput(info=""){
     </details>
     <details id="asMetaDetails" class="asMeta"><summary>Artikeldaten und Quelle (optional)</summary>${asMeta(m)}${asSource(a.source)}</details>
     <p class="asHint">Dateien und Text bleiben auf diesem Gerät. Nur freigegebene Belege verwenden.</p>
-    `,`<span class="asHint">Du entscheidest vor dem Speichern.</span><button class="btn" id="asRun" onclick="asRun()">Vorschau erstellen</button>`);
+    `,`<span class="asHint">Erst nach deiner Bestätigung wird gespeichert.</span><button class="btn" id="asRun" onclick="asRun()">Artikel auswerten</button>`);
   asList();asNoHitChange();
 }
 function asNoHitChange(){
@@ -3638,7 +3655,7 @@ function asNoHitChange(){
 function asList(){
   const a=assistState,n=a.files.length;
   asEl("asChoose").textContent=n?"+ Weitere Seite hinzufügen":"PDF, Fotos oder Scans auswählen";
-  asEl("asFileHint").textContent=n?(n>1?"Reihenfolge prüfen und auf „Vorschau erstellen“ tippen.":"Die Datei genügt. Tippe auf „Vorschau erstellen“."):"Ein vollständiges PDF genügt. Mehrere Bilder desselben Artikels kannst du zusammen auswählen.";
+  asEl("asFileHint").textContent=n?(n>1?`${n} Dateien ausgewählt. Bitte prüfe die Reihenfolge.`:"Eine Datei ausgewählt."):"Du kannst mehrere Seiten desselben Artikels zusammen auswählen.";
   asEl("asFileHint").classList.toggle("asReady",!!n);
   asEl("asTextHead").textContent=n?"Notiz ergänzen (optional)":"Oder Artikeltext einfügen";
   asEl("asTextPanel").open=!n||!!asRead("asText");
@@ -3716,14 +3733,22 @@ function asNormalize(p){
   return p;
 }
 function asDupOptions(p){
-  const g=medInfo(p.medium)?.g;
-  return [...S.items,...S.prevItems].filter(r=>r.s==="ja"&&g&&r.g===g&&r.k!==assistState.key&&
+  const m=medInfo(p.medium);
+  return [...S.items,...S.prevItems].filter(r=>r.s==="ja"&&m&&sameOutlet(m,r.m,r.g)&&r.k!==assistState.key&&!foreignPublisher(m,r.u)&&
     (safeUrl(r.u)||/^P[a-z0-9]+$/i.test(r.k))&&(!p.url||normUrl(p.url)!==normUrl(r.u))&&(!r.d||r.d<=p.date)).sort((x,y)=>Number(sameText(y.t,p.title))-Number(sameText(x.t,p.title))||days(x.d,p.date)-days(y.d,p.date));
 }
 async function asIdentity(p){
   const a=assistState,n=normUrl(p.url),m=medInfo(p.medium),key=n&&crypto.subtle?"U"+[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(n)))].map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,16):"";
   if(!asOpenFor(a))return true;
-  const same=(url,title,date,medium)=>!!(n&&normUrl(url)===n)||!!((!url||!n)&&p.date===date&&m?.g===medInfo(medium)?.g&&normTitle(title)===normTitle(p.title));
+  a.foreignLink="";
+  const same=(url,title,date,medium,group,k)=>{
+    const link=!!(n&&normUrl(url)===n||key&&k===key);
+    if((medium||group)&&!sameOutlet(m,medium,group)){
+      if(link)a.foreignLink=medium||"einem anderen Medium";
+      return false;
+    }
+    return link||!!((medium||group)&&(!url||!n)&&p.date===date&&normTitle(title)===normTitle(p.title));
+  };
   if(!a.c){
     const idx=S.cases.findIndex(c=>same(c.url,c.title,c.date,c.medium));
     if(idx>=0){
@@ -3754,12 +3779,22 @@ async function asIdentity(p){
       return true;
     }
   }
-  const exact=[...S.items,...S.prevItems].find(r=>r.k!==a.key&&(key&&r.k===key||same(r.u,r.t,r.d,r.m)));
+  const all=[...S.items,...S.prevItems];
+  // A new addition would overwrite the other outlet if it reused its actual key.
+  // A legacy cross-link with a different key is only a warning, never a veto.
+  if(!a.key&&key&&all.some(r=>r.k===key&&(r.m||r.g)&&!sameOutlet(m,r.m,r.g))){
+    asInput("Dieser Link ist einem anderen Medium zugeordnet. Bitte den Direktlink der gewählten Ausgabe prüfen.");
+    asEl("asMetaDetails").open=true;
+    return true;
+  }
+  const exact=all.find(r=>r.k!==a.key&&same(r.u,r.t,r.d,r.m,r.g,r.k));
   const existing=S.draft.a.some((r,i)=>i!==a.addition&&same(r.link,r.titel,r.date,r.medium));
   let sent;
   const fingerprint=await asFingerprint(p);
   if(!asOpenFor(a))return true;
-  try{sent=JSON.parse(ls("temon-assist-sent-"+a.month)||"[]").includes(fingerprint);}catch{}
+  // Only free additions write this local marker. For a reopened case the team
+  // board, the current case revision and the receipt of this submission apply.
+  try{sent=!a.key&&JSON.parse(ls("temon-assist-sent-"+a.month)||"[]").includes(fingerprint);}catch{}
   if(exact||existing||sent){
     const why=exact?"Schon im Bestand. "+itemTxt(exact):existing?"Für diesen Beitrag gibt es bereits einen Nachtragsentwurf. Bitte dort fortfahren.":"Diese Eingabe wurde bereits bestätigt und wird verarbeitet.";
     asScreen("duplicate","Kein weiterer Eintrag nötig",`<p class="msg m-warn">${esc(why)}</p><p>Es wurde nichts gespeichert.</p>`,'<button class="ghost" onclick="asInput()">Angaben prüfen</button>');
@@ -3801,7 +3836,8 @@ function asFileContext(a){
     if(id(footer)){
       const matches=u=>{try{const v=new URL(u);return host===v.hostname.replace(/^www\./,"")&&id(footer)===id(v);}catch{return false;}};
       if(meta.url&&safeUrl(meta.url)&&id(new URL(meta.url))&&!matches(meta.url))return {conflict:"Die Artikelnummer in der PDF passt nicht zum ausgewählten Beitrag. Bitte die Datei prüfen."};
-      const found=[...S.cases.map(c=>({url:c.url,title:c.title,medium:c.medium})),...[...S.items,...S.prevItems].map(r=>({url:r.u,title:r.t,medium:r.m}))].filter(x=>x.url&&matches(x.url));
+      const found=[...S.cases.map(c=>({url:c.url,title:c.title,medium:c.medium})),...[...S.items,...S.prevItems].map(r=>({url:r.u,title:r.t,medium:r.m}))].filter(x=>x.url&&matches(x.url)&&
+        (!meta.medium||sameOutlet(medInfo(meta.medium),x.medium))&&(!known.length||known.some(m=>sameOutlet(m,x.medium))));
       if(found.length&&new Set(found.map(r=>normUrl(r.url))).size===1){
         const r=found[0];meta.url||=r.url;meta.title||=r.title;meta.medium||=r.medium;
       }
@@ -3987,7 +4023,7 @@ function asEdit(help=""){
     <p class="asHint">Nur den Entscheidungsgrund angeben. Bitte keine Passagen aus dem Artikel übernehmen.</p>
     ${asSource(a.source)}
     <details class="asMeta"><summary>Artikeldaten korrigieren</summary>${asMeta(p)}</details>
-    ${asProof()}`,`<button class="ghost" onclick="asInput()">Zur Eingabe</button><button id="asReview" class="btn" onclick="asReview()">Vorschau aktualisieren</button>`);
+    ${asProof()}`,`<button class="ghost" onclick="asInput()">Zur Eingabe</button><button id="asReview" class="btn" onclick="asReview()">Ergebnis aktualisieren</button>`);
   asFields(false);
 }
 function asFields(changed){
@@ -4027,7 +4063,7 @@ function asResolveTone(){
   asScreen("tone","Ton des Beitrags",`<h3>${esc(p.toneReason)}</h3>
     ${asExcerpt(a,p)}
     <div class="asChoices">${TONE.map(([v,label])=>`<button class="ghost" data-tone="${esc(v)}">${esc(label)}</button>`).join("")}</div>
-    <p class="asHint">Die Auswahl führt zur Vorschau. Erst dort bestätigst du die Übernahme.</p>${asProof()}`,
+    <p class="asHint">Nach der Auswahl kannst du das Ergebnis prüfen und bestätigen.</p>${asProof()}`,
     '<button class="ghost" onclick="asInput()">Zurück</button>');
   for(const button of asEl("assistDialog").querySelectorAll("[data-tone]")){
     button.onclick=()=>{
@@ -4045,10 +4081,11 @@ function asPreview(){
   const articleKind=p.art==="Anzeige"?"Anzeige":p.art==="significant"&&p.evidenceLine&&!a.edited?"Redaktionelle Produktbewertung (significant)":asLabel(ART,p.art);
   const rows=[["Medium",p.medium+" · Tier "+m.t],["Erschienen am",fDate(p.date)],["Beleg",a.source]];
   if(record)rows.push(["Art",articleKind],["Thema",asLabel(TOPIC,p.thema)],["Ton",p.ton],["BlackRock-Sprecher",p.sp||"Keine"],["Marke in Titel oder Vorspann",p.prom?"Ja":p.promKnown?"Nein":"Nein vorgeschlagen · bitte prüfen"]);
-  rows.push(["Dublettenprüfung",p.z==="Dublette"?"Derselbe Beitrag im selben Medium":a.other?"Als eigenständig geprüft":"Kein gleicher Link oder passender Titel gefunden"]);
+  rows.push(["Dublettenprüfung",p.z==="Dublette"?"Derselbe Beitrag im selben Medium":a.other?"Als eigenständig geprüft":a.foreignLink?
+    "Der Link ist auch bei "+a.foreignLink+" hinterlegt. Die Veröffentlichungen werden getrennt geprüft.":"Keine Dublette im selben Medium gefunden"]);
   const target=p.dub?asDupOptions(p).find(x=>(x.u||x.k)===p.dub):null;
   const aside=p.group==="Nebenerwähnung"?(m.t==="1"?"Wird separat als Tier-1-Nebenerwähnung ausgewiesen. ":"")+(p.ton==="kritisch"?"Wird bei den kritischen Nebenerwähnungen ausgewiesen.":""):"";
-  asScreen("preview",a.edited?"Korrigierte Vorschau":p.tentative?"Vorläufige Einordnung":"Entscheidungsvorschau",`<h3>${p.url?sourceLink(p.url,p.title):esc(p.title)}</h3>
+  asScreen("preview",a.edited?"Korrigierte Einordnung":p.tentative?"Vorläufige Einordnung":"Ergebnis der Auswertung",`<h3>${p.url?sourceLink(p.url,p.title):esc(p.title)}</h3>
     <div class="asVerdict ${count?"yes":""}"><b>${esc(p.group)}</b><span><strong>In der Datenbank erfassen · ${record?"Ja":p.z==="Dublette"?"Als Dublette":"Nein"}</strong><strong>Im Monatsbericht · ${count?"Ja":record&&p.group==="Nebenerwähnung"&&(m.t==="1"||p.ton==="kritisch")?"Separat":"Nein"}</strong><strong>Zählt zur KPI · ${count?"Ja":"Nein"}</strong></span></div>
     <p class="asWhy">${esc(p.reason)}${aside?" "+esc(aside):""}</p>
     ${record&&p.toneReason?`<p class="asToneWhy" data-tone-value="${esc(p.ton)}"><strong>Ton · ${esc(p.ton)}</strong> ${esc(p.toneReason)}</p>`:""}
@@ -4059,9 +4096,9 @@ function asPreview(){
     ${asProof()}
     ${learningNote(a,p)}
     <p class="asHint">Zählregeln vom 16.12.2026 · Vor deiner Bestätigung wird nichts übernommen.</p>
-    ${a.existing?'<p class="msg m-warn">Bestätigen ersetzt den manuellen Entwurf dieses Artikels.</p>':""}`,
-    `<button class="ghost" id="asBack" onclick="asInput()">Zurück</button><button class="textAction" id="asEdit" onclick="asEdit()">Entscheidung korrigieren</button><button class="btn" id="asConfirm" onclick="asConfirm()">Bestätigen und übernehmen</button>`);
-  // A tap on "Vorschau erstellen" or "Vorschau aktualisieren" must never carry over to approval.
+    ${a.existing?'<p class="msg m-warn">Mit der Übernahme ersetzt du den manuellen Entwurf dieses Artikels.</p>':""}`,
+    `<button class="ghost" id="asBack" onclick="asInput()">Zurück</button><button class="textAction" id="asEdit" onclick="asEdit()">Korrigieren</button><button class="btn" id="asConfirm" onclick="asConfirm()">Entscheidung übernehmen</button>`);
+  // A tap on "Artikel auswerten" or "Ergebnis aktualisieren" must never carry over to approval.
   const button=asEl("asConfirm");button.disabled=true;
   setTimeout(()=>{if(button.isConnected&&asOpenFor(a)&&!a.busy)button.disabled=false;},480);
 }
@@ -4122,7 +4159,7 @@ async function asConfirm(){
     if(a.key&&!a.archive&&!asEl("decision-"+a.idx)?.hidden)focusEntry("decision-"+a.idx);else window.scrollTo(0,0);
   }catch(e){
     a.busy=false;S.saving=false;
-    controls.forEach(b=>b.disabled=false);button.textContent="Bestätigen und übernehmen";
+    controls.forEach(b=>b.disabled=false);button.textContent="Entscheidung übernehmen";
     asError("Übernahme nicht bestätigt. "+(e.message||"Bitte die Verbindung prüfen."));
   }
 }
@@ -4414,7 +4451,7 @@ async function hitMatch(rows,context){
       const pointer=same?"Gleicher Link. ":"Medium, Datum und Titel stimmen überein. ";
       const other=found.some(c=>c!==b&&c.item.k&&c.item.k!==r.k&&strength(c)===strength(b)&&
         !(r.s==="ja"&&c.item.s==="Dublette"&&c.u===b.u&&c.id===b.id));
-      if(a.uncertain||a.item.d&&!a.d||other||same&&conflict(a,b)||!same&&a.u&&b.u&&a.u!==b.u)
+      if(a.uncertain||a.item.d&&!a.d||other||same&&(conflict(a,b)||foreignPublisher(medInfo(r.m),r.u))||!same&&a.u&&b.u&&a.u!==b.u)
         return out("possible",pointer+(other?"Mehrere Zuordnungen möglich.":"Bitte abweichende oder unsichere Angaben am Original prüfen."),b);
       if(b.pending)return out("pending",b.local?"Bereits als Entwurf unter Nachtrag vorhanden.":"Eingereicht, Bestätigung steht noch aus.",b);
       const why=pointer+(b.prev?"Eintrag aus dem Vormonat. ":"");
