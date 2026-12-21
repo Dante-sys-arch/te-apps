@@ -5662,18 +5662,34 @@ function ctrlQueue7(){
     ${pairs.length?`<p class="msg m-warn">FONDS professionell · ${pairs.length} gleichlautende Titel in Deutschland und Österreich. Datum und Zählung bleiben je Ausgabe getrennt.</p>`:""}
     ${bins||'<p class="note">Keine offenen Einzelaufträge.</p>'}</section>`;
 }
+function dailyProgress9(j){
+  if(!j)return '<p class="note">Für diesen Monatsstand fehlt ein Tagesprotokoll.</p>';
+  const labels={completed:"abgeschlossen",partial:"teilweise ausgeführt",failed:"fehlgeschlagen",unknown:"nicht bestätigt"};
+  const num=x=>Number.isSafeInteger(x)&&x>=0?x.toLocaleString("de-DE"):"–";
+  const title=[1,2].includes(j.resume)?"Fortsetzung "+j.resume+" von 2":"Tageslauf";
+  const next=j.not_executed>0?" Offene Suchen bleiben eingeplant.":"";
+  const until=fWhen(j.pause_until||"");
+  const stop=j.pause==="links"?"bei der Linkprüfung":j.pause==="search"?"bei der Suche":"";
+  const pause=stop?`<p class="msg m-warn">Google News hat ${stop} eine Pause ausgelöst. ${until?"Nächster Zugriff frühestens am "+esc(until)+" Uhr. ":""}Der Agent prüft die offenen Anfragen im nächsten verfügbaren Zeitfenster.</p>`:"";
+  let sources=[];
+  const a=j.topic_page,g=j.gdelt;
+  if(a)sources.push(`Themenarchive · ${num(a.ok)} von ${num(a.planned)} erfolgreich geprüft, ${num(a.capped)} nur teilweise, ${num(a.error)} ohne Bestätigung. Neue Hinweise · ${num(a.new_items)}`);
+  if(g)sources.push(`GDELT · ${g.ok===1?"erfolgreich geprüft":g.capped?"nur teilweise geprüft":"ohne Bestätigung"}. Neue Hinweise · ${num(g.new_items)}`);
+  return `<h3>${title} · ${labels[j.state]||labels.unknown}</h3>
+    <p>${esc(fWhen(j.at))} · Google News · ${num(j.ok)} erfolgreiche Abfragen · ${num(j.error)} Fehler · ${num(j.not_executed)} ausstehend</p>
+    ${pause}${sources.map(v=>'<p class="note">'+v+'</p>').join("")}
+    <p class="note">Die Zahlen gelten für diesen Durchlauf. Neue Hinweise werden vor der Aufnahme geprüft.${stop?"":next}</p>`;
+}
 function ctrlOperations7(){
   const r=stat7(),{h,st}=r,b=h?.budget,j=h?.last_daily;
   const stText=st.versandt_am?"Abgeschlossen":r.stale?"Suchlauf überfällig oder unbelegt":r.current?"Laufender Monat":"Historischer Monatsstand";
-  const labels={completed:"abgeschlossen",partial:"teilweise ausgeführt",failed:"fehlgeschlagen",unknown:"nicht bestätigt"};
   return `<section class="card"><div class="row leadRow"><h2>${esc(stText)}</h2><button class="ghost" onclick="loadAll()">Aktualisieren</button></div>
     <div class="c7Times"><div><span>Letzter erfolgreicher Suchabruf</span><strong>${esc(r.when)}</strong></div>
     <div><span>Monatspaket erstellt</span><strong>${esc(r.built)}</strong></div></div>
     <p class="note">Der Suchzeitpunkt belegt eine einzelne erfolgreiche Abfrage. Die vollständigen Tage stehen unter „Quellen“. Eine Aktualisierung der Dateien kann auch durch eine Teamentscheidung entstehen.</p>
     ${r.stale?'<p class="msg m-warn">In den letzten 30 Stunden ist kein erfolgreicher Suchabruf belegt. Der angezeigte Bestand kann Lücken enthalten.</p>':""}
     ${r.late?`<p class="msg m-bad">${r.late} ${r.late===1?"Eingabe":"Eingaben"} seit mehr als zwei Stunden ohne Bestätigung. ${r.late===1?"Sie bleibt":"Sie bleiben"} im Eingang. Bitte nicht erneut einreichen.</p>`:""}
-    ${j?`<h3>Tageslauf · ${esc(labels[j.state]||labels.unknown)}</h3><p>${esc(fWhen(j.at))} · ${esc(j.ok??"–")} erfolgreiche Abfragen · ${esc(j.error??"–")} Fehler · ${esc(j.not_executed??"–")} ausstehend</p>`:
-    '<p class="note">Noch kein Protokoll des neuen Tageslaufs in diesem Monatsstand.</p>'}
+    ${dailyProgress9(j)}
     <h3>Redaktionelle Prüfung</h3>
     <p class="note" id="editorProfile">Für neue Modellaufrufe ist OpenAI GPT-6.3 Astra mit der Denkstufe „max“ vorgesehen. Die automatische Artikelprüfung setzt einen erfolgreichen Vergleich mit der November-Stichprobe und die redaktionelle Freigabe voraus.</p>
     <p class="note" id="editorStatus">${st.openai_profil===1?esc(st.inhaltliche_pruefung||"Noch keine bestätigte Modellprüfung."):"Dieser Monatsstand stammt aus der Zeit vor der Umstellung. Er enthält keine bestätigte Astra-Prüfung."}</p>
