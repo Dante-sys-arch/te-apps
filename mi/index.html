@@ -539,6 +539,23 @@ main{padding:30px 0 calc(120px + var(--dock9));overflow-wrap:anywhere}
 #articleRows .headline9 a:hover{color:var(--blue)}
 .headline9 .icon9{width:15px;height:15px;color:#678398}
 .when9{font-size:12px;color:var(--mut);font-weight:400;margin-top:4px}
+.when9.delay9{color:#8a4b05}
+.activity9{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:12px var(--space9);border-bottom:1px solid var(--line);font-size:13px}
+.activity9>span{font-weight:600;margin-right:5px}
+.activity9 button{padding:7px 10px;min-height:44px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:white;cursor:pointer;font:inherit;font-weight:500;line-height:1.3}
+.activity9 button:hover:not(:disabled){border-color:var(--blue)}
+.activity9 button:last-child{margin-left:auto}
+.activity9 button[aria-pressed=true]{color:white;background:var(--blue);border-color:var(--blue)}
+.activity9 button:disabled{color:var(--mut);cursor:default}
+.delayTools9{padding:0 var(--space9) 12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
+.delayTools9 select{border:1px solid var(--line);padding:7px;border-radius:8px;max-width:100%;font-size:16px;background:white;color:var(--ink)}
+@media(max-width:720px){
+ .activity9{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;font-size:12px;padding:10px 12px}
+ .activity9 button{padding:6px 3px;overflow-wrap:anywhere;min-height:44px}
+ .activity9 button b{display:block;font-size:14px}
+ .activity9>span,.activity9 button:last-child{grid-column:1/-1;margin:0}
+ .activity9 button:last-child b{display:inline}
+}
 .tag9{width:fit-content;font-size:12px;color:#516477;background:#edf1f4;border-radius:6px;padding:5px 9px;gap:5px;line-height:1.35}
 .tag9.yes9{background:var(--okbg);color:#00604f;font-weight:600}
 .tag9 svg{width:14px;height:14px;stroke-width:2.2}
@@ -1096,7 +1113,13 @@ async function putInbox(name,doc){
       const closing=doc.versandt||doc.status==="zur Abnahme";
       if((closing&&teamPending(b).length)||Object.values(b.pending).some(p=>p.closing))
         throw Error("Es gibt noch ausstehende Bestätigungen. Bitte den Abgleich abwarten.");
-      if(closing)pending.closing=true;
+      if(closing){
+        const gate=ctrlGate7(),ack=doc.control_ack;
+        if(gate.stop||!!doc.versandt!==gate.approved||ack?.reviewed!==true||ack.built_at!==S.status.built_at||
+           JSON.stringify(ack.evidence??[])!==JSON.stringify(gate.evidence))
+          throw Error("Abgabe gesperrt. Bitte den aktuellen Prüfstand und die Nachweise kontrollieren.");
+        pending.closing=true;
+      }
       const live=await teamLive(m,keys,false,doc.typ==="nachtraege");
       teamContext(m,cycle);
       if(live.receipts?.[name]){teamInstall(b,live.receipts);return;}
@@ -1155,7 +1178,8 @@ function teamReceiptMatches(id,row){
 function teamRows(){
   const entries=[];
   for(const [id,p] of Object.entries(teamReceipts)){
-    for(const row of p.rows||[])if(teamReceiptMatches(id,row))entries.push({...row,id,typ:p.typ,at:p.at,by:p.von});
+    for(const row of p.rows||[])if(teamReceiptMatches(id,row))
+      entries.push({...row,id,typ:p.typ,at:p.at,by:p.von,submitted_at:p.submitted_at,recovered:p.recovered});
   }
   return entries.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
 }
@@ -1171,6 +1195,7 @@ function teamMessages(){
     const title=r.title||S.cases[i]?.title||board.pending[r.id]?.rows?.[r.index]?.title||r.item_key||
       (r.typ==="bericht"?"Bericht":"Nachtrag "+(r.index+1));
     return `<div class="act"><b class="${wait?"":r.status==="accepted"?"goodTeam":"badTeam"}">${label}</b> · ${esc(r.by)} · ${esc(fWhen(r.at))}
+      ${!wait&&(r.recovered||r.submitted_at)?`<div class="note">${esc([r.submitted_at?"Eingereicht am "+fWhen(r.submitted_at):"",r.recovered?"Verarbeitung automatisch nachgeholt":""].filter(Boolean).join(" · "))}</div>`:""}
       <div>${esc(title)}</div>${!wait&&r.reason?`<div class="note">${esc(r.reason)}</div>`:""}
       ${wait&&teamNow()-Date.parse(r.at)>20*60e3?'<div class="badTeam">Bestätigung steht noch aus. Bitte die Verarbeitung prüfen und nicht erneut senden.</div>':""}
       ${!wait&&i>=0&&r.status!=="accepted"?`<button class="textAction" onclick="jumpCase(${i})">Zum Fall</button>`:""}</div>`;
@@ -1744,7 +1769,7 @@ function priorEvidence(){
    ${S.searchHits?`<p class="note">${S.searchHits} Rohfunde aus der Suche. Darin können mehrere Treffer zum selben Beitrag enthalten sein.</p>`:""}
    ${S.printHints.map(x=>`<div class="act"><b>${esc(x.medium)}</b> · ${esc(x.edition)}<p>${esc(x.check)}</p></div>`).join("")}</details>`;
 }
-// Eingangszeit der ersten Aufnahme im Monat. Erscheinungsdatum und spätere Änderungen bleiben davon unabhängig.
+// Times are independent. An upper bound, a publication or an import is never a new search hit.
 const ARTICLE_CORE="Thema oder Stimme",ARTICLE_DAY=86400000;
 function articleTime(v){
   return typeof v==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(v)?Date.parse(v):NaN;
@@ -1756,10 +1781,18 @@ function articleData(){
   const s=S.status,now=teamNow(),built=articleTime(s.built_at),cut=now-ARTICLE_DAY;
   const rows=(S.items||[]).filter(r=>r.s==="ja");
   const report=rows.filter(r=>r.e===ARTICLE_CORE);
-  const recent=rows.filter(r=>{
-    const t=articleTime(r.added_at);
+  const timeline=s.timeline_version===1;
+  const search=articleTime(s.last_search_at);
+  const currentSearch=search>=cut&&search<=built&&search<=now;
+  const hints=new Set((S.cases||[]).filter(c=>c.index||c.issue).map(c=>c.item_key));
+  const journal=timeline&&s.article_history?.journal!==false;
+  const tracked=timeline?(S.items||[]).filter(r=>r.s==="ja"||r.s==="offen"&&!hints.has(r.k)&&r.t&&r.m):rows;
+  const within=(list,field)=>list.filter(r=>{
+    const t=articleTime(r[field]);
     return t>=cut&&t<=now&&t<=built;
   });
+  const recent=within(rows,"added_at"),found=timeline?within(tracked,"found_at"):[],
+    reviewed=timeline?within(tracked,"reviewed_at"):[],delayed=timeline?tracked.filter(r=>r.late_reason):[];
   const uncertain=rows.some(r=>{
     const t=articleTime(r.added_at),limit=articleTime(r.known_by);
     if(r.added_at)return !(t<=now&&t<=built);
@@ -1767,16 +1800,29 @@ function articleData(){
   });
   const invalid=!S.items||rows.length!==s.gezaehlt||report.length!==s.kernbeitraege||new Set(rows.map(r=>r.k)).size!==rows.length;
   const stale=!(built>=cut&&built<=now);
-  return {built,rows,report,recent,stale,uncertain,invalid};
+  return {built,rows,report,recent,stale,uncertain,invalid,timeline,journal,currentSearch,tracked,found,reviewed,delayed};
+}
+const articleEvents9={found:["found_at","Gefunden"],reviewed:["reviewed_at","Bewertet"],recent:["added_at","Aufgenommen"]};
+const delayTypes9={discovery:"Später Fund",processing:"Späte Verarbeitung",review:"Späte Bewertung",manual:"Manueller Nachtrag",unclear:"Ursache offen"};
+function delayMatch9(r,kind){
+  return !kind||r.late_kind===kind||r.late_kinds?.includes(kind)||kind==="processing"&&r.delayed_processing||kind==="discovery"&&r.delayed_discovery;
+}
+function eventStamp9(r,field,built){
+  const t=articleTime(r[field]);
+  return t<=built&&t<=teamNow()?articleStamp(t)+" Uhr":"";
+}
+function eventTitle9(r){
+  return r.s==="offen"?"Noch offen":r.e===ARTICLE_CORE?"Im Report":r.e||"Ohne Einordnung";
 }
 function articleState(data){
-  if(S.articles?.month!==S.month)S.articles={month:S.month,view:data.recent.length&&!data.stale?"recent":"month",q:"",market:"",kind:"",limit:8};
+  if(S.articles?.month!==S.month)S.articles={month:S.month,view:data.recent.length&&!data.stale?"recent":"month",q:"",market:"",kind:"",delay:"",limit:8};
+  if(!data.timeline&&["found","reviewed","delayed"].includes(S.articles.view))S.articles.view="month";
   return S.articles;
 }
 function articleChoose(view){
-  Object.assign(S.articles,{view,q:"",kind:"",market:"",limit:8});
+  Object.assign(S.articles,{view,q:"",kind:"",market:"",delay:"",limit:8});
   document.getElementById("articlePanel").outerHTML=articlePanel();
-  document.querySelector('#articlePanel [aria-pressed="true"]')?.focus({preventScroll:true});
+  document.querySelector('#articlePanel .activity9 [aria-pressed="true"],#articlePanel .metrics9 [aria-pressed="true"]')?.focus({preventScroll:true});
 }
 function articleFilter(key,value){
   S.articles[key]=value;
@@ -1789,33 +1835,38 @@ function articleMore(all){
 }
 function articleRows(data){
   const f=articleState(data);
-  if(f.view==="recent"&&data.stale)return '<p class="note">Für diesen Zeitraum liegt kein aktueller Stand vor. <button class="textAction" onclick="articleChoose(\'month\')">Monat anzeigen</button></p>';
-  const list=f.view==="report"?data.report:f.view==="recent"?data.recent:data.rows;
+  const event=articleEvents9[f.view];
+  if(event&&data.stale)return '<p class="note">Für diesen Zeitraum liegt kein aktueller Stand vor. <button class="textAction" onclick="articleChoose(\'month\')">Monat anzeigen</button></p>';
+  const list=data[f.view]||data.rows;
+  const order=r=>event?articleTime(r[event[0]]):f.view==="delayed"?
+    Math.max(...["added_at","processed_at","reviewed_at","found_at"].map(field=>articleTime(r[field])||0)):articleTime(r.added_at)||0;
   const terms=f.q.trim().toLocaleLowerCase("de").split(/\s+/).filter(Boolean);
-  const fresh=new Set(data.recent.map(r=>r.k));
   const rows=list.filter(r=>{
-    if(f.market&&medInfo(r.m)?.mk!==f.market||f.kind&&r.e!==f.kind)return false;
+    if(f.market&&medInfo(r.m)?.mk!==f.market||f.kind&&eventTitle9(r)!==f.kind||
+      f.view==="delayed"&&!delayMatch9(r,f.delay))return false;
     const match=[r.m,r.t,r.d,fDate(r.d),"#"+r.nr].join(" ").toLocaleLowerCase("de");
     return terms.every(t=>match.includes(t));
-  }).sort((a,b)=>(articleTime(b.added_at)||0)-(articleTime(a.added_at)||0)||
+  }).sort((a,b)=>order(b)-order(a)||
     String(b.d||"").localeCompare(a.d||"")||String(a.m||"").localeCompare(b.m||"","de"));
-  const shown=rows.slice(0,f.limit),filtered=terms.length||f.kind||f.market;
-  const activeFilters=[f.market,f.kind===ARTICLE_CORE?"Im Report":f.kind].filter(Boolean).join(" · ");
+  const shown=rows.slice(0,f.limit),filtered=terms.length||f.kind||f.market||f.view==="delayed"&&f.delay;
+  const activeFilters=[f.market,f.kind,f.view==="delayed"&&delayTypes9[f.delay]].filter(Boolean).join(" · ");
   const head=filtered?`<div class="articleMeta"><span class="note" role="status">${rows.length} von ${list.length}${activeFilters?" · "+esc(activeFilters):""}</span>
       <button class="textAction" onclick="articleChoose(S.articles.view)">Filter löschen</button></div>`:"";
-  if(!rows.length)return head+'<p class="note empty9">'+(filtered?"Keine passenden Beiträge.":f.view==="recent"?
-    (data.uncertain?"Keine Neuzugänge mit belegter Aufnahmezeit.":"In den letzten 24 Stunden wurde für diesen Monat kein Artikel neu aufgenommen."):"Für diese Ansicht sind noch keine Beiträge erfasst.")+'</p>';
-  return head+'<div class="cols9" aria-hidden="true"><span>Datum</span><span>Medium</span><span>Artikel</span><span>Einordnung</span></div>'+shown.map(r=>{
-    const t=articleTime(r.added_at),market=medInfo(r.m)?.mk;
-    const when=t<=data.built&&t<=teamNow()?articleStamp(t):"";
-    const type=r.e===ARTICLE_CORE?"Im Report":r.e||"Ohne Einordnung";
+  if(!rows.length)return head+'<p class="note empty9">'+(filtered?"Keine passenden Beiträge.":event?
+    "Für die letzten 24 Stunden ist hier kein Eintrag belegt.":f.view==="delayed"?"Keine Verzögerungen dokumentiert.":"Für diese Ansicht sind noch keine Beiträge erfasst.")+'</p>';
+  return head+'<div class="cols9" aria-hidden="true"><span>Erschienen</span><span>Medium</span><span>Artikel</span><span>Einordnung</span></div>'+shown.map(r=>{
+    const market=medInfo(r.m)?.mk;
+    const [field,label]=event||articleEvents9.recent;
+    const when=eventStamp9(r,field,data.built);
+    const type=eventTitle9(r);
     const title=r.t||"Beitrag Nr. "+r.nr;
     const url=safeUrl(r.u);
     return `<article class="articleRow">
       <time title="Erschienen" aria-label="Erschienen ${esc(fDate(r.d))}">${esc(fDate(r.d)||"Datum fehlt")}</time>
       <div class="medium9">${esc(r.m||"Medium fehlt")}${market?"<small>"+esc(market)+"</small>":""}</div>
       <div class="headline9">${url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`:esc(title)}
-        ${when?`<div class="when9 ${fresh.has(r.k)?"fresh":""}">${fresh.has(r.k)?"Neu · ":""}Aufgenommen am ${when} Uhr</div>`:""}</div>
+        ${when?`<div class="when9 ${event?"fresh":""}">${label} am ${when}</div>`:""}
+        ${data.timeline&&r.late_reason?`<div class="when9 delay9">${esc(f.view==="delayed"?r.late_reason:delayTypes9[r.late_kind]||"Verzögerung")}</div>`:""}</div>
       <span class="tag9 ${r.e===ARTICLE_CORE?"yes9":""}">${r.e===ARTICLE_CORE?icon9("check"):""}${esc(type)}</span>
       <button class="openArticle9" data-article="${esc(r.k)}" onclick="openArticle9(this)" aria-label="Details zu ${esc(title)}">${icon9("right")}</button>
       </article>`;
@@ -1831,47 +1882,74 @@ function articlePanel(){
   if(d.invalid)return section+`<div class="msg m-warn">Artikelliste und Monatszahlen sind unvollständig oder stimmen nicht überein. <button class="textAction" onclick="loadAll()">Neu laden</button></div>${tasks}</section>`;
   const tab=(v,n,label,icon,sub)=>`<button data-articles="${v}" aria-pressed="${v===f.view}" aria-controls="articleRows" onclick="articleChoose('${v}')"><strong>${n}</strong>${n==="–"?'<b class="unknown9">Unbekannt</b>':""}<span>${label}${icon9(icon)}</span><small>${sub}</small></button>`;
   const recent=d.stale?"–":d.uncertain?(d.recent.length?"≥ "+d.recent.length:"–"):d.recent.length;
-  const hint=d.stale?"In den letzten 24 Stunden wurde die Liste nicht aktualisiert. Neue Artikel lassen sich für diesen Zeitraum nicht verlässlich ausweisen.":d.uncertain?
-    "Für ältere Einträge fehlt die genaue Aufnahmezeit. Unter „Neu“ stehen nur belegte Neuzugänge.":"„Neu“ zeigt die erste Aufnahme in diesen Monat. Das Datum beim Medium ist der Erscheinungstag.";
-  const markets=[...new Set(d.rows.map(r=>medInfo(r.m)?.mk).filter(Boolean))].sort();
-  const kinds=[...new Set(d.rows.map(r=>r.e).filter(Boolean))].sort();
-  const title={month:"Monatsübersicht",recent:"Neu in 24 Stunden",report:"Im Report"}[f.view];
-  const count=f.view==="report"?d.report.length:f.view==="recent"?recent:d.rows.length;
+  const event=articleEvents9[f.view],list=d[f.view]||d.rows;
+  const eventCount=id=>d.stale||id!=="recent"&&!d.timeline?"–":id==="recent"?recent:
+    id==="found"&&!d.journal?(d.found.length?"≥ "+d.found.length:"–"):d[id].length;
+  const searchNote=f.view==="found"&&!d.currentSearch?"Kein Suchlauf in den letzten 24 Stunden belegt.":
+    event&&search<=d.built&&search<=teamNow()?"Letzte Mediensuche am "+articleStamp(search)+" Uhr.":"";
+  const hint=event&&d.stale?"Der Datenstand ist veraltet oder ungültig. Die letzten 24 Stunden lassen sich nicht zuverlässig ausweisen.":({
+    found:"Erstmals in der Suche gefunden. Dazu gehören auch noch offene Artikel. Die Veröffentlichung kann früher liegen.",
+    reviewed:"Zeitpunkt der letzten belegten Bewertung. Bei einer Teamentscheidung gilt die Einreichung, auch wenn sie später verarbeitet wurde.",
+    recent:"Erstmals in die Monatsliste übernommen. Ein Artikel kann schon früher gefunden und bewertet worden sein.",
+    delayed:"Ein Fund gilt ab dem zweiten Tag nach Veröffentlichung als spät. Die Verarbeitung gilt als verspätet, wenn sie länger als 20 Minuten dauert. Mehrere Ursachen pro Artikel sind möglich."
+  })[f.view]||"";
+  const note=!d.timeline?"Zeitpunkte für Fund, Bewertung und Verzögerungen fehlen in diesem Monatsstand.":
+    ["found","delayed"].includes(f.view)&&!d.journal?"Das Suchprotokoll fehlt. Die Fundzeiten sind unvollständig.":f.view==="recent"&&d.uncertain?
+    "Einige Aufnahmezeiten fehlen.":event?"Es zählen nur belegte Zeitpunkte. Die Ansichten können sich überschneiden.":"";
+  const markets=[...new Set(list.map(r=>medInfo(r.m)?.mk).filter(Boolean))].sort();
+  const kinds=[...new Set(list.map(eventTitle9))].sort();
+  const title=event?event[1]+" in 24 Std.":{month:"Monatsübersicht",delayed:"Verzögerungen im Monat",report:"Im Report"}[f.view];
+  const count=event?eventCount(f.view):list.length;
+  const activity=(v,label,n,disabled=false)=>`<button data-activity="${v}" aria-pressed="${v===f.view}" aria-controls="articleRows" onclick="articleChoose('${v}')" ${disabled?"disabled":""}>${label} <b>${n}</b></button>`;
   const held=te.filter(c=>teamLock(c.item_key)).length;
   return section+`<div class="metrics9" role="group" aria-label="Artikelansicht und Aufgaben">
-    ${tab("recent",recent,"Neu in 24 Std.","clock",d.stale?"Stand veraltet":d.uncertain?"Aufnahmezeit fehlt":"Nach Aufnahmezeit")}
+    ${tab("recent",recent,"Aufgenommen","clock",d.stale?"Stand veraltet":d.uncertain?"In 24 Std. · Zeitangaben fehlen":"In den letzten 24 Std.")}
     ${tab("month",d.rows.length,"Im Monat erfasst","article","Alle Beiträge")}
     ${tab("report",d.report.length,"Davon im Report","bars",d.rows.length?Math.round(100*d.report.length/d.rows.length)+" % aller Beiträge":"Noch keine Beiträge")}
     ${closed?`<button class="cta9" onclick="go('report')"><span>Abgeschlossen ${icon9("check")}</span><b>Versandt</b><small>Zum Bericht ${icon9("arrow")}</small></button>`:
     `<button class="cta9" onclick="teamGo('te')"><span>Offen für TE ${icon9("todo")}</span><strong id="teamTE">${te.length}</strong><small>${held?held+" in Bearbeitung":te.length?"Jetzt prüfen":"Keine Entscheidung offen"} ${icon9("arrow")}</small></button>`}</div>
     ${tasks}
     <section class="list9">
+      <div class="activity9" role="group" aria-label="Artikel nach Zeitpunkt">
+        <span>Letzte 24 Std.</span>
+        ${Object.entries(articleEvents9).map(([v,[,label]])=>activity(v,label,eventCount(v),v!=="recent"&&!d.timeline)).join("")}
+        ${activity("delayed","Verzögerungen im Monat",d.timeline?d.delayed.length:"–",!d.timeline)}
+      </div>
       <div class="tools9"><h2>${title} <small>${count==="–"?"":count}</small></h2>
-      ${f.view==="recent"&&d.stale?"":`<div class="articleTools">
+      ${event&&d.stale?"":`<div class="articleTools">
       <label>${icon9("search")}<input type="search" id="articleSearch" aria-label="Artikel suchen" placeholder="Suche" title="Nach Titel, Medium oder Datum suchen" value="${esc(f.q)}" oninput="articleFilter('q',this.value)"></label>
       <select aria-label="Markt" onchange="articleFilter('market',this.value)">${opts(markets.map(x=>[x,x]),f.market,"Land")}</select>
-      ${f.view==="report"?"":`<select aria-label="Einordnung" onchange="articleFilter('kind',this.value)">${opts(kinds.map(x=>[x,x===ARTICLE_CORE?"Im Report":x]),f.kind,"Kategorie")}</select>`}</div>`}</div>
-      ${f.view==="recent"?`<div class="articleHint ${d.stale||d.uncertain||search<teamNow()-ARTICLE_DAY?"warn":""}">${hint}${Number.isFinite(search)?" Letzte Mediensuche am "+articleStamp(search)+" Uhr.":""}</div>`:""}
+      ${f.view==="report"?"":`<select aria-label="Einordnung" onchange="articleFilter('kind',this.value)">${opts(kinds.map(x=>[x,x]),f.kind,"Kategorie")}</select>`}</div>`}</div>
+      ${f.view==="delayed"?`<label class="delayTools9">Ursache<select onchange="articleFilter('delay',this.value)">${opts(Object.entries(delayTypes9).map(([k,v])=>[k,v+" · "+d.delayed.filter(r=>delayMatch9(r,k)).length]),f.delay,"Alle Ursachen")}</select></label>`:""}
+      ${hint||note?`<div class="articleHint ${event&&(d.stale||!d.timeline||f.view==="recent"&&d.uncertain||f.view==="found"&&(!d.journal||!d.currentSearch))?"warn":""}">${esc([hint,note,searchNote].filter(Boolean).join(" "))}</div>`:""}
       <div id="articleRows">${articleRows(d)}</div>
     </section>
   </section>`;
 }
 function openArticle9(button){
   if(!token()||!S.status||S.tab!=="home")return;
-  const d=articleData(),r=d.rows.find(item=>item.k===button.dataset.article);
+  const d=articleData(),r=d.tracked.find(item=>item.k===button.dataset.article);
   if(!r||d.invalid)return;
-  const dialog=document.getElementById("articleDialog9"),time=articleTime(r.added_at);
+  const dialog=document.getElementById("articleDialog9");
   const title=r.t||"Beitrag Nr. "+r.nr,market=medInfo(r.m)?.mk;
+  const stamp=field=>eventStamp9(r,field,d.built);
+  const detail=(field,bound)=>stamp(field)||(stamp(bound)?"Spätestens am "+stamp(bound):"Nicht belegt");
   const fields=[
     ["Medium",[r.m,market].filter(Boolean).join(" · ")||"Nicht belegt"],
     ["Erschienen",fDate(r.d)||"Nicht belegt"],
-    ["Aufgenommen",time<=d.built&&time<=teamNow()?articleStamp(time)+" Uhr":"Nicht dokumentiert"],
-    ["Einordnung",r.e||"Nicht belegt"],
-    ["Im Monatsreport",r.e===ARTICLE_CORE?"Ja":"Nein"]
+    ["Erstmals gefunden",stamp("found_at")||"Nicht belegt"],
+    ...(!stamp("found_at")&&stamp("found_by")?[["Spätestens bekannt",stamp("found_by")]]:[]),
+    [stamp("submitted_at")===stamp("reviewed_at")&&stamp("reviewed_at")?"Bewertet und eingereicht":"Zuletzt bewertet",stamp("reviewed_at")||"Nicht belegt"],
+    ...(stamp("submitted_at")&&stamp("submitted_at")!==stamp("reviewed_at")?[["Eingereicht",stamp("submitted_at")]]:[]),
+    ...(stamp("processed_at")?[["Verarbeitet",stamp("processed_at")]]:[]),
+    ["Aufgenommen",r.s==="offen"?"Noch offen":detail("added_at","known_by")],
+    ["Einordnung",eventTitle9(r)],
+    ["Zählt zur KPI",r.s==="offen"?"Noch offen":r.e===ARTICLE_CORE?"Ja":"Nein"]
   ];
   const url=safeUrl(r.u);
   dialog.innerHTML=`<div class="detailHeading9"><span>Artikel · ${esc(S.status.month_de||S.month)}</span><button aria-label="Schließen" onclick="this.closest('dialog').close()">${icon9("x")}</button></div>
     <h2 id="articleTitle9">${esc(title)}</h2>
+    ${d.timeline&&r.late_reason?`<p class="msg m-warn">${esc(r.late_reason)}</p>`:""}
     <dl>${fields.map(([name,value])=>`<div><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
     ${url?`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Original öffnen ${icon9("external")}</a>`:'<p class="note">Kein bestätigter Direktlink vorhanden.</p>'}`;
   dialog.showModal();dialog.scrollTop=0;
@@ -1882,14 +1960,14 @@ function articleTick(){
   const d=articleData();
   if(el.dataset.window===articleWindow(d))return;
   const active=document.activeElement,restore=active?.id==="articleSearch";
-  const i=[...el.querySelectorAll("button[data-articles],select")].indexOf(active);
+  const i=[...el.querySelectorAll("button[data-articles],button[data-activity],select")].indexOf(active);
   const start=restore?active.selectionStart:0,end=restore?active.selectionEnd:0;
   el.outerHTML=articlePanel();
   const next=restore&&document.getElementById("articleSearch");
   if(next){next.focus({preventScroll:true});next.setSelectionRange(start,end);}
-  else if(i>=0)document.querySelectorAll("#articlePanel button[data-articles],#articlePanel select")[i]?.focus({preventScroll:true});
+  else if(i>=0)document.querySelectorAll("#articlePanel button[data-articles],#articlePanel button[data-activity],#articlePanel select")[i]?.focus({preventScroll:true});
 }
-function articleWindow(d){return [d.stale,d.uncertain,d.recent.length].join("/");}
+function articleWindow(d){return [d.stale,d.uncertain,d.currentSearch,d.recent.length,d.found.length,d.reviewed.length,teamPending().some(p=>teamNow()-Date.parse(p.at)>20*60e3)].join("/");}
 
 function vHome(){
   if(!token())return `<div class="card"><h2>Willkommen</h2><p>Für den Start unter <b>Mehr › Zugang</b> Name und Schlüssel eintragen.</p><div class="row" style="margin-top:10px"><button class="btn" onclick="go('access')">Zum Zugang</button></div></div>`;
@@ -5171,7 +5249,8 @@ function auditHorizon7(payload){
   const count=n=>Number.isSafeInteger(n)&&n>=0;
   const rows=a.rows,ids=new Set(payload.rows.map(r=>r.id));
   const stats=r=>r&&["attempts","errors","caps","retries"].every(k=>count(r[k]));
-  const secondary=r=>stats(r)&&["sites","current","leads","actionable","unmatched"].every(k=>count(r[k]))&&r.current<=r.sites;
+  const secondary=r=>stats(r)&&["sites","current","leads","actionable","unmatched"].every(k=>count(r[k]))&&r.current<=r.sites&&
+    (r.unattempted_sites===undefined||Array.isArray(r.unattempted_sites)&&r.unattempted_sites.every(x=>typeof x==="string"));
   const validRanges=r=>Array.isArray(r)&&r.every(v=>Array.isArray(v)&&v.length===2&&v[0]<=v[1]);
   if(!Array.isArray(rows)||rows.length!==ids.size||new Set(rows.map(r=>r?.id)).size!==ids.size||
     rows.length!==a.summary?.total||a.days!==days||(a.through||"")!==state.through||(a.today||"")!==builtToday||
@@ -5209,7 +5288,7 @@ function auditLine7(state,payload){
     `Basissuche bis ${fDate(payload.through)} · ${payload.summary.green+payload.summary.amber} von ${payload.summary.total} Medien mit Abfragen. Nachweis aller fünf Suchgruppen fehlt.`:
     "Die Tagesabdeckung ist noch nicht belegt.";
   const n=a.summary;
-  const through=state.days?`Bis ${fDate(a.through)} · ${n.complete} von ${n.total} Medien an allen Tagen mit fünf Suchgruppen geprüft. Beide Marken an einzelnen oder allen Tagen · ${a.rows.filter(x=>x.base>0).length} Medien.`:"Noch kein abgeschlossener Tag.";
+  const through=state.days?`Bis ${fDate(a.through)} · An allen Tagen nach BlackRock und iShares gesucht bei ${a.rows.filter(x=>x.base===state.days).length} von ${n.total} Medien. Alle fünf Suchgruppen täglich geprüft bei ${n.complete} von ${n.total} Medien.`:"Noch kein abgeschlossener Tag.";
   if(state.range.length)return through+" Nachweis fehlt für "+auditRange7(state.range)+".";
   return through+(state.current&&a.today===state.today?` Heute vorläufig ${n.today_checked} von ${n.total} Medien.`:"")+
     ` Zweitsuche · ${a.secondary.current} von ${a.secondary.sites} Websites aktuell, ${a.secondary.actionable+(a.secondary.manual||0)} Hinweise offen.`;
@@ -5324,6 +5403,7 @@ function auditDetail7(state,r,labels){
       <p class="note">Letzter Versuch · ${stamp(r.latest_attempt)} · Letzter Erfolg · ${stamp(r.latest_success)}</p>
       <p><b>Zweitsuche</b> · ${esc(s.current)} von ${esc(s.sites)} Verlagsindizes ${state.fresh?"aktuell":"zum Datenstand"} geprüft</p>
       ${s.open_sites?.length?`<p>Offen · ${esc(s.open_sites.join(", "))}</p>`:""}
+      ${s.unattempted_sites?.length?`<p>Kein Suchversuch belegt · ${esc(s.unattempted_sites.join(", "))}</p>`:""}
       <p>${esc(auditActivity7(s))} · ${esc(s.deferred||0)} zurückgestellt</p>
       ${s.attempts?`<p>${esc(s.leads)} Hinweise · ${esc(s.unmatched)} neu · ${esc(s.actionable)} zur Nachrecherche oder Entscheidung · ${esc(s.manual||0)} zur Archivprüfung</p>`:""}
       <p class="note">Letzter Versuch · ${stamp(s.latest_attempt)} · Letzter Erfolg · ${stamp(s.latest_success)}</p>`:
@@ -5826,13 +5906,14 @@ function stat7(){
   const d=validControl7(),h=d?.health,st=S.status||{},now=teamNow();
   const current=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin"}).format(new Date(now)).slice(0,7)===S.month;
   const last=articleTime(h?.last_success),stamp=t=>Number.isFinite(t)?articleStamp(t)+" Uhr":"nicht belegt";
-  const late=teamPending().filter(p=>now-Date.parse(p.at)>2*3600000).length;
+  const late=teamPending().filter(p=>now-Date.parse(p.at)>20*60e3).length;
   const stale=current&&!st.versandt_am&&(!Number.isFinite(last)||now-last>30*3600000);
   const review=d?.quality,hard=!!(st.gegenprobe?.fehler||st.takeaway_pruefung?.issues?.length||review?.level==="blocked"||
     review?.checks?.some(x=>x.level==="blocked"));
   const incomplete=S.controlError7||!review||!["inventory","integrity","workbook","slides","pdf","narrative"].every(k=>review.checks.some(c=>c.id===k));
   const horizon=auditHorizon7(d?.coverage),a=horizon.audit;
   const gaps=!st.versandt_am&&(!horizon.fresh||a.evidence_required.length>0||a.secondary.actionable>0||
+    a.secondary.unattempted_sites?.length>0||a.rows.some(x=>x.secondary.unattempted_sites?.length)||horizon.ended&&a.blockers.length>0||
     current&&a.summary.today_checked<a.summary.total-a.summary.no_site);
   const urgent=!!(stale||late||incomplete||hard||gaps||S.itemError||S.alerts?.length);
   const b=h?.budget,low=b&&b.limit-b.used<=b.reserve+220;
@@ -5848,8 +5929,9 @@ function controlHome7(){
   const stat=esc(auditLine7(r.horizon,c));
   return `<section id="controlHome7" class="card c7Top ${r.urgent?"urgent":""}"><div>
     <div class="row"><i aria-hidden="true"></i><h2>${esc(line)}</h2></div>
-    <p>Letzter erfolgreicher Suchabruf · ${esc(r.when)}</p>
-    <p class="note">${r.late?esc(r.late)+" länger als zwei Stunden unbestätigt. ":""}${stat}</p>
+    ${r.late?`<p class="badTeam">Verarbeitung · ${r.late} ${r.late===1?"Eingabe":"Eingaben"} seit über 20 Minuten ohne Bestätigung. Bitte nicht erneut einreichen.</p>`:""}
+    <p>${r.stale?"Recherche nicht aktuell · ":""}Letzter erfolgreicher Suchabruf · ${esc(r.when)}</p>
+    <p class="note">${stat}</p>
     </div><div class="row"><button class="btn" onclick="ctrlOpen7('coverage')">Quellen und Tage</button>
     <button id="manage7" class="ghost" onclick="go('overview')">Monatsanalyse</button>
     <button class="ghost" id="control7" onclick="ctrlOpen7()">Kontrolle öffnen</button></div></section>`;
@@ -5922,7 +6004,7 @@ function ctrlOperations7(){
     <div><span>Monatspaket erstellt</span><strong>${esc(r.built)}</strong></div></div>
     <p class="note">Der Suchzeitpunkt belegt eine einzelne erfolgreiche Abfrage. Die vollständigen Tage stehen unter „Quellen“. Eine Aktualisierung der Dateien kann auch durch eine Teamentscheidung entstehen.</p>
     ${r.stale?'<p class="msg m-warn">In den letzten 30 Stunden ist kein erfolgreicher Suchabruf belegt. Der angezeigte Bestand kann Lücken enthalten.</p>':""}
-    ${r.late?`<p class="msg m-bad">${r.late} ${r.late===1?"Eingabe":"Eingaben"} seit mehr als zwei Stunden ohne Bestätigung. ${r.late===1?"Sie bleibt":"Sie bleiben"} im Eingang. Bitte nicht erneut einreichen.</p>`:""}
+    ${r.late?`<p class="msg m-bad">Verarbeitung · ${r.late} ${r.late===1?"Eingabe":"Eingaben"} seit mehr als 20 Minuten ohne Bestätigung. ${r.late===1?"Sie bleibt":"Sie bleiben"} im Eingang. Bitte nicht erneut einreichen.</p>`:""}
     ${dailyProgress9(j)}
     <h3>Redaktionelle Prüfung</h3>
     <p class="note" id="editorProfile">Für neue Modellaufrufe ist OpenAI GPT-6.3 Astra mit der Denkstufe „max“ vorgesehen. Die automatische Artikelprüfung setzt einen erfolgreichen Vergleich mit der November-Stichprobe und die redaktionelle Freigabe voraus.</p>
@@ -6037,12 +6119,17 @@ function ctrlGate7(){
   const known=Array.isArray(closing?.blockers)&&typeof closing.approval_valid==="boolean";
   const saved=r.st.control_ack;
   const approved=!!(verified&&known&&closing.approval_valid&&r.st.bericht_status==="zur Abnahme"&&saved?.reviewed===true&&
+    (!closing.basis||saved.basis===closing.basis)&&
     Array.isArray(saved.evidence)&&saved.evidence.length===a.evidence_required.length&&
     a.evidence_required.every(({id})=>saved.evidence.some(x=>x.id===id&&proofSource7(x.source)&&["no_hits","reconciled"].includes(x.result))));
   const evidence=verified&&!approved?evidenceRead7(a):[];
   if(r.incomplete||S.itemError)reasons.push("Qualitätsprüfung unvollständig");
   if(!a||!known||r.d?.legacy&&!closing?.blockers?.length)reasons.push("Vollständige Monatskontrolle neu erstellen");
   if(a?.secondary.actionable&&!a.blockers.length)reasons.push("Offene Fundstellen der Zweitsuche prüfen");
+  if((a?.secondary.unattempted_sites?.length||a?.rows.some(x=>x.secondary.unattempted_sites?.length))&&!a.blockers.length)
+    reasons.push("Zweitsuche für fehlende Websites nachholen");
+  if(a?.rows.some(x=>x.gaps.some(g=>g.site&&(!g.flags.length||g.flags.some(f=>!["error","capped"].includes(f)))))&&!a.blockers.length)
+    reasons.push("Ausstehende Tagessuchen nachholen");
   if(!r.horizon.ended)reasons.push("Abnahme erst nach dem letzten Monatstag");
   else if(!verified)reasons.push("Tagesnachweis bis Monatsende fehlt");
   if(r.st.ungeprueft)reasons.push(r.st.ungeprueft+" Treffer noch unbewertet");
@@ -6059,7 +6146,7 @@ function ctrlGate7(){
     if(r.st.bericht_status==="zur Abnahme"&&!approved)reasons.push("Erneute Abnahme für diesen Stand erforderlich");
     if(r.review.summary.review)reasons.push(r.review.summary.review+" Prüfhinweise");
   }
-  return {stop,approved,evidence,blockers,text:reasons.length?(stop?"Abgabe gesperrt. ":"Vor Freigabe prüfen. ")+reasons.join(" · ")+".":"Alle verbindlichen Prüfungen sind belegt."};
+  return {stop,approved:approved&&!stop,evidence,blockers,text:reasons.length?(stop?"Abgabe gesperrt. ":"Vor Freigabe prüfen. ")+reasons.join(" · ")+".":"Alle verbindlichen Prüfungen sind belegt."};
 }
 function ctrlConfirm7(sent=false){
   const gate=ctrlGate7();
