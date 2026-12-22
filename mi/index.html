@@ -4640,7 +4640,7 @@ function hitLegacy(month,sheets,items){
     if(s.length>500||/[:][/][/]|[\x00-\x1f]|data:[^, ]+;base64,|%PDF-|[A-Za-z0-9+/]{160}/i.test(s))return "";
     return s.split(/\s+/).slice(0,20).join(" ").slice(0,130);
   }
-  const watch=new Set(["gnews","gnews_decoded","pplx","bing","sitemap","sitemap_full","topic_page","firecrawl_news"]);
+  const watch=new Set(["gnews","gnews_decoded","pplx","bing","sitemap","sitemap_full","topic_page","firecrawl_news","serpapi"]);
   const observed=new Set();
   if(!ev)return out;
   // Do not mix a stale workbook and the current index.
@@ -5509,7 +5509,7 @@ function coverageList7(model,filters={},limit=20){
   const types={pmg:"PMG",swissdox:"Swissdox",other:"TE",agent:"Agent",hints:"Hinweis"};
   const labels=new Map(Object.entries({capped:"Treffergrenze",error:"Suchfehler",early:"nur am Erscheinungstag gesucht",
     unchecked:"keine passende Abfrage belegt",no_site:"keine separat durchsuchbare Website",no_days:"noch kein abgeschlossener Tag",no_journal:"kein passendes Tagesprotokoll"}));
-  const routes=new Map(Object.entries({pplx:"Ergänzende Suche",sitemap:"Verlagsverzeichnis",sitemap_full:"Monatsverzeichnis",topic_page:"Themenseite",firecrawl_news:"Firecrawl News"}));
+  const routes=new Map(Object.entries({pplx:"Ergänzende Suche",sitemap:"Verlagsverzeichnis",sitemap_full:"Monatsverzeichnis",topic_page:"Themenseite",firecrawl_news:"Firecrawl News",serpapi:"SerpAPI"}));
   const query=(filters.query||"").toLowerCase().trim();
   const match=r=>(!filters.market||r.market===filters.market||filters.market==="CH"&&r.market?.startsWith("CH"))&&
     (!state.audit||auditMatch7(state,r.audit,filters))&&
@@ -6054,6 +6054,23 @@ function dailyProgress9(j){
     ${pause}${sources.map(v=>'<p class="note">'+v+'</p>').join("")}
     <p class="note">Die Zahlen gelten für diesen Durchlauf. Ein Suchauftrag kann mehrere Abrufe erfordern. Neue Hinweise werden vor der Aufnahme geprüft.${stop?"":next}</p>`;
 }
+function serpApiSample7(test){
+  const labels={completed:"abgeschlossen",partial:"teilweise ausgeführt",failed:"fehlgeschlagen"};
+  if(!test||typeof test.status!=="string"||!Object.hasOwn(labels,test.status)||typeof test.at!=="string"||!fWhen(test.at))return "";
+  const valid=n=>Number.isSafeInteger(n)&&n>=0;
+  const num=n=>valid(n)?n.toLocaleString("de-DE"):"unbekannt";
+  const count=test.calls===1?"Abfrage":"Abfragen";
+  const hits=test.new_items===1?"neuer Hinweis":"neue Hinweise";
+  const quota=valid(test.remaining_before)||valid(test.remaining_after)?
+    `<p class="note">Verbleibende Suchen im gesamten Konto · vor dem Test ${num(test.remaining_before)} · danach ${num(test.remaining_after)}</p>`:"";
+  return `<h3>SerpAPI · Stichprobe</h3>
+    <p class="${test.status==="completed"?"note":"msg m-warn"}">${esc(fWhen(test.at))} Uhr · ${labels[test.status]}</p>
+    <p>${num(test.calls)} ${count} · ${num(test.ok)} technisch erfolgreich, davon ${num(test.capped)} mit Treffergrenze · ${num(test.error)} fehlgeschlagen</p>
+    ${test.references>0?`<p>${num(test.matched)} von ${num(test.references)} bekannten Artikeln wiedergefunden.</p>`:""}
+    ${test.inspected>0?`<p>${num(test.inspected)} Treffer geprüft · ${num(test.new_items)} ${hits} · ${num(test.known_items)} bereits bekannt</p>`:""}
+    ${quota}
+    <p class="note">Treffer werden vor der Aufnahme geprüft. Die Stichprobe zählt weder zur Google-News-Abdeckung noch zur Verlagsprüfung. Weitere SerpAPI-Abfragen sind nicht automatisch vorgesehen.</p>`;
+}
 function ctrlOperations7(){
   const r=stat7(),{h,st}=r,b=h?.budget,j=h?.last_daily;
   const stText=st.versandt_am?"Abgeschlossen":r.stale?"Suchlauf überfällig oder unbelegt":r.current?"Laufender Monat":"Historischer Monatsstand";
@@ -6065,6 +6082,7 @@ function ctrlOperations7(){
     ${r.late?`<p class="msg m-bad">Verarbeitung · ${r.late} ${r.late===1?"Eingabe":"Eingaben"} seit mehr als 20 Minuten ohne Bestätigung. ${r.late===1?"Sie bleibt":"Sie bleiben"} im Eingang. Bitte nicht erneut einreichen.</p>`:""}
     ${dailyProgress9(j)}
     ${firecrawlNews7(j)}
+    ${serpApiSample7(h?.last_serpapi)}
     <h3>Redaktionelle Prüfung</h3>
     <p class="note" id="editorProfile">Für neue Modellaufrufe ist OpenAI GPT-6.3 Astra mit der Denkstufe „max“ vorgesehen. Die automatische Artikelprüfung setzt einen erfolgreichen Vergleich mit der November-Stichprobe und die redaktionelle Freigabe voraus.</p>
     <p class="note" id="editorStatus">${st.openai_profil===1?esc(st.inhaltliche_pruefung||"Noch keine bestätigte Modellprüfung."):"Dieser Monatsstand stammt aus der Zeit vor der Umstellung. Er enthält keine bestätigte Astra-Prüfung."}</p>
