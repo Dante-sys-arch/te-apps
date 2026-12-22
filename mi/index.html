@@ -4640,7 +4640,7 @@ function hitLegacy(month,sheets,items){
     if(s.length>500||/[:][/][/]|[\x00-\x1f]|data:[^, ]+;base64,|%PDF-|[A-Za-z0-9+/]{160}/i.test(s))return "";
     return s.split(/\s+/).slice(0,20).join(" ").slice(0,130);
   }
-  const watch=new Set(["gnews","gnews_decoded","pplx","bing","sitemap","sitemap_full","topic_page"]);
+  const watch=new Set(["gnews","gnews_decoded","pplx","bing","sitemap","sitemap_full","topic_page","firecrawl_news"]);
   const observed=new Set();
   if(!ev)return out;
   // Do not mix a stale workbook and the current index.
@@ -5509,7 +5509,7 @@ function coverageList7(model,filters={},limit=20){
   const types={pmg:"PMG",swissdox:"Swissdox",other:"TE",agent:"Agent",hints:"Hinweis"};
   const labels=new Map(Object.entries({capped:"Treffergrenze",error:"Suchfehler",early:"nur am Erscheinungstag gesucht",
     unchecked:"keine passende Abfrage belegt",no_site:"keine separat durchsuchbare Website",no_days:"noch kein abgeschlossener Tag",no_journal:"kein passendes Tagesprotokoll"}));
-  const routes=new Map(Object.entries({pplx:"Ergänzende Suche",sitemap:"Verlagsverzeichnis",sitemap_full:"Monatsverzeichnis",topic_page:"Themenseite"}));
+  const routes=new Map(Object.entries({pplx:"Ergänzende Suche",sitemap:"Verlagsverzeichnis",sitemap_full:"Monatsverzeichnis",topic_page:"Themenseite",firecrawl_news:"Firecrawl News"}));
   const query=(filters.query||"").toLowerCase().trim();
   const match=r=>(!filters.market||r.market===filters.market||filters.market==="CH"&&r.market?.startsWith("CH"))&&
     (!state.audit||auditMatch7(state,r.audit,filters))&&
@@ -5557,11 +5557,49 @@ function coverageRefresh7(limit=20){
   for(const e of f.querySelectorAll("input,select"))filters[e.name]=e.value;
   out.innerHTML=coverageList7(m,filters,limit);
 }
-function coverageView(payload){
+function firecrawlNews7(daily){
+  const news=daily?.firecrawl_news;
+  if(!news)return "";
+  const labels={completed:"abgeschlossen",partial:"teilweise ausgeführt",skipped:"ausgelassen"};
+  const reasons={
+    month_cap:"Das Monatsbudget reichte für weitere Abfragen nicht aus.",
+    review_budget:"Die verbleibenden Credits waren für Prüfungen reserviert.",
+    no_credits:"Das verfügbare Guthaben reichte nicht aus.",
+    provider_error:"Firecrawl meldete einen Fehler.",
+    unexpected_cost:"Firecrawl meldete höhere Kosten als vorgesehen. Die weitere Suche wurde angehalten.",
+    outside_scope:"Mindestens eine Abfrage lieferte ausschließlich Treffer außerhalb der Suchkriterien.",
+    partial_response:"Firecrawl hat eine unvollständige Antwort geliefert.",
+    network_error:"Die Verbindung zu Firecrawl ist fehlgeschlagen.",
+    invalid_response:"Die Antwort von Firecrawl ließ sich nicht auswerten.",
+    balance_unavailable:"Das Guthaben ließ sich nicht prüfen.",
+    reservation_failed:"Die benötigten Credits ließen sich nicht reservieren.",
+    missing_key:"Der Zugangsschlüssel fehlt.",
+    already_checked:"Die vorgesehenen Abfragen wurden bereits bearbeitet.",
+    deadline:"Die vorgesehene Suchzeit ist abgelaufen.",
+    http_429:"Firecrawl hat die Abrufrate begrenzt.",
+    http_401:"Firecrawl hat den Zugangsschlüssel abgelehnt.",
+    http_403:"Firecrawl hat den Zugriff verweigert."
+  };
+  const aliases={http_402:"no_credits",quota_exhausted:"no_credits",key_rejected:"http_401",http_error:"provider_error"};
+  const reason=Object.hasOwn(aliases,news.reason)?aliases[news.reason]:news.reason;
+  const label=Object.hasOwn(labels,news.status)?labels[news.status]:"nicht bestätigt";
+  const warning=news.status!=="completed"&&reason!=="already_checked";
+  const detail=Object.hasOwn(reasons,reason)?reasons[reason]:reason?"Die Ursache ist noch ungeklärt.":"";
+  const num=n=>Number.isSafeInteger(n)&&n>=0?n.toLocaleString("de-DE"):"–";
+  const summary=`<h3>Zusatzsuche mit Firecrawl News</h3>
+    <p class="${warning?"msg m-warn":"note"}">Letzter Lauf am ${esc(fWhen(news.at||daily.at))} Uhr · ${label}. ${detail}</p>`;
+  if(!news.calls&&!news.credits)return summary;
+  const requests=`<p>${num(news.calls)} ${news.calls===1?"Abruf":"Abrufe"} · ${num(news.ok)} erfolgreich, davon ${num(news.capped)} mit Treffergrenze · ${num(news.error)} fehlgeschlagen · ${num(news.credits)} ${news.credits===1?"Credit":"Credits"}</p>`;
+  const results=news.ok||news.capped||news.results?
+    `<p class="note">${num(news.results)} Treffer · ${num(news.new_items)} ${news.new_items===1?"neuer Hinweis":"neue Hinweise"} · ${num(news.known_items)} bereits bekannt. Die Google-News-Abdeckung wird separat berechnet.</p>`:"";
+  return summary+requests+results;
+}
+function coverageView(payload,daily){
   const m=coverage7State=coverageModel7(payload),state=m.horizon;
   const select=(k,title,items)=>`<label class="f" style="min-width:0">${title}<select name="${k}" style="min-width:0" onchange="coverageRefresh7()"><option value="">Alle</option>${items.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`;
   return `<section class="card" id="coverage7" style="overflow-wrap:anywhere;scroll-margin-top:124px">
     <h2>Welche Medien wurden durchsucht?</h2>${coverageSummary7(m)}
+    ${firecrawlNews7(daily)}
     <h3>Medien und Suchnachweise</h3>
     <div id="coverageFilter7" class="grid">
       ${state.audit?select("day","Erscheinungstag",Array.from({length:state.expected+Number(state.current)},(_,i)=>[i+1,fDate(state.day(i+1))]))+
@@ -6026,6 +6064,7 @@ function ctrlOperations7(){
     ${r.stale?'<p class="msg m-warn">In den letzten 30 Stunden ist kein erfolgreicher Suchabruf belegt. Der angezeigte Bestand kann Lücken enthalten.</p>':""}
     ${r.late?`<p class="msg m-bad">Verarbeitung · ${r.late} ${r.late===1?"Eingabe":"Eingaben"} seit mehr als 20 Minuten ohne Bestätigung. ${r.late===1?"Sie bleibt":"Sie bleiben"} im Eingang. Bitte nicht erneut einreichen.</p>`:""}
     ${dailyProgress9(j)}
+    ${firecrawlNews7(j)}
     <h3>Redaktionelle Prüfung</h3>
     <p class="note" id="editorProfile">Für neue Modellaufrufe ist OpenAI GPT-6.3 Astra mit der Denkstufe „max“ vorgesehen. Die automatische Artikelprüfung setzt einen erfolgreichen Vergleich mit der November-Stichprobe und die redaktionelle Freigabe voraus.</p>
     <p class="note" id="editorStatus">${st.openai_profil===1?esc(st.inhaltliche_pruefung||"Noch keine bestätigte Modellprüfung."):"Dieser Monatsstand stammt aus der Zeit vor der Umstellung. Er enthält keine bestätigte Astra-Prüfung."}</p>
@@ -6188,7 +6227,7 @@ function vControl7(){
   const parts={operations:"Betrieb",coverage:"Quellen",learning:"Korrekturen",quality:"Abnahme"};
   return `<div class="control7"><div class="hitChips" role="group" aria-label="Monatskontrolle">${Object.entries(parts).map(([id,l])=>`<button aria-pressed="${id===controlTab7}" onclick="ctrlOpen7('${id}')">${l}</button>`).join("")}</div>
     ${S.controlError7?'<p class="msg m-warn">Prüfdaten fehlen oder sind veraltet. Bitte neu laden.</p>':""}
-    ${controlTab7==="coverage"?coverageView(d?.coverage||null):controlTab7==="learning"?learningView(d?.learning||null):
+    ${controlTab7==="coverage"?coverageView(d?.coverage||null,d?.health?.last_daily):controlTab7==="learning"?learningView(d?.learning||null):
       controlTab7==="quality"?ctrlReview7():ctrlOperations7()}</div>`;
 }
 
