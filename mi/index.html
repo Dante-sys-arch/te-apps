@@ -1893,10 +1893,13 @@ function articleRows(data){
     ${rows.length-shown.length>25?'<button class="ghost" onclick="articleMore(false)">Weitere 25</button>':""}
     <button class="ghost" onclick="articleMore(true)">Alle ${rows.length} anzeigen</button></div>`:"");
 }
+function reviewOnlyNotice9(){
+  return '<p class="msg m-warn" role="status"><b>Arbeitsstand ohne Monatsbericht.</b> Die Zahlen sind vorläufig. Zuerst die offenen Fälle klären und den Bericht neu erstellen. Die Abnahme ist gesperrt.</p>';
+}
 function articlePanel(){
   const d=articleData(),f=articleState(d),search=articleTime(S.status.last_search_at);
   const closed=S.status.versandt_am,te=teamGroups().te;
-  const section=`<section id="articlePanel" data-window="${articleWindow(d)}" aria-label="Monatsstand">`;
+  const section=`<section id="articlePanel" data-window="${articleWindow(d)}" aria-label="Monatsstand">${S.status.review_only===true?reviewOnlyNotice9():""}`;
   const tasks=closed?`<div class="msg m-ok">Bericht versandt am ${esc(fDate(closed))}. Dieser Monat ist abgeschlossen.</div>`:teamDashboard();
   if(d.invalid)return section+`<div class="msg m-warn">Artikelliste und Monatszahlen sind unvollständig oder stimmen nicht überein. <button class="textAction" onclick="loadAll()">Neu laden</button></div>${tasks}</section>`;
   const tab=(v,n,label,icon,sub)=>`<button data-articles="${v}" aria-pressed="${v===f.view}" aria-controls="articleRows" onclick="articleChoose('${v}')"><strong>${n}</strong>${n==="–"?'<b class="unknown9">Unbekannt</b>':""}<span>${label}${icon9(icon)}</span><small>${sub}</small></button>`;
@@ -1924,7 +1927,7 @@ function articlePanel(){
   return section+`<div class="metrics9" role="group" aria-label="Artikelansicht und Aufgaben">
     ${tab("recent",recent,"Aufgenommen","clock",d.stale?"Stand veraltet":d.uncertain?"In 24 Std. · Zeitangaben fehlen":"In den letzten 24 Std.")}
     ${tab("month",d.rows.length,"Im Monat erfasst","article","Alle Beiträge")}
-    ${tab("report",d.report.length,"Davon im Report","bars",d.rows.length?Math.round(100*d.report.length/d.rows.length)+" % aller Beiträge":"Noch keine Beiträge")}
+    ${tab("report",d.report.length,S.status.review_only===true?"Bisher gezählt":"Davon im Report","bars",d.rows.length?Math.round(100*d.report.length/d.rows.length)+" % aller Beiträge":"Noch keine Beiträge")}
     ${closed?`<button class="cta9" onclick="go('report')"><span>Abgeschlossen ${icon9("check")}</span><b>Versandt</b><small>Zum Bericht ${icon9("arrow")}</small></button>`:
     `<button class="cta9" onclick="teamGo('te')"><span>Offen für TE ${icon9("todo")}</span><strong id="teamTE">${te.length}</strong><small>${held?held+" in Bearbeitung":te.length?"Jetzt prüfen":"Keine Entscheidung offen"} ${icon9("arrow")}</small></button>`}</div>
     ${tasks}
@@ -2525,6 +2528,13 @@ function report9(){
 }
 function vReport(){
   const s=S.status;if(!s)return "";
+  if(s.review_only===true)return `<section class="card"><h2>Prüfstand · ${esc(s.month_de||S.month)}</h2>
+    ${reviewOnlyNotice9()}<p class="note">${esc(openStatus())}</p>
+    <div class="row"><button class="btn" onclick="navTo('cases')">Zur Prüfliste</button>
+      <button class="ghost" onclick="openResearch('all')">Zur Recherche</button>
+      <button class="ghost" onclick="ctrlOpen7('quality')">Zur Monatskontrolle</button></div>
+    <div class="row">${s.files?.datenbank?`<button class="textAction" onclick="dl('datenbank')">Datenbank (Excel)</button>`:""}
+      ${s.files?.pruefliste&&S.counts?.reviewExcel?`<button class="textAction" onclick="dl('pruefliste')">Prüfliste (Excel)</button>`:""}</div></section>`;
   const f=s.files||{},tp=s.takeaway_pruefung||{},tkBad=(tp.issues||[]).length,gw=((s.gegenprobe||{}).hinweise)||[],gate=ctrlGate7(),can=!gate.stop;
   const open=teamGroups().te.length;
   const badge=gate.approved&&!gate.stop?"p-ok":["zur Prüfung","zur Abnahme"].includes(s.bericht_status)?"p-warn":"p-mut";
@@ -6303,6 +6313,7 @@ function ctrlReview7(){
 }
 function ctrlGate7(){
   const r=stat7(),p=teamPending().length,reasons=[],a=r.horizon.audit,closing=r.d?.closing;
+  if(r.st.review_only===true)reasons.push("Arbeitsstand ohne Monatsbericht. Offene Fälle klären und Bericht neu erstellen");
   if(r.st.versandt_am)return {stop:true,text:"Dieser Monat ist abgeschlossen.",evidence:[],approved:false};
   const verified=!!(a&&r.horizon.ended&&r.horizon.fresh&&a.month_complete&&r.d.coverage.verified===true);
   const known=Array.isArray(closing?.blockers)&&typeof closing.approval_valid==="boolean";
