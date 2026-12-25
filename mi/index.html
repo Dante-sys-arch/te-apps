@@ -404,7 +404,7 @@ body:has(#assistDialog[open]){overflow:hidden}
 .evidenceRow7 label.f{margin:0;min-width:0}
 .evidenceRow7 select,#coverageFilter7 select{text-overflow:ellipsis}
 .evidenceRow7 span.note,.evidenceRow7 b{display:block}
-#coverageFilter7,#evidence7,#coverageList7{scroll-margin-top:96px}
+#coverageFilter7,#evidence7,#coverageList7,#assurance7{scroll-margin-top:96px}
 #coverage7 .archive summary{min-height:42px}
 #coverage7 h3{margin-top:18px}
 #coverage7 .proof{margin:8px 0}
@@ -1089,6 +1089,7 @@ function teamUpdateCards(keys){
 async function putInbox(name,doc){
   const m=doc.monat,cycle=teamCycle,keys=(doc.eintraege||[]).map(r=>r.item_key).filter(Boolean);
   const rows=(doc.eintraege||[]).map(r=>({item_key:r.item_key||"",title:String(r.Titel||"Nachtrag").slice(0,160),...(doc.typ==="nachtraege"?{medium:r["Medium (wie in Medien/Aliasse)"]||"",date:r["Datum (TT.MM.JJJJ)"]||"",url:r["Link (Pflicht)"]||""}:{})}));
+  if(doc.typ==="beleg")for(const row of rows)row.title="Beleg · "+(S.items.find(x=>x.k===row.item_key)?.t||row.item_key);
   if(!rows.length)rows.push({item_key:"",title:"Bericht"});
   const pending={at:doc.zeit,by:doc.von.slice(0,60),typ:doc.typ,rows};
   if((doc.typ==="entscheidungen"||doc.typ==="nachtraege"&&doc.assist)&&keys.length)doc.case_versions=Object.fromEntries(keys.map(k=>[k,teamCaseSig(S.cases.find(c=>c.item_key===k))]));
@@ -1120,7 +1121,7 @@ async function putInbox(name,doc){
           throw Error("Abgabe gesperrt. Bitte den aktuellen Prüfstand und die Nachweise kontrollieren.");
         pending.closing=true;
       }
-      const live=await teamLive(m,keys,false,doc.typ==="nachtraege");
+      const live=await teamLive(m,keys,doc.typ==="beleg",doc.typ==="nachtraege");
       teamContext(m,cycle);
       if(live.receipts?.[name]){teamInstall(b,live.receipts);return;}
       for(const k of keys)delete b.locks[k];
@@ -1693,6 +1694,7 @@ function reviewHeader(cards){
     <div class="revHeading"><h2>Prüfliste <small>${esc(S.status.month_de)}</small></h2>
       <button class="textAction" onclick="loadAll()">Neu laden</button></div>
     ${teamSummary()}
+    ${assuranceNotice7()}
     ${!n&&countOpen()?`<p class="note">Die Monatsprüfung läuft weiter. <button class="textAction" onclick="openResearch('all')">Recherche ansehen</button></p>`:""}
     ${S.filters.group==="pending"?teamMessages():""}
   </section>
@@ -1996,8 +1998,8 @@ function vHome(){
   if(s.versandt_am)next=`Der Bericht ging am ${fDate(s.versandt_am)} an BlackRock. Dieser Monat ist abgeschlossen.`;
   else if(open)next="Unter „Offen für TE“ findest du die Artikel für das Team. Du kannst jederzeit einzelne Fälle bearbeiten.";
   else if(teamPending().length)next="Die Bestätigung der eingereichten Eingaben steht noch aus. Bitte nicht erneut senden.";
-  else if(!reviewDone||S.counts.agent)next="Für TE ist derzeit alles erledigt. Die Prüfung durch den Agenten ist noch offen.";
-  else if(teamGroups().archive.length)next="Für TE ist aktuell nichts offen. Die übrigen Fundstellen sind im Archivabgleich dokumentiert.";
+  else if(!reviewDone||S.counts.agent)next="Die Prüfung durch den Agenten ist noch offen.";
+  else if(teamGroups().archive.length)next="Die übrigen Fundstellen sind im Archivabgleich dokumentiert.";
   else if(countOpen()>S.cases.length)next="Der ältere Monatsstand enthält noch Fälle ohne Einzelangaben.";
   else if(gate.stop)next="Unter „Kontrolle“ die offenen Punkte für die Abnahme prüfen.";
   else if(!approved)next="Bericht lesen, Takeaway bei Bedarf anpassen und zur Abnahme geben.";
@@ -2005,7 +2007,7 @@ function vHome(){
   return `${vAlerts()}${monthHeading9(s)}${articlePanel()}
   ${controlHome7()}${hitHome()}
   ${teamPending().length||teamRows().length?'<div class="card">'+teamMessages()+'</div>':""}
-  <div class="card"><h2>Nächster Schritt</h2><p>${esc(next)}</p></div>
+  <div class="card"><h2>Nächster Schritt</h2><p>${esc(next)}</p>${s.versandt_am?"":assuranceNotice7()}</div>
   <div class="card"><h2>Stand ${esc(s.month_de)}</h2>
    ${st(stat7().stale?"warn":"ok",stat7().stale?"!":"✓","Monatspaket",` Stand vom ${fWhen(s.built_at)} Uhr`)}
    ${st(reviewDone&&!S.counts.agent?"ok":"warn",reviewDone&&!S.counts.agent?"✓":"2","Erstprüfung durch den Agenten",reviewDone?(S.counts.agent?" Nachrecherche offen":" keine unbewerteten Treffer"):` ${s.ungeprueft} Treffer noch ungeprüft. Diese Zahl ist kein zusätzlicher Arbeitsauftrag an TE.`)}
@@ -6170,6 +6172,115 @@ function evidenceView7(r,gate){
     <p id="evidenceSave7" class="note">Entwürfe bleiben in diesem Tab. Die Nachweise werden mit der Abnahme eingereicht. Bei einem neuen Stand jede Fundstelle erneut prüfen.</p>${fields}
     <button class="ghost" type="button" onclick="go('report')">Zum Bericht</button></details>`;
 }
+// Evidence for already counted articles is distinct from unclassified leads.
+// Never turn a missing, stale or contradictory check into zero pending cases.
+function assurance7(){
+  const q=validControl7()?.assurance,n=q?.counts,b=q?.breakdown,st=S.status;
+  const count=v=>Number.isSafeInteger(v)&&v>=0;
+  const words=v=>typeof v==="string"&&v.trim().length>0;
+  if(q?.version!==1||q.month!==S.month||!st?.built_at||q.built_at!==st.built_at||
+     !n||![q.core,n.verified,n.personal,n.pending].every(count)||q.core!==st.kernbeitraege||
+     !b||![b.reading,b.excerpt,b.supplement].every(count)||b.reading+b.excerpt+b.supplement!==n.verified||
+     n.verified+n.personal+n.pending!==q.core||!Array.isArray(q.findings)||
+     !Array.isArray(q.blockers)||!q.blockers.every(words)||typeof q.search?.ok!=="boolean"||
+     !words(q.search.detail)||!Array.isArray(S.items))return null;
+  const rows=S.items.filter(x=>x?.s==="ja"&&x.e==="Thema oder Stimme");
+  const byKey=new Map(rows.map(x=>[x.k,x.nr]));
+  const receipts=q.supplements??[];
+  if(!Array.isArray(receipts)||receipts.length!==b.supplement||receipts.some(v=>!words(v?.key)||
+     !count(v.nr)||String(byKey.get(v.key))!==String(v.nr)||!words(v.by)||!words(v.at)||
+     !basisSources7.includes(v.source)||!validDetail7(v.detail))||
+     new Set(receipts.map(v=>v.key)).size!==receipts.length)return null;
+  if(rows.length!==q.core||byKey.size!==q.core||q.findings.some(f=>!words(f?.key)||
+     !count(f.nr)||String(byKey.get(f.key))!==String(f.nr)||!words(f.reason)||!words(f.action))||
+     new Set(q.findings.map(f=>f.key)).size!==n.pending)return null;
+  return q;
+}
+function assuranceNotice7(){
+  const q=assurance7(),n=q?.counts.pending;
+  const label=!q?"Belegprüfung für diesen Monatsstand fehlt oder ist widersprüchlich.":
+    n?n+(n===1?" gezählter Beitrag ist nachzuprüfen.":" gezählte Beiträge sind nachzuprüfen."):
+    !q.search.ok||q.blockers.length?"Monatskontrolle erfordert eine Klärung.":"";
+  return label?`<div class="msg m-warn">${label} <button type="button" class="textAction" onclick="openAssurance7()">Zur Belegprüfung</button></div>`:"";
+}
+function openAssurance7(){
+  ctrlOpen7("quality");
+  document.getElementById("assurance7")?.focus();
+}
+const basisSources7=["PMG","Swissdox","Verlagsseite","PDF","Druckausgabe","Audio"];
+function validDetail7(text){
+  if(typeof text!=="string"||[...text.trim().replace(/\s+/g," ")].length<20||[...text].length>240||
+    /:\/\/|www\.|[<>@"„“”«»\x00-\x1f\u2028\u2029]|data:|%PDF-|[A-Za-z0-9+/]{160,}={0,2}/i.test(text))return false;
+  const words=text.trim().split(/\s+/);
+  return words.length>=4&&words.length<=25&&new Set(text.toLowerCase().match(/\p{L}{2,}/gu)||[]).size>=3;
+}
+function canSupplement7(f){
+  return f?.fixable===true&&/^[UP][0-9a-f]{16}$/.test(f.key)&&typeof f.revision==="string"&&/^[0-9a-f]{64}$/.test(f.revision)&&
+    !S.status?.versandt_am&&!validControl7()?.legacy&&!S.itemError&&!S.cases.some(c=>c.item_key===f.key);
+}
+function supplementForm7(f,i){
+  if(!canSupplement7(f))return "";
+  if(S.sent.keys[f.key]||teamPending().some(p=>p.item_key===f.key))
+    return '<p class="note">Beleg eingereicht. Bestätigung abwarten und dann neu laden.</p>';
+  return `<details class="archive"><summary>Beleg ergänzen</summary>
+    <div data-key="${esc(f.key)}" data-revision="${esc(f.revision)}" data-built="${esc(S.status.built_at)}">
+      <label class="f">Original geprüft in<select>${opts(basisSources7.map(v=>[v,v]),"","Quelle wählen")}</select></label>
+      <label class="f">Fundstelle und BlackRock-Bezug in eigenen Worten
+        <textarea autocomplete="off" maxlength="240" rows="3" placeholder="Seite, Absatz oder Zeitmarke und konkreter Bezug zu BlackRock"></textarea></label>
+      <p class="note">20 bis 240 Zeichen, 4 bis 25 Wörter. Keine Zitate, Artikeltexte, Links oder E-Mail-Adressen.</p>
+      <label><input type="checkbox" autocomplete="off"> Ich habe das Original gelesen oder gehört und bestätige die Zählung dieses Beitrags.</label>
+      <p role="status" class="badTeam"></p>
+      <button type="button" class="btn" onclick="submitSupplement7(this,${i})">Beleg einreichen</button>
+    </div></details>`;
+}
+async function submitSupplement7(button,i){
+  if(S.saving||S.loading)return;
+  const box=button.closest("[data-revision]"),f=assurance7()?.findings[i];
+  if(!box)return;
+  const warn=msg=>{box.querySelector("[role=status]").textContent=msg;};
+  if(!canSupplement7(f)||box.dataset.built!==S.status.built_at||box.dataset.key!==f.key||
+     box.dataset.revision!==f.revision||teamChanged||teamProblem)
+    return warn("Der Prüfstand hat sich geändert. Bitte neu laden.");
+  if(S.sent.keys[f.key]||teamPending().some(p=>p.item_key===f.key))return warn("Bereits eingereicht. Bitte Bestätigung abwarten.");
+  if(!myName().trim())return warn("Bitte unter Zugang deinen eigenen Namen eintragen. Das System prüft die Berechtigung bei der Verarbeitung.");
+  const source=box.querySelector("select").value;
+  const detail=box.querySelector("textarea").value.trim().replace(/ +/g," ");
+  if(!basisSources7.includes(source))return warn("Bitte die geprüfte Quelle wählen.");
+  if(!validDetail7(detail))return warn("Bitte Fundstelle und Grund in eigenen Worten in einer Zeile angeben. 4 bis 25 Wörter, 20 bis 240 Zeichen, keine Zitate oder Links.");
+  if(!box.querySelector("input").checked)return warn("Bitte erst nach Prüfung des Originals die Zählung bestätigen.");
+  const row={item_key:f.key,revision:f.revision,source,detail,confirmed:true};
+  if(await send("beleg",[row],{built_at:S.status.built_at})){
+    S.flash="Beleg eingereicht. Die Zählung bleibt bis zur Bestätigung und zum Neuladen als nachzuprüfen markiert.";
+    render();document.getElementById("assurance7")?.focus();
+  }
+}
+function assuranceView7(){
+  const q=assurance7();
+  if(!q)return `<section class="c7Check" id="assurance7" tabindex="-1"><h3>Belegprüfung</h3>
+    <p class="note">${S.status?.versandt_am?"Für diesen abgeschlossenen Monat ist keine passende Belegprüfung verfügbar.":
+      "Die Belegprüfung fehlt oder passt nicht zum Monatsstand. Bitte neu laden. Bleibt der Hinweis bestehen, muss das Monatspaket vor der Abnahme neu erstellt werden."}</p></section>`;
+  const n=q.counts,b=q.breakdown,rows=new Map((S.items||[]).map(x=>[x.k,x]));
+  return `<section class="c7Check" id="assurance7" tabindex="-1"><h3>Belegprüfung · ${q.core} im Bericht</h3>
+    <div class="row"><span class="pill p-mut">${b.reading} mit gesondertem Prüfnachweis</span>
+      <span class="pill p-mut">${b.excerpt} nur mit Belegstelle</span>
+      <span class="pill p-mut">${b.supplement} mit ergänztem Beleg</span>
+      <span class="pill p-mut">${n.personal} durch TE belegt</span>
+      <span class="pill p-${n.pending?"warn":"ok"}">${n.pending} nachzuprüfen</span></div>
+    <p class="note">Eine Belegstelle allein weist keine vollständige Lektüre nach.</p>
+    ${b.supplement?`<details class="c7Links"><summary>Ergänzte Belege ansehen · ${b.supplement}</summary><ul>${q.supplements.map(v=>{
+      const item=rows.get(v.key);
+      return `<li><b>Nr. ${v.nr} · ${esc(item.m)} · ${esc(fDate(item.d))}</b><br>${sourceLink(item.u,item.t||"Zum Beitrag")}
+        <br>${esc(v.source)} · ${esc(v.by)} · ${esc(fWhen(v.at))}<br>${esc(v.detail)}</li>`;
+    }).join("")}</ul></details>`:""}
+    ${q.findings.length?`<p class="note">Diese Beiträge zählen bereits. Die bisherige Entscheidung bleibt bestehen, bis der Beleg geprüft ist. Bitte keinen neuen Artikel anlegen.</p>
+    <ul class="c7Links">${q.findings.map((f,i)=>{
+      const item=rows.get(f.key);
+      return `<li><b>Nr. ${f.nr} · ${esc(item.m||f.medium)} · ${esc(fDate(item.d||f.date))}</b>
+        <br>${sourceLink(item.u||f.url,f.title||item.t||"Zum Beitrag")}
+        <br>${esc(f.reason)} <strong>${esc(f.action)}</strong>${supplementForm7(f,i)}</li>`;
+    }).join("")}</ul>`:""}
+    <p class="${q.search.ok?"note":"msg m-warn"}"><b>Suchplan</b> · ${esc(q.search.detail)}</p></section>`;
+}
 function ctrlReview7(){
   const r=stat7(),q=r.review,groups=teamGroups(),c=r.d?.coverage;
   const flags=ctrlGate7();
@@ -6178,6 +6289,7 @@ function ctrlReview7(){
   return `<section class="card"><div class="row leadRow"><h2>Kontrolle vor der Abnahme</h2>
     <button class="ghost" onclick="go('report')">Zum Bericht</button></div>
     <p id="gate7" role="status" class="msg ${flags.stop?"m-bad":"m-warn"}">${esc(flags.text)}</p>
+    ${assuranceView7()}
     ${flags.blockers?.length>1?`<details class="c7Links" open><summary>Offene Punkte der Monatskontrolle</summary>
       <ul>${flags.blockers.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></details>`:""}
     ${r.d?.legacy?'<p class="note">Nachprüfung der gespeicherten Dateien. Später eingereichte Entscheidungen sind erst nach ihrer Verarbeitung enthalten.</p>':""}
@@ -6217,7 +6329,13 @@ function ctrlGate7(){
   if(p)reasons.push(p+(p===1?" Eingabe":" Eingaben")+" ohne Bestätigung");
   if(teamChanged||teamProblem)reasons.push("Teamstand neu laden");
   if(r.hard)reasons.push("Widersprüche in den Berichtszahlen oder im Takeaway");
-  const blockers=[...new Set([...(known?closing.blockers:[]),...(a?.blockers||[])])];
+  const qa=assurance7();
+  if(!qa)reasons.push("Belegprüfung fehlt oder passt nicht zum Monatsstand");
+  else if(!qa.blockers.length){
+    if(qa.counts.pending)reasons.push("Belege für gezählte Beiträge prüfen");
+    if(!qa.search.ok)reasons.push("Vergleich der Suchpläne fehlt oder ist unvollständig");
+  }
+  const blockers=[...new Set([...(known?closing.blockers:[]),...(a?.blockers||[]),...(qa?.blockers||[])])];
   // Show matching server checks once, including all details in the quality view.
   if(blockers.length)reasons.push(blockers.length===1?String(blockers[0]).replace(/\.$/,""):blockers.length+" offene Punkte in der Monatskontrolle");
   const missing=verified&&!approved?a.evidence_required.length-evidence.length:0;
