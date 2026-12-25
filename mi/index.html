@@ -169,8 +169,8 @@ body:has(#assistDialog[open]){overflow:hidden}
 #assistDialog .two{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
 #assistDialog .f{font-weight:550;font-size:14px;color:#344a67;margin-top:12px;min-width:0}
 #assistDialog :is(input,textarea,select){max-width:100%;min-width:0;font:400 16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;min-height:44px}
-#assistDialog input[type="checkbox"]{width:20px;min-height:20px;height:20px;accent-color:var(--blue);flex:0 0 auto}
-#assistDialog .tick{display:flex;align-items:center;gap:9px;font-size:14px;padding:7px 0;min-height:42px}
+#assistDialog input[type="checkbox"],input[name=fullReview]{width:20px;min-height:20px;height:20px;accent-color:var(--blue);flex:0 0 auto}
+#assistDialog .tick,.tick.fullReview{display:flex;align-items:center;gap:9px;font-size:14px;padding:7px 0;min-height:42px}
 #assistDialog textarea{resize:vertical;min-height:90px}
 #assistDialog .asHint{font-size:13px;color:#52627b;margin-top:6px;line-height:1.46}
 #assistDialog .asTitle{font-size:15px;color:#182f56;font-weight:600}
@@ -2031,6 +2031,27 @@ function manualTopic(c){
   if(/\bETFs?\b/i.test(title)&&!/bitcoi|krypto|crypto|ethereum|aladdin|\bKI\b|\bAI\b|rente|vorsorge|esg|klima|nachhaltig|private (markets?|credit|debt|equity)/i.test(title))return TOPIC[3][0];
   return "";
 }
+// Full reading is a separate per-article assertion. Never restore it from
+// local storage, a suggestion, a shared draft, or a bulk decision.
+const fullReviews=new WeakMap();
+const fullReviewLabel="Ich habe den gesamten Beitrag einschließlich aller Seiten vollständig gelesen oder die gesamte Aufnahme gehört.";
+function reviewIdentity(d){
+  return JSON.stringify([myName(),S.month,S.status?.built_at,d.basis,d.archiveKey,d.link,d.medium,d.date,d.titel,d.src,d.z]);
+}
+function confirmReading(d,checked){
+  if(checked===true&&d?.z==="ja")fullReviews.set(d,reviewIdentity(d));
+  else if(d)fullReviews.delete(d);
+}
+function hasRead(d){return d.z==="ja"&&fullReviews.get(d)===reviewIdentity(d);}
+function forgetReading(d,container){
+  fullReviews.delete(d);
+  const input=document.getElementById(container)?.querySelector?.("[name=fullReview]");
+  if(input)input.checked=false;
+}
+function readingBox(d,expr){
+  return `<label class="tick fullReview"><input name="fullReview" type="checkbox" required autocomplete="off" ${hasRead(d)?"checked":""}
+          onchange="confirmReading(${expr},this.checked)">${fullReviewLabel}</label>`;
+}
 function decisionForm(c,d){
   const k=c.item_key,p=c.proposal||{},yes=d.z==="ja",dub=d.z==="Dublette";
   const det=yes?`<div class="two">
@@ -2045,8 +2066,9 @@ function decisionForm(c,d){
   return `<div class="decisionForm" id="form-${k}" role="group" aria-label="Entscheidung für ${esc(c.medium)}">
     <p class="guide">${yes?"Art und Thema auswählen, Angaben prüfen und speichern.":dub?"Den bereits gezählten Beitrag verlinken und speichern.":"Den Ausschluss kurz begründen und speichern."} <span class="note">* Pflichtfeld</span></p>
     ${det}${dubF}<div class="two">
-      <label class="f">Geprüft in${c.agent?" *":""}<select name="src" ${c.agent?"required":""} onchange="setD('${k}','src',this.value)">${opts(SOURCES.map(x=>[x,x]),d.src||"","Bitte wählen")}</select></label>
+      <label class="f">Geprüft in${yes||c.agent?" *":""}<select name="src" ${yes||c.agent?"required":""} onchange="setD('${k}','src',this.value)">${opts(SOURCES.map(x=>[x,x]),d.src||"","Bitte wählen")}</select></label>
       <label class="f">${d.z==="nein"?"Kurzer Grund für den Ausschluss *":"Bemerkung"}<input name="note" ${d.z==="nein"?"required":""} value="${esc(d.note||"")}" oninput="setD('${k}','note',this.value)"></label></div>
+    ${yes?readingBox(d,`S.draft.d['${k}']`):""}
     <div class="decisionChecks">${yes?decisionChecks(k,checks(caseEntry(c,d))):""}</div>
     <div class="oneSave"><button class="textAction" onclick="setZ('${k}','')">Auswahl aufheben</button><button class="btn" ${S.itemError||S.saving?"disabled":""} onclick="saveDecisions('${k}')">Diesen Fall speichern</button></div>
   </div>`;
@@ -2181,6 +2203,7 @@ function chooseDecision(k,z){
   if(S.saving||S.sent.keys[k]||S.status?.versandt_am||!S.cases.some(c=>c.item_key===k&&manualCase(c)))return;
   const d=S.draft.d[k]||{};
   if(z&&d.z===z){refreshDecision(k);return;}
+  fullReviews.delete(d);
   if(z)d.basis=teamCaseSig(S.cases.find(c=>c.item_key===k));
   if(!z)delete S.draft.d[k];else{d.z=z;S.draft.d[k]=d;}
   saveDraft();refreshDecision(k);
@@ -2189,6 +2212,7 @@ function setD(k,f,v){
   if(S.saving||S.sent.keys[k])return;
   const d=S.draft.d[k]||(S.draft.d[k]={});d[f]=v;
   if(f==="date"||f==="medium")delete d.notdup;
+  if(["date","medium","src"].includes(f))forgetReading(d,"form-"+k);
   saveDraft();renderBar();
   const form=document.getElementById("form-"+k);
   if(!form?.querySelector)return;
@@ -2234,7 +2258,11 @@ function decisionRows(only){
       if(issue){reject(issue.field,issue.text);continue;}
       const bl=blocking(checks(caseEntry(c,d)));if(bl.length){reject("",bl[0]);continue;}
     }
-    if(c.agent&&!d.src){reject("src","Bitte die geprüfte Quelle auswählen.");continue;}
+    if((d.z==="ja"||c.agent)&&!SOURCES.includes(d.src)){reject("src","Bitte die geprüfte Quelle auswählen.");continue;}
+    if(d.z==="ja"){
+      if(!hasRead(d)){reject("fullReview","Bitte zuerst den gesamten Beitrag prüfen und dies bestätigen.");continue;}
+      r.full_reviewed=true;
+    }
     r.Bemerkung=d.z==="Dublette"?d.dub+(note?". "+note:""):note;
     rows.push(r);
   }
@@ -2339,7 +2367,7 @@ function vAdd(){
   return `<div class="card"><h2>Neuen Artikel auswerten</h2>${assistLaunch(-1)}<p class="note">Du kannst einen einzelnen Artikel aus mehreren Bildern zusammensetzen. Anschließend prüfst du den Vorschlag.</p></div>
   <div class="card"><h2>Manuell nachtragen</h2><p class="note">Nur für neue Artikel. Bereits bekannte Beiträge findest du in der Prüfliste oder unter „Mehr › Recherche“.</p>
    <div class="two"><label class="f">Link (falls vorhanden)<input id="aLink" placeholder="https://…"></label><label class="f">Medium<input id="aMed" list="media"></label>
-   <label class="f">Datum<input id="aDate" type="date"></label><label class="f">Geprüft in<select id="aSrc">${opts(SOURCES.map(x=>[x,x]),"PMG")}</select></label></div>
+   <label class="f">Datum<input id="aDate" type="date"></label><label class="f">Geprüft in<select id="aSrc">${opts(SOURCES.map(x=>[x,x]),"","Bitte wählen")}</select></label></div>
    <label class="f">Titel<input id="aTit"></label>
    <div class="row" style="margin-top:10px"><button class="btn" onclick="addOne()">Zur Liste</button></div></div>
   <div class="card" id="importSection"><h2>Trefferlisten abgleichen</h2><button class="btn" onclick="go('hits')">Bilder, PDF oder Tabellen prüfen</button><details ${S.imp?"open":""}><summary>Archivexport mit eigener Spaltenzuordnung</summary><p class="note">Für den Abgleich reichen Link oder Medium, Erscheinungstag und Titel. Bitte ausschließlich freigegebene Metadaten ohne Artikeltexte verwenden. Der Abgleich erzeugt keine Entscheidungen.</p><p class="note">Excel- oder CSV-Export, etwa aus PMG oder Swissdox. Die App liest die Datei hier im Browser und übernimmt Link, Medium, Datum und Titel.</p>
@@ -2359,7 +2387,7 @@ function addCard(x,i){
   const yes=x.z==="ja";
   const ws=checks(addEntry(x));
   return `<div class="card" id="addition-${i}" style="background:#f8fafc">
-   ${x.archiveKey?`<label class="f">Original geprüft in<select onchange="setA(${i},'src',this.value)">${opts(SOURCES.map(t=>[t,t]),x.src,"bitte wählen")}</select></label>${traceFor(x.archiveKey)}`:""}
+   ${x.archiveKey||yes?`<label class="f">Original geprüft in *<select required onchange="setA(${i},'src',this.value)">${opts(SOURCES.map(t=>[t,t]),x.src,"bitte wählen")}</select></label>${x.archiveKey?traceFor(x.archiveKey):""}`:""}
    <div class="row" style="justify-content:space-between"><b class="small">${esc(x.titel||x.link||"ohne Titel")}</b><button class="ghost" style="padding:4px 10px" onclick="dropAdd(${i})">entfernen</button></div>
    ${x.archiveKey?"":assistLaunch(-1,i)}
    <div class="two"><label class="f">Medium${x.medium&&!mediumKnown(x.medium)?' <span class="pill p-warn">nicht in der Liste</span>':""}<input list="media" value="${esc(x.medium)}" onchange="setA(${i},'medium',this.value)"></label>
@@ -2373,7 +2401,8 @@ function addCard(x,i){
    <label class="f">Ton<select onchange="setA(${i},'ton',this.value)">${opts(TONE,x.ton||"neutral")}</select></label>
    <label class="f">Sprecher (falls zitiert)<input value="${esc(x.sp||"")}" onchange="setA(${i},'sp',this.value)"></label></div>
    <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto;margin:0" ${(x.prom??BRAND_RX.test(x.titel||""))?"checked":""} onchange="setA(${i},'prom',this.checked)"> BlackRock steht in Titel oder Vorspann</label>`:""}
-   <label class="f">Bemerkung<input value="${esc(x.note||"")}" onchange="setA(${i},'note',this.value)"></label></div>`;
+   <label class="f">Bemerkung<input value="${esc(x.note||"")}" onchange="setA(${i},'note',this.value)"></label>
+   ${yes?readingBox(x,`S.draft.a[${i}]`):""}</div>`;
 }
 function addOne(){
   const v=id=>document.getElementById(id).value.trim();
@@ -2381,14 +2410,16 @@ function addOne(){
   if(!x.link&&!x.titel){alert("Bitte Link oder Titel eingeben.");return;}
   S.draft.a.push(x);saveDraft();render();
 }
-function setA(i,f,v,re){const x=S.draft.a[i];if(!x)return;x[f]=(f==="z"&&x.z===v)?"":v;if(f==="medium")x.medium=mediumMatch(v);saveDraft();re?render():renderBar();}
+function setA(i,f,v,re){const x=S.draft.a[i];if(!x)return;
+  if(["z","medium","date","link","src","titel"].includes(f))forgetReading(x,"addition-"+i);
+  x[f]=(f==="z"&&x.z===v)?"":v;if(f==="medium")x.medium=mediumMatch(v);saveDraft();re?render():renderBar();}
 function dropAdd(i){S.draft.a.splice(i,1);saveDraft();render();}
 function bulk(z){S.draft.a.forEach(x=>{if(!x.z)x.z=z;});saveDraft();render();}
 function additionRows(){
   const rows=[],bad=[];
   S.draft.a.forEach((x,i)=>{
     const where=(x.titel||x.link||`Zeile ${i+1}`).slice(0,40);
-    if(x.archiveKey&&!x.src){bad.push(`${where} · Bitte die geprüfte Quelle angeben`);return;}
+    if((x.z==="ja"||x.archiveKey)&&!SOURCES.includes(x.src)){bad.push(`${where} · Bitte die geprüfte Quelle angeben`);return;}
     if(x.archiveKey&&!S.cases.some(r=>r.item_key===x.archiveKey&&r.queue==="archive"&&!r.index&&normUrl(r.url)===normUrl(x.link))){bad.push(`${where} · Der Link stimmt mit keinem aktuellen Archivfall mehr überein. Bitte den Entwurf entfernen und den aktuellen Stand prüfen.`);return;}
     if(!x.z){bad.push(`${where}: erfassen oder nicht erfassen wählen`);return;}
     if(!/^https?:\/\//.test(x.link||"")){bad.push(`${where}: Link fehlt (die Datenbank braucht einen Link je Beitrag)`);return;}
@@ -2398,7 +2429,10 @@ function additionRows(){
       "Bemerkung":[x.z==="Dublette"?x.dub:"",x.src?"Gefunden in "+x.src:"",x.notdup?"keine Dublette (in der App geprüft)":"",x.note||""].filter(Boolean).join(". ")};
     if(x.archiveKey)r.item_key=x.archiveKey;
     if(x.z==="ja"){Object.assign(r,{Art:x.art||"",Thema:x.thema||"","Tonalität":x.ton||"neutral",Prominent:(x.prom??BRAND_RX.test(x.titel||""))?"ja":"nein","Sprecher 1":x.sp||""});
-      const e=checkYes(where,r["Datum (TT.MM.JJJJ)"],r["Medium (wie in Medien/Aliasse)"],r.Art,r.Thema,r["Tonalität"]);if(e){bad.push(e);return;}}
+      const e=checkYes(where,r["Datum (TT.MM.JJJJ)"],r["Medium (wie in Medien/Aliasse)"],r.Art,r.Thema,r["Tonalität"]);if(e){bad.push(e);return;}
+      if(!hasRead(x)){bad.push(`${where} · Bitte zuerst den gesamten Beitrag prüfen und dies bestätigen.`);return;}
+      r.full_reviewed=true;
+    }
     rows.push(r);
   });
   return {rows,bad};
@@ -3259,7 +3293,7 @@ function localProposal(input={}){
   if(!article&&/^(?:nach prüfung\s*)?(?:kein(?:erlei)? (?:Bezug (?:zu )?(?:BlackRock|iShares)|(?:BlackRock[- ]?)?Bezug)|weder BlackRock noch iShares|BlackRock (?:kommt nicht vor|wird (?:gar )?nicht (?:erwähnt|genannt)))(?: im (?:ganzen )?(?:Text|Artikel|Beitrag))?[.!]?$/i.test(content))
     return exclude("Laut Prüfung enthält der Artikel keinen Bezug zu BlackRock oder seinen Marken.");
   if(/(?:nur (?:der )?teaser|unleserlich|(?:haupt|voll)text (?:fehlt|nicht (?:lesbar|zugänglich|verfügbar))|nur (?:die )?überschrift|zugang gesperrt|jetzt (?:kostenpflichtig |gratis )?(?:abonnieren|freischalten)|lire la suite de cet article)/i.test(content)&&!input.complete)
-    return ask("Ist der vollständige Beitrag zugänglich? Bitte die relevanten Passagen ergänzen.");
+    return ask("Bitte den gesamten Beitrag beschaffen und prüfen. Bis dahin bleibt der Fall offen.");
   if(!article&&/^(?:BlackRock )?(?:nur |bloß(?:e|er)? |reine |lediglich )?(?:Namensnennung|der Name|als Name|in (?:einer |der )?(?:Aufzählung|Liste|Tabelle)|Tabellenzeile)[.!]?$/i.test(content))
     return exclude("Es liegt nur ein Name oder ein Listeneintrag ohne redaktionelle Aussage vor.");
   const quote=/\b(?:sagt(?:e|en)?|schreibt|schrieb|erklärt(?:e|en)?|betont(?:e|en)?|warnt(?:e|en)?|meint(?:e|en)?|erwartet|erwarten|prognostiziert|empfiehlt|beurteilt|rät|äußert|äussert|rechnet|hält .{0,55} für|stellungnahme|zitiert|kommentiert|kommentier(?:te|en)|einschätzung|prognose|aussage|stellungnahme|zitat|ausblick|wort kommt|kommt zu wort|laut|zufolge|dit|explique|souligne|affirme|prévoit|estime|selon|says|said|expects|warns|predicts|notes|recommends)\b/i;
@@ -3740,12 +3774,12 @@ function asInput(info=""){
     </div>
     <details id="asTextPanel" open class="asMeta">
       <summary id="asTextHead">Oder Artikeltext einfügen</summary>
-      <label class="f" id="asTextField"><textarea id="asText" aria-label="Artikeltext oder kurze Notiz" maxlength="150000" rows="3" placeholder="Artikeltext, Auszug oder kurze Notiz hier einfügen.">${esc(a.text)}</textarea></label>
+      <label class="f" id="asTextField"><textarea id="asText" aria-label="Artikeltext oder kurze Notiz" rows="3" placeholder="Vollständigen Artikel einfügen. Eine Notiz dient nur als Entscheidungshilfe.">${esc(a.text)}</textarea></label>
       <details id="asTextOptions" ${a.noHit||a.complete||a.mode!=="auto"?"open":""}>
         <summary>Textoptionen (optional)</summary>
         <div id="asTextSettings">
           <label class="f">Art der Texteingabe<select id="asMode">${opts([["auto","Automatisch erkennen"],["article","Ganzer Artikel"],["note","Kurzangabe oder Auszug"]],a.mode)}</select></label>
-          <label class="tick"><input id="asComplete" type="checkbox" ${a.complete?"checked":""}>Alle relevanten Passagen enthalten</label>
+          <label class="tick"><input id="asComplete" type="checkbox" ${a.complete?"checked":""}>Die Eingabe enthält den gesamten Beitrag.</label>
         </div>
         <label id="asNoHitBox" class="tick"><input id="asNoHit" type="checkbox" onchange="asNoHitChange()" ${a.noHit?"checked":""}>Gesamten Artikel geprüft und keinen Bezug zu BlackRock oder seinen Marken gefunden</label>
       </details>
@@ -4057,13 +4091,13 @@ async function asRun(retry=false){
     }
 
     if(a.read?.blocked){
-      asInput("Der Artikel ist unvollständig oder nicht lesbar. Bitte fehlende Teile ergänzen, unleserliche Seiten ersetzen oder stattdessen eine Zusammenfassung eingeben.");
+      asInput("Der Artikel ist unvollständig oder nicht lesbar. Bitte fehlende Teile ergänzen oder unleserliche Seiten ersetzen.");
       asEl("asFileList").insertAdjacentHTML("afterend",asProof());return;
     }
     const article=asFileContext(a);
     if(article.conflict){asInput(article.conflict);return;}
     const text=[article.text,a.text].filter(Boolean).join("\n\n");
-    if(text.length>180000){asInput("Der Text ist zu lang. Bitte nur den einzelnen Artikel oder die relevanten Passagen verwenden.");return;}
+    if(text.length>180000){asInput("Die Vorschau kann so viel Text nicht verarbeiten. Bitte den gesamten Beitrag im Original prüfen und manuell entscheiden.");return;}
     // Detect the format without certifying completeness on the reader's behalf.
     const formatted=a.text.length>700||/^(?:beitrag|titel|medium|datum|erscheinungsdatum|überschrift|vorspann|headline)\s*(?::|$)/im.test(a.text)||
       a.text.length>180&&a.text.split(/\n/).filter(l=>l.trim()).length>=3||editorialText(a.text)!==a.text;
@@ -4202,6 +4236,8 @@ function asPreview(){
     ${!p.url?'<p class="asHint">Ohne Weblink. Medium, Datum und Überschrift dienen zur Zuordnung.</p>':""}
     ${asProof()}
     ${learningNote(a,p)}
+    ${record?`<label class="tick"><input id="asFullReview" type="checkbox" required autocomplete="off">${fullReviewLabel}</label>
+    <p class="asHint">Die Vorschau oder ein Auszug allein reicht dafür nicht aus.</p>`:""}
     <p class="asHint">Zählregeln vom 16.12.2026 · Vor deiner Bestätigung wird nichts übernommen.</p>
     ${a.existing?'<p class="msg m-warn">Mit der Übernahme ersetzt du den manuellen Entwurf dieses Artikels.</p>':""}`,
     `<button class="ghost" id="asBack" onclick="asInput()">Zurück</button><button class="textAction" id="asEdit" onclick="asEdit()">Korrigieren</button><button class="btn" id="asConfirm" onclick="asConfirm()">Entscheidung übernehmen</button>`);
@@ -4232,6 +4268,8 @@ async function asConfirm(){
   if(!asOpenFor(a)||!token()||!myName()||myName().length>60)return asError("Bitte Monat, Zugang und Namen prüfen. Die Entscheidung wurde nicht übertragen.");
   if(a.key&&(S.sent.keys[a.key]||!(a.archive?archiveCase(S.cases[a.idx]):manualCase(S.cases[a.idx]))||S.cases[a.idx]?.item_key!==a.key)||a.x&&S.draft.a[a.addition]!==a.x)return asError("Der Eintrag hat sich geändert. Bitte neu laden.");
   const p=a.pending,issue=asIssues(p,true);if(issue)return asError(issue[0]);
+  if(p.z==="ja"&&asEl("asFullReview")?.checked!==true)
+    return asError("Bitte zuerst den gesamten Beitrag prüfen und dies bestätigen.","asFullReview");
   a.busy=true;S.saving=true;
   const controls=asEl("assistDialog").querySelectorAll("button");controls.forEach(b=>b.disabled=true);
   const button=asEl("asConfirm");button.textContent="Stand wird geprüft …";
@@ -4241,6 +4279,7 @@ async function asConfirm(){
     const explanation=p.z==="ja"&&p.toneReason?` Ton · ${p.ton}. ${p.toneReason}`:"";
     const meta={version:1,approved:true,edited:a.edited,group:p.group,counts:p.group===asGroups[0],reason:(p.reason+explanation).length<=500?p.reason+explanation:p.reason,
       ruleVersion:"2026-12-16",method:"rules",source:a.source,confirmedAt:now};
+    if(p.z==="ja")meta.full_reviewed=true;
     learningAttach(a,p,meta);
     const doc={typ:a.key&&!a.archive?"entscheidungen":"nachtraege",monat:a.month,von:myName(),zeit:now,app:"te-monitoring-assist-1",eintraege:[asRow(a)],assist:meta};
     button.textContent="Wird übertragen …";
@@ -6010,7 +6049,7 @@ function cause7(c){
   if(!c.agent||c.index)return null;
   const code=validControl7()?.causes?.[c.item_key];
   const defs={
-    full_review:["Der vollständige Artikel wurde abgerufen.","Die redaktionelle Einordnung steht aus.","Relevanz, Zählgruppe, mögliche Dublette und Ton prüfen.","Bereits vorliegende Fundstelle"],
+    full_review:["Artikeltext abgerufen. Die Vollständigkeit ist gesondert zu prüfen.","Die redaktionelle Einordnung steht aus.","Relevanz, Zählgruppe, mögliche Dublette und Ton prüfen.","Bereits vorliegende Fundstelle"],
     date:["Ein Artikelhinweis liegt vor.","Die Erstveröffentlichung ist nicht belegt.","Das Datum in der jeweiligen Ausgabe am Original prüfen. Aktualisierungen allein genügen nicht.","Original und Verlagsarchiv"],
     review:["Der Artikel ist als Kandidat erfasst.","Die redaktionelle Einordnung steht aus."+(c.date?"":" Auch das Erscheinungsdatum ist offen."),"Beleg, Veröffentlichungsdatum und Bezug zu BlackRock prüfen.","Verlagsfassung der jeweiligen Ausgabe"]
   };
@@ -6190,7 +6229,8 @@ function assurance7(){
   const words=v=>typeof v==="string"&&v.trim().length>0;
   if(q?.version!==1||q.month!==S.month||!st?.built_at||q.built_at!==st.built_at||
      !n||![q.core,n.verified,n.personal,n.pending].every(count)||q.core!==st.kernbeitraege||
-     !b||![b.reading,b.excerpt,b.supplement].every(count)||b.reading+b.excerpt+b.supplement!==n.verified||
+     !b||![b.reading,b.excerpt,b.supplement].every(count)||b.excerpt!==0||b.reading+b.supplement!==n.verified||
+     (q.core>0&&q.full_reading!==true)||
      n.verified+n.personal+n.pending!==q.core||!Array.isArray(q.findings)||
      !Array.isArray(q.blockers)||!q.blockers.every(words)||typeof q.search?.ok!=="boolean"||
      !words(q.search.detail)||!Array.isArray(S.items))return null;
@@ -6199,7 +6239,7 @@ function assurance7(){
   const receipts=q.supplements??[];
   if(!Array.isArray(receipts)||receipts.length!==b.supplement||receipts.some(v=>!words(v?.key)||
      !count(v.nr)||String(byKey.get(v.key))!==String(v.nr)||!words(v.by)||!words(v.at)||
-     !basisSources7.includes(v.source)||!validDetail7(v.detail))||
+     v.full_reviewed!==true||!basisSources7.includes(v.source)||!validDetail7(v.detail))||
      new Set(receipts.map(v=>v.key)).size!==receipts.length)return null;
   if(rows.length!==q.core||byKey.size!==q.core||q.findings.some(f=>!words(f?.key)||
      !count(f.nr)||String(byKey.get(f.key))!==String(f.nr)||!words(f.reason)||!words(f.action))||
@@ -6238,7 +6278,7 @@ function supplementForm7(f,i){
       <label class="f">Fundstelle und BlackRock-Bezug in eigenen Worten
         <textarea autocomplete="off" maxlength="240" rows="3" placeholder="Seite, Absatz oder Zeitmarke und konkreter Bezug zu BlackRock"></textarea></label>
       <p class="note">20 bis 240 Zeichen, 4 bis 25 Wörter. Keine Zitate, Artikeltexte, Links oder E-Mail-Adressen.</p>
-      <label><input type="checkbox" autocomplete="off"> Ich habe das Original gelesen oder gehört und bestätige die Zählung dieses Beitrags.</label>
+      <label><input type="checkbox" autocomplete="off"> Ich habe den vollständigen Beitrag vom Anfang bis zum Ende gelesen oder gehört und bestätige seine Zählung.</label>
       <p role="status" class="badTeam"></p>
       <button type="button" class="btn" onclick="submitSupplement7(this,${i})">Beleg einreichen</button>
     </div></details>`;
@@ -6258,7 +6298,7 @@ async function submitSupplement7(button,i){
   if(!basisSources7.includes(source))return warn("Bitte die geprüfte Quelle wählen.");
   if(!validDetail7(detail))return warn("Bitte Fundstelle und Grund in eigenen Worten in einer Zeile angeben. 4 bis 25 Wörter, 20 bis 240 Zeichen, keine Zitate oder Links.");
   if(!box.querySelector("input").checked)return warn("Bitte erst nach Prüfung des Originals die Zählung bestätigen.");
-  const row={item_key:f.key,revision:f.revision,source,detail,confirmed:true};
+  const row={item_key:f.key,revision:f.revision,source,detail,confirmed:true,full_reviewed:true};
   if(await send("beleg",[row],{built_at:S.status.built_at})){
     S.flash="Beleg eingereicht. Die Zählung bleibt bis zur Bestätigung und zum Neuladen als nachzuprüfen markiert.";
     render();document.getElementById("assurance7")?.focus();
@@ -6270,26 +6310,44 @@ function assuranceView7(){
     <p class="note">${S.status?.versandt_am?"Für diesen abgeschlossenen Monat ist keine passende Belegprüfung verfügbar.":
       "Die Belegprüfung fehlt oder passt nicht zum Monatsstand. Bitte neu laden. Bleibt der Hinweis bestehen, muss das Monatspaket vor der Abnahme neu erstellt werden."}</p></section>`;
   const n=q.counts,b=q.breakdown,rows=new Map((S.items||[]).map(x=>[x.k,x]));
+  const filters=[
+    ["prior","Frühere persönliche Zählentscheidung",f=>!!f.prior],
+    ["paywall","Hinweis auf eine Bezahlschranke",f=>f.access==="paywall"],
+    ["restricted","Zugriff oder Textnutzung eingeschränkt",f=>["restricted","login","robots","access"].includes(f.access)],
+    ["technical","Abruf, Weiterleitung oder Format offen",f=>["technical","limited","redirect","gone","skipped"].includes(f.access)],
+    ["unconfirmed","Text erreichbar, Vollständigkeit offen",f=>f.access==="unconfirmed"],
+    ["checked","Text abgeglichen, Entscheidung offen",f=>["identity","review","unresolved"].includes(f.access)],
+    ["other","Andere Nachweise zu klären",f=>!f.prior&&!f.access]
+  ].map(([id,label,match])=>[id,label,match,q.findings.filter(match).length]).filter(row=>row[3]);
   return `<section class="c7Check" id="assurance7" tabindex="-1"><h3>Belegprüfung · ${q.core} im Bericht</h3>
     <div class="row"><span class="pill p-mut">${b.reading} mit gesondertem Prüfnachweis</span>
-      <span class="pill p-mut">${b.excerpt} nur mit Belegstelle</span>
+
       <span class="pill p-mut">${b.supplement} mit ergänztem Beleg</span>
       <span class="pill p-mut">${n.personal} durch TE belegt</span>
       <span class="pill p-${n.pending?"warn":"ok"}">${n.pending} nachzuprüfen</span></div>
-    <p class="note">Eine Belegstelle allein weist keine vollständige Lektüre nach.</p>
+    <p class="note">Nur die dokumentierte Prüfung des gesamten Beitrags zählt. Eine Belegstelle, ein Suchtreffer oder die Textlänge allein genügen nicht.</p>
     ${b.supplement?`<details class="c7Links"><summary>Ergänzte Belege ansehen · ${b.supplement}</summary><ul>${q.supplements.map(v=>{
       const item=rows.get(v.key);
       return `<li><b>Nr. ${v.nr} · ${esc(item.m)} · ${esc(fDate(item.d))}</b><br>${sourceLink(item.u,item.t||"Zum Beitrag")}
         <br>${esc(v.source)} · ${esc(v.by)} · ${esc(fWhen(v.at))}<br>${esc(v.detail)}</li>`;
     }).join("")}</ul></details>`:""}
-    ${q.findings.length?`<p class="note">Diese Beiträge zählen bereits. Die bisherige Entscheidung bleibt bestehen, bis der Beleg geprüft ist. Bitte keinen neuen Artikel anlegen.</p>
+    ${q.attempts?.length?`<p class="note">Erneute Quellenprüfung für ${q.attempts.length} Beiträge. Das Ergebnis des Abrufs steht am jeweiligen Beitrag. Ein erfolgreicher Abruf bestätigt keine frühere Zählentscheidung.</p>`:""}
+    ${q.findings.length?`<p class="note">Diese Beiträge sind vorläufig erfasst. Die Freigabe bleibt bis zur vollständigen Prüfung gesperrt. Frühere Eingaben bleiben erhalten.</p>
+    ${filters.length?`<label class="f">Prüffälle anzeigen<select onchange="filterReading7(this)">
+      <option value="">Alle offenen Nachweise (${q.findings.length})</option>${filters.map(([id,label,,num])=>`<option value="${id}">${label} (${num})</option>`).join("")}</select></label>`:""}
     <ul class="c7Links">${q.findings.map((f,i)=>{
       const item=rows.get(f.key);
-      return `<li><b>Nr. ${f.nr} · ${esc(item.m||f.medium)} · ${esc(fDate(item.d||f.date))}</b>
+      return `<li data-reading="${filters.filter(x=>x[2](f)).map(x=>x[0]).join(" ")}"><b>Nr. ${f.nr} · ${esc(item.m||f.medium)} · ${esc(fDate(item.d||f.date))}</b>
         <br>${sourceLink(item.u||f.url,f.title||item.t||"Zum Beitrag")}
+        ${f.prior?`<br>Frühere Zählentscheidung von ${esc(f.prior.by)} am ${esc(fDate(f.prior.at.slice(0,10)))}. Die vollständige Lektüre bitte gesondert bestätigen.`:""}
         <br>${esc(f.reason)} <strong>${esc(f.action)}</strong>${supplementForm7(f,i)}</li>`;
     }).join("")}</ul>`:""}
     <p class="${q.search.ok?"note":"msg m-warn"}"><b>Suchplan</b> · ${esc(q.search.detail)}</p></section>`;
+}
+function filterReading7(select){
+  for(const row of select.closest("#assurance7").querySelectorAll("[data-reading]")){
+    row.hidden=!!select.value&&!row.dataset.reading.split(" ").includes(select.value);
+  }
 }
 function ctrlReview7(){
   const r=stat7(),q=r.review,groups=teamGroups(),c=r.d?.coverage;
