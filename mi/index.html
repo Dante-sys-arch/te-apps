@@ -1511,6 +1511,11 @@ function render(){
   else if(!S.status&&S.tab!=="access"&&token())h+='<div class="card"><button class="ghost" onclick="loadAll()">Neu laden</button></div>';
   else h+=({home:vHome,hits:vHits,overview:vOverview7,control:vControl7,cases:vCases,research:vResearch,add:vAdd,report:vReport,access:vAccess}[S.tab]||vHome)();
   el.innerHTML=h;
+  if(S.tab==="hits"&&hitActive(H)&&H.bundle&&hitEl("bundleResult")){
+    hitEl("bundleText").value=H.bundle.text;
+    hitEl("bundlePaste").open=!!H.bundle.text;
+    bundleShow(H);
+  }
   const heading=document.getElementById("monthHeading9");if(heading)heading.appendChild(m);
   renderBar();
 }
@@ -4857,6 +4862,255 @@ function hitGaps(d,prev,rows,results){
 let H=null;
 const hitLabels={missing:"Kein Treffer im Bestand",possible:"Mögliche Dublette",unclear:"Angaben prüfen",open:"Bereits in Prüfung",pending:"Entwurf oder eingereicht",report:"Im Report",captured:"Erfasst, zählt nicht",excluded:"Ausgeschlossen",repeated:"Doppelt in der Liste"};
 const hitEl=id=>document.getElementById(id);
+
+/* local-evidence:start */
+// Classic single-disk ZIP, STORE, UTF-8. All work stays in the browser.
+async function packEvidenceFiles(files) {
+  const maxBytes = 150 * 1024 * 1024;
+  if (!files || !Number.isInteger(files.length) || files.length < 1)
+    throw new Error("Bitte mindestens eine Datei auswählen.");
+  if (files.length > 300)
+    throw new Error("Ein ZIP-Paket darf höchstens 300 Dateien enthalten.");
+  const encoder = new TextEncoder();
+  function safeName(name, index) {
+    // Drop any path. Reserve space for the prefix and a normal file extension.
+    const leaf = name.split(/[\\/]/).pop().normalize("NFC")
+      .replace(/[\x00-\x1f\x7f-\x9f<>:"|?*\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "_")
+      .replace(/^[.\s]+|[.\s]+$/g, "") || "Beleg";
+    const suffix = (leaf.match(/\.[a-zA-Z0-9]{1,16}$/) || [""])[0];
+    const stem = leaf.slice(0, leaf.length - suffix.length);
+    let result = String(index + 1).padStart(3, "0") + "_";
+    let available = 240 - result.length - suffix.length;
+    for (const char of stem) {
+      available -= encoder.encode(char).length;
+      if (available < 0) break;
+      result += char;
+    }
+    return encoder.encode(result.replace(/[.\s]+$/g, "") + suffix);
+  }
+  // Snapshot the selection and check the whole archive size before reading.
+  let size = 22;
+  const entries = [];
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    if (!(file instanceof Blob) || typeof file.name !== "string" || !file.name.trim())
+      throw new Error("Ungültige Datei an Position " + (i + 1) + ".");
+    if (!file.size) throw new Error("Datei " + (i + 1) + " ist leer.");
+    const name = safeName(file.name, i);
+    size += 30 + 46 + name.length * 2 + file.size;
+    if (size > maxBytes)
+      throw new Error("Das ZIP-Paket darf einschließlich Dateinamen und Verzeichnis höchstens 150 MiB groß sein.");
+    entries.push({file, name});
+  }
+
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let j = 0; j < 8; j++) c = (c >>> 1) ^ ((c & 1) ? 0xedb88320 : 0);
+    table[i] = c;
+  }
+  const parts = [], directory = [];
+  let offset = 0, directorySize = 0;
+  for (const {file, name} of entries) {
+    let crc = 0xffffffff;
+    // Keep only one chunk in JS memory. The output reuses immutable file blobs.
+    const chunk = 1024 * 1024;
+    for (let start = 0; start < file.size; start += chunk) {
+      const stop = Math.min(file.size, start + chunk);
+      const bytes = new Uint8Array(await file.slice(start, stop).arrayBuffer());
+      if (bytes.length !== stop - start) throw new Error("Eine Datei konnte nicht vollständig gelesen werden.");
+      for (let i = 0; i < bytes.length; i++)
+        crc = (crc >>> 8) ^ table[(crc ^ bytes[i]) & 255];
+    }
+    crc = (crc ^ 0xffffffff) >>> 0;
+
+    const date = new Date(file.lastModified);
+    const valid = date.getFullYear() >= 1980 && date.getFullYear() <= 2107;
+    const day = valid ? ((date.getFullYear() - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate() : 33;
+    const time = valid ? (date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() >> 1) : 0;
+    const local = new Uint8Array(30 + name.length);
+    const h = new DataView(local.buffer);
+    h.setUint32(0, 0x04034b50, true);
+    h.setUint16(4, 20, true);
+    h.setUint16(6, 0x0800, true); // UTF-8. Method at offset 8 stays zero (STORE).
+    h.setUint16(10, time, true);
+    h.setUint16(12, day, true);
+    h.setUint32(14, crc, true);
+    h.setUint32(18, file.size, true);
+    h.setUint32(22, file.size, true);
+    h.setUint16(26, name.length, true);
+    local.set(name, 30);
+    parts.push(local, file);
+
+    const central = new Uint8Array(46 + name.length);
+    const d = new DataView(central.buffer);
+    d.setUint32(0, 0x02014b50, true);
+    d.setUint16(4, 20, true);
+    central.set(local.subarray(4, 30), 6);
+    d.setUint32(42, offset, true);
+    central.set(name, 46);
+    directory.push(central);
+    directorySize += central.length;
+    offset += local.length + file.size;
+  }
+  const end = new Uint8Array(22);
+  const e = new DataView(end.buffer);
+  e.setUint32(0, 0x06054b50, true);
+  e.setUint16(8, entries.length, true);
+  e.setUint16(10, entries.length, true);
+  e.setUint32(12, directorySize, true);
+  e.setUint32(16, offset, true);
+  const blob = new Blob([...parts, ...directory, end], {type: "application/zip"});
+  if (blob.size !== size) throw new Error("Die Größe des ZIP-Pakets stimmt nicht.");
+  return blob;
+}
+
+// Article evidence stays in this tab. The user transfers the original files explicitly.
+// Searches are generated from the private, current month only. Never infer a decision.
+function collectOpenSources(h) {
+  const match=assurance7(),lookup=new Map((S.items||[]).map(r=>[r.k,r.nr]));
+  const issues=(h.print?.rows||[]).filter(r=>["check","no_title","group"].includes(r.state));
+  const pending=(S.cases||[]).map(c=>({...c,ref:lookup.get(c.item_key),kind:c.route||"Original"}));
+  const proof=(match?.findings||[]).map(c=>({...c,ref:c.nr,kind:"Beleg"}));
+  const priority=issues.filter(r=>r.need);
+  return {priority,issues,proof,pending,valid:!!match};
+}
+function sourceLine(r) {
+  if(r.state==="no_title")return /^\d+$/.test(r.page)&&Number.isSafeInteger(r.words)&&r.words>0?
+    "(SEITE="+r.page+" AND WORTANZAHL="+r.words+")":"";
+  const clean=String(r.title||"").normalize("NFC").replace(/[\u00ad\u200b]/g,"").replace(/\s+/gu," ").trim();
+  const part=(clean.match(/[\p{L}\p{M}\d]+(?: [\p{L}\p{M}\d]+)*/gu)||[])
+    .sort((a,b)=>b.length-a.length)[0];
+  if(!part)return "";
+  const chosen=part.split(" ").slice(0,8).join(" ");
+  // Keep the full wording of short compound headings, without shell punctuation.
+  const text=part.length<15&&clean.length<=100?clean.replace(/[^\p{L}\p{M}\d ]+/gu," ").replace(/\s+/g," ").trim():chosen;
+  return text?'TITELLISTE="'+text+'"':"";
+}
+function sourceQueries(rows) {
+  const terms=[...new Set(rows.map(sourceLine).filter(Boolean))],out=[];
+  for(const term of terms){
+    if(!out.length||out[out.length-1].length+term.length+4>4900)out.push(term);
+    else out[out.length-1]+=" OR "+term;
+  }
+  return out;
+}
+async function sourceCopy(key,btn){
+  const box=hitEl(key);if(!box)return;
+  try{
+    await navigator.clipboard.writeText(box.value);btn.textContent="Kopiert";
+  }catch{
+    box.closest("details").open=true;box.focus();box.select();box.setSelectionRange(0,box.value.length);
+    btn.textContent="Markierten Text kopieren";
+  }
+}
+function sourceBox(label,rows,key){
+  const texts=sourceQueries(rows);
+  return texts.map((q,i)=>{
+    const id="src-"+key+"-"+i;
+    const caption=label+(texts.length>1?" · "+(i+1)+" von "+texts.length:"");
+    return '<div class="row" style="flex-wrap:wrap;margin:8px 0"><button class="'+(key==="need"?"btn":"ghost")+'" type="button" onclick="sourceCopy(\''+id+'\',this)">'+esc(caption)+'</button>'+
+     '<details style="min-width:0;flex:1 1 155px"><summary class="small">Suchtext anzeigen</summary><textarea id="'+id+'" rows="3" readonly aria-label="'+esc(caption)+'" onclick="this.select()">'+esc(q)+'</textarea></details></div>';
+  }).join("");
+}
+function sourceIndex(h){
+  if(!h.loaded)return '<p class="note">Offene Fälle werden abgeglichen …</p>';
+  const {priority,issues,pending,proof,valid}=collectOpenSources(h);
+  const number=priority.filter(x=>x.state!=="group").length;
+  const list=(name,rows)=>rows.length?'<details style="margin-top:8px"><summary>'+esc(name)+' ('+rows.length+')</summary>'+
+    rows.map(r=>'<div style="border-top:1px solid var(--line);padding:9px 0"><span class="small">'+
+    esc([r.ref?"B-"+r.ref:"",r.display||r.medium,fDate(r.date),r.kind].filter(Boolean).join(" · "))+'</span><br>'+
+    (r.url&&safeUrl(r.url)?sourceLink(r.url,r.title):esc(r.title))+'</div>').join("")+'</details>':"";
+  return (number?sourceBox("PMG-Suche kopieren · "+number+" Rückfragen",priority.filter(x=>x.state!=="group"),"need")+
+    '<p class="note">In PMG unter Syntaxsuche einfügen. Erscheinungsmonat und Printmedien beibehalten. Bei Treffern ohne Titel auch Seite und Wortzahl vergleichen. Die Fundstellen stehen unter „Rückfragen“.</p>':"")+
+    '<details style="margin:10px 0"><summary>Weitere Suchtexte und offene Artikel</summary><p class="note">Für die eigene Recherche. Diese Listen sind keine Kaufaufträge. Die Titelsuche umfasst auch Fälle mit offenen Bewertungsfragen. Andere Fassungen getrennt prüfen.</p>'+
+    (valid?sourceBox("Bericht und Aufnahmefragen kopieren",[...proof,...pending],"reports"):'<p class="note">Belegprüfung ist noch nicht verfügbar.</p>')+
+    sourceBox("Offene Einzeltreffer aus Print kopieren",issues.filter(x=>x.state!=="group"),"print")+
+    '<p class="note">Für Webtitel in PMG auch Onlinemedien berücksichtigen. Gleiche Suchbegriffe sind zusammengefasst. Titelvarianten oder fehlende Quellen können Treffer verhindern.</p>'+
+    list("Im Bericht, Beleg oder Bewertung offen",proof)+list("Aufnahme offen",pending)+'</details>';
+}
+function evidenceBundle(h){
+  if(S.status.versandt_am||S.itemError)return "";
+  return `<section class="card" id="evidenceBundle" style="overflow-wrap:anywhere">
+    <h2>Volltexte für den Agenten</h2><div id="sourceIndex">${sourceIndex(h)}</div>
+    <p>Mehrere Artikel in einem Paket übergeben</p>
+    <p class="note">Wähle die freigegebenen Originale gemeinsam aus. Ein Sammel-PDF darf mehrere Artikel enthalten. Fotos in Lesereihenfolge hinzufügen. Umbenennen ist nicht nötig.</p>
+    <div class="row" style="flex-wrap:wrap;gap:12px;margin:12px 0">
+    <label class="btn" style="position:relative;cursor:pointer;overflow:hidden">Dateien auswählen<input type="file" id="bundleFiles" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.txt,.xml,.htm,.html" onchange="bundleAdd(this)"></label>
+    <button class="ghost" type="button" onclick="bundleClear()">Auswahl leeren</button></div>
+    <details id="bundlePaste"><summary>Oder Volltexte einfügen</summary>
+      <label class="f">Mit Medium, Datum, Titel und allen Seiten<textarea id="bundleText" rows="5" autocomplete="off" placeholder="Ein Artikel oder mehrere Beiträge mit ihren Überschriften" oninput="bundleTextEdit(this)"></textarea></label>
+    </details>
+    <div id="bundleResult" aria-live="polite"></div>
+    <p class="note" style="margin-top:8px">Die App erstellt die ZIP-Datei auf deinem Gerät. Hänge sie anschließend im Agentenchat an. Erst dort beginnt die Prüfung. Keine Originale im Berichtssystem.</p></section>`;
+}
+function bundleInit(h){
+  if(h.bundle)return h.bundle;
+  const b=h.bundle={files:[],text:"",error:"",busy:false,url:"",file:null};
+  h.ctrl.signal.addEventListener("abort",()=>{bundleRevoke(b);b.files=[];b.text=""},{once:true});
+  return b;
+}
+function bundleRevoke(b){
+  if(b.url)URL.revokeObjectURL(b.url);
+  b.file=null;b.url="";b.error="";b.rev=(b.rev||0)+1;b.busy=false;
+}
+function bundleShow(h){
+  const node=hitEl("bundleResult");if(!node||!hitActive(h))return;
+  const b=bundleInit(h),n=b.files.length,t=b.text.trim().length;
+  const ready=b.file&&b.url;
+  const sharing=ready&&typeof navigator.share==="function"&&navigator.canShare?.({files:[b.file]});
+  node.innerHTML=(b.error?'<p role="alert" class="msg m-bad">'+esc(b.error)+'</p>':"")+
+  (n||t?`<div class="small" style="margin:9px 0">${n} Dateien${t?" · "+t+" Zeichen eingefügt":""} · bis 300 Dateien und 150 MiB</div>
+   ${n?`<details><summary>Auswahl prüfen</summary>${b.files.map((f,i)=>'<div>'+esc(f.name)+' <button type="button" class="textAction" onclick="bundleRemove('+i+')">Entfernen</button></div>').join("")}</details>`:""}
+   <div class="row" style="flex-wrap:wrap;margin:9px 0">${ready?`<a class="btn" id="bundleDownload" style="text-decoration:none" download="${esc(b.file.name)}" href="${esc(b.url)}">ZIP sichern</a>${sharing?'<button type="button" class="ghost" onclick="bundleShare()">ZIP teilen</button>':""}<span class="note">Noch nicht übergeben. ZIP im Chat anhängen.</span>`:
+    '<button class="btn" id="bundlePrepare" type="button" '+(b.busy?'disabled':'')+' onclick="bundlePrepare()">'+(b.busy?"Paket wird erstellt …":"ZIP erstellen")+'</button>'}</div>`:"");
+}
+function bundleAdd(el){
+  const h=H;if(!hitActive(h)||!el.files.length)return;
+  const b=bundleInit(h),next=[...el.files];el.value="";
+  if(next.some(f=>!f.size||!/\.(?:png|jpe?g|webp|heic|heif|pdf|txt|xml|html?)$/i.test(f.name))){
+    b.error="Die neue Auswahl enthält eine leere oder nicht unterstützte Datei. Diese Auswahl wurde nicht hinzugefügt.";
+  }else if(b.files.length+next.length>300||b.files.concat(next).reduce((a,f)=>a+f.size,0)>150*1024*1024){
+    b.error="Diese Auswahl wurde nicht hinzugefügt. Maximal 300 Dateien und 150 MiB pro Paket.";
+  }else{bundleRevoke(b);b.files.push(...next);}
+  bundleShow(h);
+}
+function bundleTextEdit(el){
+  const h=H;if(!hitActive(h))return;
+  const b=bundleInit(h);bundleRevoke(b);b.text=el.value;bundleShow(h);
+}
+function bundleRemove(i){
+  if(!hitActive(H))return;
+  const b=bundleInit(H);bundleRevoke(b);b.files.splice(i,1);bundleShow(H);
+}
+function bundleClear(){
+  if(!hitActive(H))return;
+  const b=bundleInit(H);bundleRevoke(b);b.files=[];b.text="";hitEl("bundleText").value="";bundleShow(H);
+}
+async function bundlePrepare(){
+  const h=H;if(!hitActive(h))return;
+  const b=bundleInit(h);if(b.busy)return;
+  bundleRevoke(b);const id=b.rev;
+  const files=b.files.slice();
+  if(b.text.trim())files.push(new File([b.text],"Artikeltexte.txt",{type:"text/plain;charset=utf-8"}));
+  if(!files.length)return;
+  b.busy=true;bundleShow(h);
+  try{
+    const blob=await packEvidenceFiles(files);
+    if(!hitActive(h)||id!==b.rev)return;
+    const tag=new Date().toISOString().replace(/\D/g,"").slice(0,17);
+    b.file=new File([blob],"MI_Belege_"+h.month+"_"+tag+".zip",{type:"application/zip"});
+    b.url=URL.createObjectURL(b.file);
+  }catch(e){if(id===b.rev)b.error=e.message||"Bitte die Originale direkt im Chat anhängen.";}
+  finally{if(id===b.rev){b.busy=false;bundleShow(h);}}
+}
+async function bundleShare(){
+  const h=H,b=h?.bundle;if(!hitActive(h)||!b?.file)return;
+  try{await navigator.share({files:[b.file]});}
+  catch(e){if(e.name!=="AbortError"){b.error="Teilen nicht möglich. Bitte ZIP sichern und anschließend im Chat anhängen.";bundleShow(h);}}
+}
+
+/* local-evidence:end */
 function hitReset(){
   H?.ctrl.abort();H=null;
 }
@@ -4986,6 +5240,7 @@ async function hitInit(h){
   [h.diag,h.prev]=await Promise.all([hitDiagnostic(h,h.month,S.items,h.built),hitDiagnostic(h,pm,S.prevItems,prior?.built_at),hitLoadPrint(h)]);
   if(!hitActive(h))return;
   h.loaded=true;
+  if(hitEl("sourceIndex"))hitEl("sourceIndex").innerHTML=sourceIndex(h);
   if(hitEl("hitPrint"))hitEl("hitPrint").innerHTML=hitPrintView(h);
   hitPaint(h);
 }
@@ -5019,7 +5274,7 @@ function vHits(){
   if(!token()||!S.status)return "";
   const h=hitActive(H)?H:hitNew();
   const names=["PMG","Swissdox","Google News","andere"];
-  return `<div id="hitView"><div id="hitPrint">${hitPrintView(h)}</div><div class="card"><div class="row hitHeader"><h2>Trefferlisten abgleichen</h2><button class="textAction" onclick="hitShowGaps()">Suchlücken ansehen</button></div>
+  return `<div id="hitView">${evidenceBundle(h)}<div id="hitPrint">${hitPrintView(h)}</div><div class="card"><div class="row hitHeader"><h2>Trefferlisten abgleichen</h2><button class="textAction" onclick="hitShowGaps()">Suchlücken ansehen</button></div>
     <p class="note" id="hitInfo">${hitInfo(h)}</p>
     <p class="note">„Jetzt abgleichen“ vergleicht die Liste auf diesem Gerät. Beim Neuladen geht die lokale Liste verloren. Über „Gespeicherte Aufträge“ kannst du die zur Recherche gesendeten Titel wieder laden.</p>
     <div class="hitInputs"><label class="f">Quelle<select id="hitSource" onchange="H.source=this.value">${opts(names.map(n=>[n,n]),h.source)}</select></label>
