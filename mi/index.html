@@ -4288,7 +4288,7 @@ async function asConfirm(){
     if(a.hitRow&&H?.rows.includes(a.hitRow)){
       a.hitRow.sent=true;
       H.results[H.rows.indexOf(a.hitRow)]={status:"pending",caseIndex:-1,reason:"Eingereicht. Die Bestätigung findest du unter Übersicht."};
-      H.msg="";H.filter="";
+      H.msg="";H.filter="todo";H.offset=0;
     }
     if(a.key){
       if(!a.archive)delete S.draft.d[a.key];
@@ -4872,7 +4872,7 @@ function hitShowGaps(){
 function hitNew(){
   hitReset();
   const h=H={month:S.month,built:S.status.built_at,ctrl:new AbortController(),rows:[],results:[],jobs:[],source:"PMG",
-    filter:"",edit:-1,offset:0,busy:false,err:"",msg:"",warnings:[],text:"",files:[],seq:0};
+    filter:"todo",edit:-1,offset:0,busy:false,err:"",msg:"",warnings:[],text:"",files:[],seq:0};
   h.ready=hitInit(h);
   return h;
 }
@@ -4893,13 +4893,100 @@ async function hitDiagnostic(h,month,items,built){
     return hitLegacy(month,sheets,items);
   }catch{return null}
 }
+// The monthly print list is private. Never treat a web suggestion as a print review.
+async function hitLoadPrint(h){
+  const m=h.month;
+  let p;
+  try{
+    p=await gh("ops/printchecks/"+m+".json",INBOX_BRANCH);
+    if(!hitActive(h))return;
+    if(p?.version!==1||p.month!==m||!hitIdOK(p.request_id)||!Array.isArray(p.rows)||!p.rows.length||
+       !p.rows.every((r,i)=>r.n===i+1&&typeof r.title==="string"&&Number.isSafeInteger(r.copies)&&r.copies>0&&
+         ["verified","excluded","check","group","no_title","outside"].includes(r.state)))throw Error();
+    const current=new Map((S.items||[]).map(r=>[r.k,r]));
+    const rows=p.rows.map(r=>{
+      if(!["verified","excluded"].includes(r.state))return r;
+      const it=current.get(r.key);
+      if(!it||it.nr!==r.nr||(r.state==="verified"?it.s!=="ja":it.s!=="nein"||!it.audited_exclusion)){
+        return {...r,state:"check",basis:"Der frühere Prüfnachweis muss mit dem aktuellen Bestand abgeglichen werden.",need:""};
+      }
+      return r;
+    });
+    h.print={...p,rows};
+  }catch(e){if(e.code!=="404"&&hitActive(h))h.printError=true;return}
+  const id=p.request_id;
+  try{
+    const req=await gh(hitPath(m,id),INBOX_BRANCH);
+    const assigned=p.rows.filter(r=>r.queryIndex!==null);
+    if(req.kind!=="hit_research"||req.month!==m||req.request_id!==id||!Array.isArray(req.rows)||
+       req.rows.length>1000||new Set(assigned.map(r=>r.queryIndex)).size!==req.rows.length||
+       await hitID(m,req.rows)!==id||!assigned.every(r=>{
+         const q=req.rows[r.queryIndex];
+         return Number.isInteger(r.queryIndex)&&q?.id===String(r.queryIndex)&&q.title===r.title&&q.date===r.date&&
+           (q.medium===r.medium||r.mediaId&&medInfo(q.medium)?.id===r.mediaId);
+       }))throw Error();
+    if(!hitActive(h))return;
+    h.print.queries=req.rows;
+    const a=await gh(m+"/app/hit_checks/"+id+".json","mi-data");
+    if(!hitActive(h))return;
+    if(a?.version!==1||a.month!==m||a.request_id!==id||!Array.isArray(a.results)||
+       a.results.length!==req.rows.length||!a.results.every((z,i)=>z?.id===String(i)))throw Error();
+    h.print.answers=a.results;
+  }catch(e){
+    if(hitActive(h))h.print.info=e.code==="404"&&h.print.queries?"Für den Rechercheauftrag liegt noch kein Ergebnis vor.":"Rechercheergebnis noch nicht verlässlich zugeordnet.";
+  }
+}
+function hitPrintPrior(h,r){
+  if(!h.print||r.url||!r.raw)return false;
+  const marker=r.raw.match(/#(\d+) · [^\t\n]+? · Print · S\. (\S+) · (\d+) Wörter(?:$|\s)/);
+  if(!marker)return false;
+  const x=h.print.rows[Number(marker[1])-1];
+  return !!x&&x.date===r.date&&x.page===marker[2]&&x.words===Number(marker[3])&&x.title===r.title&&
+    (r.medium===x.medium||!!x.mediaId&&medInfo(r.medium)?.id===x.mediaId)&&
+    (["verified","excluded"].includes(x.state)||!!h.print.queries?.[x.queryIndex]);
+}
+function hitPrintFilter(k){
+  if(!hitActive(H)||!H.print)return;
+  H.printFilter=k;
+  hitEl("hitPrint").innerHTML=hitPrintView(H);
+}
+function hitPrintView(h){
+  if(h.printError)return '<p class="card">Die Druckliste konnte nicht geprüft werden. Bitte neu laden.</p>';
+  if(!h.print)return h.loaded?"":'<p class="note">Drucknachweise werden geladen …</p>';
+  const {rows,answers,info,updated_at}=h.print;
+  const names={verified:"Vollständig gelesen und erfasst",excluded:"Vollständig gelesen und ausgeschlossen",
+    check:"Druckfassung offen",no_title:"Titel fehlt",group:"Sammelmeldung",outside:"Ohne Zuordnung zur Medienliste"};
+  const groups={Need:rows.filter(r=>r.need&&["check","no_title","group"].includes(r.state)),
+    Done:rows.filter(r=>["verified","excluded"].includes(r.state)),Work:rows.filter(r=>["check","no_title"].includes(r.state)),
+    Group:rows.filter(r=>r.state==="group"),Out:rows.filter(r=>r.state==="outside"),All:rows};
+  const active=h.printFilter||"Need",seen=groups.Done.filter(r=>r.state==="verified").length;
+  const labels={Need:"Rückfragen",Done:"Vollständig geprüft",Work:"Einzelfälle offen",Group:"Gruppen",Out:"Außerhalb der Liste",All:"Alle"};
+  const list=groups[active].map(r=>{
+    const ref=r.date?[r.medium,fDate(r.date),"S. "+r.page,r.words+" Wörter"].join(" · "):r.copies+" Ausgaben";
+    const q=answers?.[r.queryIndex];
+    const hint=q&&r.state==="check"?(q.url?"Verlagslink ermittelt. Der Abgleich mit dem Druck steht aus.":q.state==="review"?"Die Suchangaben müssen noch geprüft werden.":"Kein eindeutiger Verlagslink im automatischen Lauf."):"";
+    return `<article class="printItem" style="border-top:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere">
+      <div class="small">#${r.n} · ${esc(ref)}</div><b>${esc(r.title)}</b>
+      <div class="note"><b>${names[r.state]}</b> · ${esc(r.basis)}</div>
+      ${r.need?'<p>'+esc(r.need)+'</p>':""}${hint?'<div class="small">'+hint+'</div>':""}</article>`;
+  }).join("");
+  return `<section class="card"><h2>PMG Print · ${esc(S.status.month_de)}</h2>
+    <p>${rows.length} Treffer · ${rows.reduce((a,b)=>a+b.copies,0).toLocaleString("de-DE")} inkl. Dubletten</p>
+    <p><b>${groups.Done.length} Druckfassungen vollständig geprüft</b> · ${seen} erfasst · ${groups.Done.length-seen} ausgeschlossen</p>
+    <p class="note">${groups.Work.length} Einzelfälle offen, davon ${rows.filter(r=>r.state==="no_title").length} ohne Titel. ${groups.Group.length} Gruppen und ${groups.Out.length} Treffer außerhalb der Medienliste sind separat ausgewiesen.</p>
+    <p class="small">${updated_at?"Prüfstand "+esc(fWhen(updated_at))+" Uhr. ":""}${answers?answers.length+" Suchzeilen verarbeitet, davon "+answers.filter(q=>q.url).length+" mit Verlagslink. Ein Webtreffer allein belegt keine Druckfassung.":esc(info||"")}</p>
+    <div class="row" style="flex-wrap:wrap;margin:14px 0">${Object.keys(labels).map(k=>
+      `<button id="print${k}" type="button" class="${active===k?"btn":"ghost"}" aria-pressed="${active===k}" onclick="hitPrintFilter('${k}')">${labels[k]} ${groups[k].length}</button>`).join("")}</div>
+    ${list||(active==="Need"?'<p>Derzeit liegt keine konkrete Rückfrage an dich vor.</p>':'<p>Keine Einträge.</p>')}</section>`;
+}
 async function hitInit(h){
   const pm=prevMonth(h.month),prior=S.index.find(x=>x.month===pm);
   h.prior=!!prior;
   hitListJobs(h);
-  [h.diag,h.prev]=await Promise.all([hitDiagnostic(h,h.month,S.items,h.built),hitDiagnostic(h,pm,S.prevItems,prior?.built_at)]);
+  [h.diag,h.prev]=await Promise.all([hitDiagnostic(h,h.month,S.items,h.built),hitDiagnostic(h,pm,S.prevItems,prior?.built_at),hitLoadPrint(h)]);
   if(!hitActive(h))return;
   h.loaded=true;
+  if(hitEl("hitPrint"))hitEl("hitPrint").innerHTML=hitPrintView(h);
   hitPaint(h);
 }
 function hitIndex(h){
@@ -4932,9 +5019,9 @@ function vHits(){
   if(!token()||!S.status)return "";
   const h=hitActive(H)?H:hitNew();
   const names=["PMG","Swissdox","Google News","andere"];
-  return `<div id="hitView"><div class="card"><div class="row hitHeader"><h2>Trefferlisten abgleichen</h2><button class="textAction" onclick="hitShowGaps()">Suchlücken ansehen</button></div>
+  return `<div id="hitView"><div id="hitPrint">${hitPrintView(h)}</div><div class="card"><div class="row hitHeader"><h2>Trefferlisten abgleichen</h2><button class="textAction" onclick="hitShowGaps()">Suchlücken ansehen</button></div>
     <p class="note" id="hitInfo">${hitInfo(h)}</p>
-    <p class="note">Dateien bleiben auf diesem Gerät. Die Liste gilt für diesen Tab und Monat. Erst nach deiner Freigabe wird eine Entscheidung eingereicht.</p>
+    <p class="note">„Jetzt abgleichen“ vergleicht die Liste auf diesem Gerät. Beim Neuladen geht die lokale Liste verloren. Über „Gespeicherte Aufträge“ kannst du die zur Recherche gesendeten Titel wieder laden.</p>
     <div class="hitInputs"><label class="f">Quelle<select id="hitSource" onchange="H.source=this.value">${opts(names.map(n=>[n,n]),h.source)}</select></label>
     <label class="f">Screenshots, PDF oder Tabelle<input id="hitFiles" type="file" multiple accept="image/*,.pdf,.xls,.xlsx,.csv,.tsv,.txt" onchange="H.files=Array.from(this.files);hitFilesNote()"></label></div>
     <span class="small" id="hitFilesNote">${esc(hitFilesText(h))}</span>
@@ -4959,6 +5046,9 @@ function hitNotice(h,err="",msg=""){
   if(!hitActive(h)||!hitEl("hitMsg"))return;
   hitEl("hitMsg").innerHTML=hitMessage(h);
   for(const id of ["hitRun","hitManual","hitFiles","hitText","hitSource"])hitEl(id).disabled=h.busy||!!S.itemError;
+  for(const id of ["hitRequest","hitRequestAll","hitLoadJob","hitJob"]){
+    const button=hitEl(id);if(button)button.disabled=h.busy||!!S.itemError;
+  }
   hitEl("hitRun").textContent=h.rows.length?"Weitere Treffer abgleichen":"Jetzt abgleichen";
 }
 function hitPaint(h,all=true){
@@ -5018,7 +5108,7 @@ async function hitRun(){
     if(!next.length)throw Error("Keine Treffer erkannt. Bitte den Ausschnitt vergrößern oder die Angaben als Text einfügen.");
     if(h.rows.length+next.length>1000)throw Error("Bitte höchstens 1.000 Zeilen je Liste prüfen. Keine Zeile dieser Eingabe wurde hinzugefügt.");
     progress("Vergleiche mit dem Monatsbestand …");
-    h.filter="";h.offset=0;
+    h.filter="todo";h.offset=0;
     if(!await hitRecheck(h,h.rows.concat(next)))return;
     h.text="";h.files=[];h.warnings=[...warn];
     if(hitEl("hitView")){hitEl("hitText").value="";hitEl("hitFiles").value="";hitFilesNote()}
@@ -5039,18 +5129,40 @@ function hitFilter(status="",offset=0){
 function hitMeta(m,d,t,u){
   return `<div class="hitMeta">${esc(m||"Medium offen")} · ${esc(fDate(d)||"Datum offen")}${safeUrl(u)?" · "+sourceLink(u,"Link öffnen"):""}</div><b>${esc(t||"Überschrift fehlt")}</b>`;
 }
+// Only clear matches and usable proposals can leave the review queue automatically.
+// A possible duplicate, incomplete record or unexpected state needs a human check.
+function hitReviewGroup(r,z){
+  if(r.sent||r.ignored)return "";
+  if(r.research&&!["suggestion","review","evidence"].includes(r.research.state))return "todo";
+  if(["pending","report","captured","excluded","repeated"].includes(z.status))return "";
+  if(z.status!=="missing")return "todo";
+  if(r.request&&!r.research)return "waiting";
+  return r.research?.state==="suggestion"?"proposals":"todo";
+}
 function hitResults(h){
   if(!h.results.length)return "";
-  const nums={};
-  for(const z of h.results)nums[z.status]=(nums[z.status]||0)+1;
-  if(!nums[h.filter])h.filter="";
+  const nums={todo:0,waiting:0,proposals:0,printList:0};
+  const groups=h.results.map((z,i)=>{
+    nums[z.status]=(nums[z.status]||0)+1;
+    const item=h.rows[i],viaPrint=h.print?.queries&&item.request===h.print.request_id&&h.print.queries[item.requestIndex];
+    const group=(viaPrint&&viaPrint.medium===item.medium&&viaPrint.date===item.date&&viaPrint.title===item.title||
+      hitPrintPrior(h,item))?"printList":hitReviewGroup(item,z);
+    if(group)nums[group]++;
+    return group;
+  });
+  if(h.filter!==""&&h.filter!=="todo"&&!nums[h.filter])h.filter="todo";
   const chip=(s,label,n)=>`<button type="button" aria-pressed="${h.filter===s}" onclick="hitFilter('${s}')">${esc(label)} <b>${n}</b></button>`;
-  const indices=h.results.flatMap((z,i)=>!h.filter||z.status===h.filter?[i]:[]);
+  const indices=h.results.flatMap((z,i)=>!h.filter||groups[i]===h.filter||z.status===h.filter?[i]:[]);
   if(h.offset>=indices.length)h.offset=0;
   const page=indices.slice(h.offset,h.offset+50);
   const unique=h.rows.length-(nums.repeated||0);
   return `<section class="card"><div class="row hitHeader"><h2>Ergebnis des Abgleichs</h2><span class="note">${unique===1?"1 Zeile":unique+" Zeilen"} ohne Wiederholungen</span></div>
-    <div class="hitChips">${chip("","Alle",h.rows.length)}${Object.entries(hitLabels).filter(([k])=>nums[k]).map(([k,l])=>chip(k,l,nums[k])).join("")}</div>
+    <div class="hitChips">${chip("todo","Zu klären",nums.todo)}${nums.printList?chip("printList","Im Printabgleich",nums.printList):""}${nums.proposals?chip("proposals","Vorschläge prüfen",nums.proposals):""}${nums.waiting?chip("waiting","Recherche ausstehend",nums.waiting):""}${chip("","Alle",h.rows.length)}</div>
+    <details ${Object.hasOwn(hitLabels,h.filter)?"open":""}><summary>Nach Abgleichsstatus anzeigen</summary><div class="hitChips">${Object.entries(hitLabels).filter(([k])=>nums[k]).map(([k,l])=>chip(k,l,nums[k])).join("")}</div></details>
+    ${h.filter==="todo"&&!indices.length&&!nums.waiting&&!nums.proposals?'<p class="note">Aktuell gibt es keine weiteren Fälle unter „Zu klären“. Über „Alle“ siehst du die gesamte Liste.</p>':""}
+    ${nums.printList?'<p class="note">Die Druckfassungen stehen oben unter „PMG Print“. Dort siehst du die vollständigen Prüfungen und konkrete Rückfragen. Der Titelvergleich allein entscheidet keinen Printfall.</p>':""}
+    ${nums.proposals?'<p class="note">Unter „Vorschläge prüfen“ kannst du die Originale öffnen. Jeder Vorschlag braucht deine Freigabe.</p>':""}
+    ${nums.waiting?'<p class="note">Für ausstehende Recherchen oben den Auftrag wählen und auf „Stand und Treffer laden“ tippen. Ob die Recherche schon läuft, ist noch offen.</p>':""}
     ${(teamChanged?'<div class="msg m-warn">Der Stand hat sich geändert. <button class="ghost" onclick="hitRefresh()">Neu abgleichen</button></div>':"")}
     ${S.status.versandt_am?'<p class="note">Der Monat ist abgeschlossen. Nur Ansicht möglich.</p>':""}
     ${hitPlan(h)}
@@ -5064,7 +5176,7 @@ function hitRow(h,i){
   const compare=x&&z.status!=="repeated"&&(z.status==="possible"||x.t&&x.t!==r.title||x.m&&x.m!==r.medium||x.d&&x.d!==r.date);
   const can=hitMutable(h)&&!r.ignored&&!r.sent&&["missing","possible"].includes(z.status);
   const known=z.caseIndex>=0&&["open","possible"].includes(z.status);
-  const n=`<span class="hitStatus">${esc(r.sent?"Eingereicht":hitLabels[z.status])}</span>`;
+  const n=`<span class="hitStatus">${esc(r.sent?"Eingereicht":hitLabels[z.status]||"Angaben prüfen")}</span>`;
   const desc=q?.state==="suggestion"?(q.recommendation==="ja"?"Vorschlag zur Erfassung · "+(q.group||"Einordnung prüfen"):"Vorschlag zum Ausschluss"):q?.state==="evidence"?"Vollständigen Artikel ergänzen":"Original prüfen";
   return `<article class="hitRow" id="hitRow-${i}" data-status="${z.status}">
     <div class="row hitHeader"><span class="small">${i+1} · ${esc(r.source)}${r.ignored?" · zurückgestellt":""}</span>${n}</div>
@@ -5191,39 +5303,43 @@ function hitJobView(h){
   if(!h.jobs.length&&!h.jobError&&!h.jobMsg)return "";
   return `<section class="card"><h2>Originalrecherche</h2>
     <p class="note" role="status">${esc(h.jobMsg||h.jobError||"Auftrag auswählen, um den Bearbeitungsstand und die zugehörigen Treffer zu laden.")}</p>
-    ${h.jobs.length?`<div class="row"><label class="f">Gespeicherte Aufträge <select id="hitJob">${opts(h.jobs.map(id=>[id,"Auftrag "+id.slice(4,12)]),h.job)}</select></label>
-    <button class="ghost" onclick="hitOpenJob()" ${h.busy?"disabled":""}>Stand und Treffer laden</button></div>`:""}</section>`;
+    ${h.jobs.length?`<div class="row"><label class="f">Gespeicherte Aufträge <select id="hitJob" onchange="H.job=this.value;H.jobMsg='';hitPaint(H,false)" ${h.busy?"disabled":""}>${opts(h.jobs.map(id=>[id,"Auftrag "+id.slice(4,12)]),h.job)}</select></label>
+    <button id="hitLoadJob" class="ghost" onclick="hitOpenJob()" ${h.busy?"disabled":""}>Stand und Treffer laden</button></div>`:""}</section>`;
 }
 function hitCandidates(h){
   return h.rows.flatMap((r,i)=>{
-    const ok=h.results[i]?.status==="missing"&&!r.sent&&!r.ignored&&!r.request&&!r.research&&
+    const ok=h.results[i]?.status==="missing"&&!hitPrintPrior(h,r)&&!r.sent&&!r.ignored&&!r.request&&!r.research&&
       !!medInfo(r.medium)&&r.medium.length<=160&&r.title&&r.title.length<=320&&r.title.split(/\s+/).length<=40&&
-      !/:\/\/|[\u0000-\u001f]/.test(r.title+r.medium)&&r.date?.startsWith(h.month+"-");
+      !/:\/\/|[\u0000-\u001f]/.test(r.title+r.medium)&&r.date?.startsWith(h.month+"-")&&
+      ![r.title,r.medium,hitPublisher(r)].some(v=>/data:[^, ]+;base64,|%PDF-|[A-Za-z0-9+/]{160,}/i.test(v));
     return ok?[i]:[];
   });
 }
 function hitPlan(h){
-  if(!hitMutable(h))return "";
+  if(!hitMutable(h)||h.edit>=0)return "";
   const eligible=hitCandidates(h);
   if(!eligible.length)return "";
-  return `<details id="hitPlan"><summary>Originale recherchieren lassen (${eligible.length})</summary>
-    <p class="note">Wähle bis zu 20 Artikel. Nur die angezeigten Metadaten gehen an den privaten Agenten. Bitte jeden Titel auf Lesefehler und Textauszüge prüfen. Bilder und Artikeltexte bleiben auf dem Gerät.</p>
-    <p class="note">Die Recherche benötigt einen verfügbaren GitHub-Lauf. Ohne Lauf kannst du den vollständigen Artikel unter „Artikel prüfen“ direkt auswerten.</p>
+  const count=eligible.length;
+  return `<section id="hitPlan">
+    <button type="button" class="btn" id="hitRequestAll" onclick="hitRequest(true)" ${h.busy?"disabled":""}>${count===1?"1 fehlenden Titel":"Alle "+count+" fehlenden Titel"} recherchieren lassen</button>
+    <p class="note">Gilt für die gesamte Liste, auch außerhalb der aktuellen Ansicht. Berücksichtigt werden fehlende Titel mit eindeutigem Medium und gültigen Angaben. Unklare Treffer bleiben unter „Zu klären“.</p>
+    <p class="note">Nach Bestätigung erhält der private Agent Medium, Datum, Überschrift und gegebenenfalls den Verlagslink. Bitte die Angaben auf Lesefehler oder Textauszüge prüfen. Dateien bleiben auf diesem Gerät.</p>
+    <details><summary>Angaben prüfen oder einzelne Titel auswählen</summary>
     <div class="hitPick">${eligible.map(i=>{const r=h.rows[i],url=hitPublisher(r);return `<label><input type="checkbox" class="hitPickRow" value="${i}"><span>${esc([r.medium,fDate(r.date),r.title,url].filter(Boolean).join(" · "))}</span></label>`}).join("")}</div>
-    <button class="btn" id="hitRequest" onclick="hitRequest()">Recherche beauftragen</button>
-    <p class="note" role="status" id="hitRequestMsg"></p></details>`;
+    <button class="btn" id="hitRequest" onclick="hitRequest()" ${h.busy?"disabled":""}>Auswahl zur Recherche senden</button></details>
+    <p class="note" role="status" id="hitRequestMsg"></p></section>`;
 }
 function hitBusy(h,b){
   h.busy=b;hitNotice(h,h.err,h.msg);
-  if(hitActive(h)&&hitEl("hitRequest"))hitEl("hitRequest").disabled=b;
 }
-async function hitRequest(){
-  const h=H;if(h.busy||!hitMutable(h))return;
-  const sel=[...document.querySelectorAll(".hitPickRow:checked")].map(e=>Number(e.value));
+async function hitRequest(all=false){
+  const h=H;if(h.busy||h.edit>=0||!hitMutable(h))return;
   const eligible=hitCandidates(h);
-  if(!sel.length||sel.length>20||sel.some(i=>!eligible.includes(i))){
-    hitEl("hitRequestMsg").textContent="Bitte zwischen 1 und 20 fehlende Artikel auswählen.";return;
+  const sel=all?eligible:[...document.querySelectorAll(".hitPickRow:checked")].map(e=>Number(e.value));
+  if(!sel.length||sel.length>1000||new Set(sel).size!==sel.length||sel.some(i=>!eligible.includes(i))){
+    hitEl("hitRequestMsg").textContent="Bitte zwischen 1 und 1.000 fehlende Titel auswählen.";return;
   }
+  if(all&&!confirm("Metadaten für "+sel.length+" Titel aus der gesamten Liste an den privaten Agenten senden? Übertragen werden Medium, Datum, Überschrift und ggf. Verlagslink. Die Recherche erstellt nur Vorschläge. Der Report bleibt unverändert."))return;
   hitBusy(h,true);
   try{
     const rows=sel.map((i,n)=>{
@@ -5250,39 +5366,62 @@ async function hitRequest(){
     if(!hitActive(h))return;
     h.jobs=[id,...h.jobs.filter(v=>v!==id)];h.job=id;
     sel.forEach((i,n)=>{h.rows[i].request=id;h.rows[i].requestIndex=n});
-    h.jobMsg="Auftrag "+id.slice(4,12)+" gespeichert. Ausführung noch nicht bestätigt. Keine Artikel übernommen.";
+    h.jobMsg="Auftrag "+id.slice(4,12)+" mit "+rows.length+(rows.length===1?" Titel":" Titeln")+" gespeichert. Ausführung noch nicht bestätigt. Mit „Stand und Treffer laden“ kannst du das Ergebnis abrufen. Keine Artikel übernommen.";
+    h.filter="todo";h.offset=0;
   }catch(e){h.jobMsg="Rechercheauftrag nicht bestätigt. "+e.message+" Bitte vor einem neuen Versuch den Stand prüfen."}
   finally{hitBusy(h,false);hitPaint(h);if(hitActive(h))hitEl("hitJobs")?.scrollIntoView({block:"nearest"})}
 }
 async function hitOpenJob(){
   const h=H,id=hitEl("hitJob")?.value;
   if(h.busy||!hitIdOK(id)||!hitActive(h)||S.itemError)return;
+  if(h.edit>=0)return hitNotice(h,"Bitte die Änderung im aktuellen Treffer abschließen oder abbrechen.");
   h.job=id;
   hitBusy(h,true);
   try{
     const m=h.month,req=await gh(hitPath(m,id),INBOX_BRANCH);
-    if(req.kind!=="hit_research"||req.month!==m||req.request_id!==id||!Array.isArray(req.rows)||req.rows.length>20||
-        !req.rows.length||await hitID(m,req.rows)!==id)throw Error();
+    if(req.kind!=="hit_research"||req.month!==m||req.request_id!==id||!Array.isArray(req.rows)||req.rows.length>1000||
+        !req.rows.length||!req.rows.every((r,i)=>r.id===String(i))||await hitID(m,req.rows)!==id)throw Error();
     let data;
     try{data=await gh(m+"/app/hit_checks/"+id+".json","mi-data")}catch(e){if(e.code!=="404")throw e}
-    if(data&&(data.month!==m||data.version!==1||data.request_id!==id||data.results?.length!==req.rows.length||
-      !req.rows.every((r,i)=>data.results.filter(q=>q.id===String(i)).length===1)))throw Error();
+    if(data&&!Array.isArray(data.results))throw Error();
+    const results=new Map(data?.results.map(q=>[q.id,q]));
+    if(data&&(data.month!==m||data.version!==1||data.request_id!==id||data.results.length!==req.rows.length||
+      !req.rows.every(r=>results.has(r.id))))throw Error();
     if(!hitActive(h))return;
     const rows=h.rows.slice();
+    const assigned=new Map(),unassigned=new Map();
+    const key=r=>JSON.stringify([r.medium,r.title,r.date,hitPublisher(r)]);
+    rows.forEach((r,i)=>{
+      if(r.request===id)assigned.set(r.requestIndex,i);
+      else if(!r.request&&!r.sent&&!r.ignored&&!r.uncertain){
+        const k=key(r);if(!unassigned.has(k))unassigned.set(k,[]);
+        unassigned.get(k).push(i);
+      }
+    });
     for(const [i,r] of req.rows.entries()){
-      const q=data?.results.find(x=>x.id===String(i));
-      const pos=rows.findIndex(x=>x.request===id&&x.requestIndex===i||
-        !x.request&&x.medium===r.medium&&x.title===r.title&&x.date===r.date&&hitPublisher(x)===r.url);
-      const old=pos>=0?rows[pos]:{...r,source:"Auftrag "+id.slice(4,12)};
+      const pos=assigned.get(i)??unassigned.get(key(r))?.shift();
+      const old=pos!=null?rows[pos]:{...r,source:"Auftrag "+id.slice(4,12)};
+      let q=results.get(r.id);
+      if(q?.state==="suggestion"&&(!["ja","nein"].includes(q.recommendation)||!q.group||!q.reason||
+          !hitPublisher(q)||q.medium!==r.medium||q.date!==r.date||!q.title||
+          q.title.normalize("NFKC").trim().toLowerCase()!==r.title.normalize("NFKC").trim().toLowerCase()||
+          r.url&&normUrl(r.url)!==normUrl(q.url))){
+        q={state:"review",url:hitPublisher(q),reason:"Die Angaben weichen ab oder sind unvollständig. Bitte das Original mit dem Auftrag vergleichen."};
+      }
       const next={...old,request:id,requestIndex:i,research:q||old.research};
       if(q?.state==="suggestion"){
-        next.title=q.title||r.title;next.date=q.date||r.date;next.url=hitPublisher({medium:r.medium,url:q.url})||r.url;
+        next.title=q.title;next.date=q.date;next.url=hitPublisher(q);
       }
-      if(pos>=0)rows[pos]=next;else rows.push(next);
+      if(pos!=null)rows[pos]=next;else rows.push(next);
     }
-    h.filter="";h.offset=0;
-    h.jobMsg=data?"Ergebnis vom "+fWhen(data.at)+" Uhr. Bitte Vorschläge einzeln prüfen.":"Auftrag vorhanden. Noch kein Ergebnis. Bei blockierten oder fehlgeschlagenen Läufen bitte den vollständigen Artikel direkt prüfen.";
-    await hitRecheck(h,rows);
+    if(rows.length>1000){
+      h.jobMsg="Mit diesem Auftrag hätte die Liste mehr als 1.000 Zeilen. Die lokale Liste bleibt unverändert. Öffne den Auftrag in einem eigenen Tab.";return;
+    }
+    h.filter="todo";h.offset=0;
+    if(!await hitRecheck(h,rows))return;
+    h.jobMsg="Auftrag "+id.slice(4,12)+" · "+req.rows.length+" Titel. "+(data?
+      (fWhen(data.at)?"Ergebnis vom "+fWhen(data.at)+" Uhr geladen. ":"Ergebnis geladen. ")+"Keine automatische Übernahme in den Report.":
+      "Noch kein Ergebnis. Ausführung nicht bestätigt. Bitte später erneut laden oder den vollständigen Artikel unter „Artikel prüfen“ ergänzen.");
   }catch{h.jobMsg="Der Stand ist nicht verlässlich lesbar. Bitte Zugang und Auftrag prüfen."}
   finally{hitBusy(h,false);hitPaint(h)}
 }
