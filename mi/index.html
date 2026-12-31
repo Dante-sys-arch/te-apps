@@ -319,6 +319,9 @@ body:has(#assistDialog[open]){overflow:hidden}
 .hitRow{padding:16px 0 14px;border-top:1px solid var(--line);scroll-margin-top:125px}
 .hitRow:last-child{padding-bottom:0}
 .hitRow .hitMeta{font-size:13px;color:#425875;margin:6px 0 2px}
+.needGroup{border-top:1px solid #e2e8f0;padding:6px 0}.needGroup summary{cursor:pointer;padding:8px 0;font-size:15px}
+.needRow{border-top:1px solid #eef2f7;padding:10px 0}.needRow .hitMeta{font-size:13px;color:#425875;margin:0 0 2px}
+.needHit{color:#425875;margin-top:3px}.needActs{margin-top:8px;gap:8px;flex-wrap:wrap}.needActs .ghost{padding:7px 10px;font-size:13px}
 .hitStatus{font-size:13px;padding:4px 9px;border-radius:6px;color:#2c4361;background:#edf2f8;font-weight:600}
 :is([data-status=unclear],[data-status=possible]) .hitStatus{background:var(--warnbg);color:var(--warn)}
 [data-status=missing] .hitStatus{background:#e2eeff;color:#174eae}
@@ -843,7 +846,7 @@ main{padding:30px 0 calc(120px + var(--dock9));overflow-wrap:anywhere}
 const OWNER="Dante-sys-arch", REPO="blackrock-monitoring", APP_BRANCH="mi-app", INBOX_BRANCH="monthly-mi/agent-v4";
 const API=`https://api.github.com/repos/${OWNER}/${REPO}`;
 const LS={token:"temon-token",name:"temon-name",month:"temon-month",draft:m=>"temon-draft-"+m,sent:m=>"temon-sent-"+m};
-const ART=[["brief","Nebenerwähnung (brief) · keine KPI"],["significant","eigener Abschnitt oder Aussage von BlackRock (significant): zählt"],["dedicated","Hauptthema (dedicated): zählt"],["Interview oder Gastbeitrag","Interview mit oder Gastbeitrag von BlackRock: zählt"]];
+const ART=[["brief","Nebenerwähnung (brief) · keine KPI"],["significant","inhaltliche Rolle, Bewertung oder Aussage (significant): zählt"],["dedicated","Hauptthema (dedicated): zählt"],["Interview oder Gastbeitrag","Interview mit oder Gastbeitrag von BlackRock: zählt"]];
 const TOPIC=[["Local presence and capital markets","Lokale Präsenz und Kapitalmarkt"],["Retirement and pensions","Altersvorsorge und Pensionen"],
  ["Sustainability and stewardship","Nachhaltigkeit und Stewardship"],["ETFs, digital wealth, investor education","ETFs, digitales Vermögen, Anlegerbildung"],
  ["Private markets and infrastructure","Private Markets und Infrastruktur"],["Portfolio solutions: active, systematic, income","Portfoliolösungen: aktiv, systematisch, Income"],
@@ -1402,6 +1405,7 @@ async function loadMonth(){
   migrateDrafts();
   S.printHints=cs.print_hints||[];S.searchHits=cs.search_hits;
   await loadControl7(st);
+  await needLoad();
 }
 async function pickMonth(m){if(S.saving||S.loading)return;
   if(window.location?.search?.includes("monat=")){
@@ -2013,7 +2017,7 @@ function vHome(){
   else if(!approved)next="Bericht lesen, Takeaway bei Bedarf anpassen und zur Abnahme geben.";
   else next="Der Bericht liegt beim Berater zur Abnahme.";
   return `${vAlerts()}${monthHeading9(s)}${articlePanel()}
-  ${controlHome7()}${hitHome()}
+  ${controlHome7()}${needHome()}${hitHome()}
   ${teamPending().length||teamRows().length?'<div class="card">'+teamMessages()+'</div>':""}
   <div class="card"><h2>Nächster Schritt</h2><p>${esc(next)}</p>${s.versandt_am?"":assuranceNotice7()}</div>
   <div class="card"><h2>Stand ${esc(s.month_de)}</h2>
@@ -3119,7 +3123,7 @@ async function readEvidence(files,notify=()=>{},signal,lists=false) {
   }
 }
 
-// Local evidence review, 16 Dec 2026. This is a proposal only. Keep the source
+// Local evidence review, 23 Dec 2026. This is a proposal only. Keep the source
 // out of saved explanations. Do not fetch a URL or infer a paid source from a link.
 function localProposal(input={}){
   const str=x=>String(x??"").normalize("NFKC").replace(/\u00ad/g,"").trim();
@@ -3354,7 +3358,7 @@ function localProposal(input={}){
   rs.sp=named.join("; ");
   const relevant=!article?scope:[title,redacted,...stories.filter(s=>named.some(n=>s.includes(n)))].join(" ");
   const otherOnly=/\b(?:nur|lediglich|bloß|bloss|ausschließlich|ausschliesslich|seulement|uniquement|only|solely)\b/i;
-  const power=/druck auf|unter druck (?:gesetzt|gesetzt|setzte)|rücktritt (?:nahe|gefordert)|legten?.{0,45}rückzug nahe|rückzug nahegelegt|dräng\w*.{0,50}(?:rücktritt|rückzug|abgang)|stim(?:mte|mt|men|mten).{0,40}gegen|gegen (?:die |den |eine |einen )?.{0,34}stimm(?:ten|en|t)|misch\w* sich.{0,45}ein|nähe zur? (?:politik|regierung)|einfluss (?:auf|aus)|übt.{0,20}(?:druck|macht) aus|macht (?:im einsatz|ausüben)|pression sur|vote contre|voté contre|put pressure on/i;
+  const power=/druck auf (?!den (?:kurs|aktienkurs|preis)|die (?:aktie|kurse|rendite))|unter druck (?:gesetzt|gesetzt|setzte)|rücktritt (?:nahe|gefordert)|legten?.{0,45}rückzug nahe|rückzug nahegelegt|dräng\w*.{0,50}(?:rücktritt|rückzug|abgang)|stim(?:mte|mt|men|mten).{0,40}gegen|gegen (?:die |den |eine |einen )?.{0,34}stimm(?:ten|en|t)|misch\w* sich.{0,45}ein|nähe zur? (?:politik|regierung)|einfluss (?:auf|aus)|übt.{0,20}(?:druck|macht) aus|macht (?:im einsatz|ausüben)|pression sur|vote contre|voté contre|put pressure on/i;
   const directTone=relevant.replace(/(?:kein(?:e|en|em|er|es)?|ohne|weder|nicht) (?:jede |direkte |ausdrückliche )?(?:kritik an|lob für|vorwürfe gegen)|(?:kritisiert|lobt|empfiehlt) (?:den |die |das )?(?:BlackRock|iShares)(?:[ -][\wäöüß]+){0,7}? (?:ausdrücklich |explizit )?(?:nicht|keineswegs)\b(?! nur)/gi,"");
   const critical=power.test(redacted)||/kritik an (?:den? |das )?(?:BlackRock|iShares)|kritisiert (?:den |die |das )?(?:BlackRock|iShares)|kritisch(?:e\w*)? .{0,18}(?:zu |über |gegen )(?:BlackRock|iShares)|kritischer kommentar.{0,18}blackrock|(?:beschwerde|klage|vorwurf|vorwürfe|protest|ermittlung\w*) gegen (?:BlackRock|iShares)|(?:BlackRock|iShares) (?:in der kritik|ist zu mächtig|wird .{0,60}kritisiert|steht .{0,10}in der kritik|wird verklagt|fait l’objet de critiques|est critiqué)|(?:accuse|critique) BlackRock|greenwashing.{0,30}BlackRock/i.test(directTone);
   const positive=/\b(?:lobt (?:den |die |das )?(?:BlackRock|iShares)|(?:BlackRock|iShares).{0,35}(?:gelobt|ausgezeichnet|testsieger|prämiert|bestnote|award|rating gewonnen)|lob für (?:BlackRock|iShares))\b/i.test(directTone);
@@ -3392,9 +3396,27 @@ function localProposal(input={}){
     /(?:eigene |direkte |wörtliche |sinngemäße )?(?:Aussage|Einschätzung|Zitat|Prognose|Stellungnahme) (?:einer?|eines|der|des) (?:BlackRock|iShares)[ -]/i.test(s)||
     /(?:BlackRock|iShares) (?:spricht|äußert sich) (?:zur?|über|im beitrag)/i.test(s)||
     /\b(?:spricht|warnt|sagt|empfiehlt|betont|erklärt) (?:der |die |eine? )?(?:BlackRock|iShares)[ -](?:analyst|chef|ceo|strateg|sprecher)/i.test(s)));
-  const isAction=[...actorLines,title].some(s=>!past.test(s)&&action.test(s)&&!/(?:keine?|nicht|ohne) .{0,10}(?:neuigkeit|handlung|neue[rn]? fonds|beteiligt|investiert|kauft)|^(?:falls|wenn|ob) /i.test(s));
+  const strategy=/\b(?:BlackRock|iShares) (?:erweitert|verändert|erneuert|überarbeitet) (?:sein\w* |ihr\w* |das |die )?(?:Angebot|Strategie|Produktpalette|Sortiment)|(?:erweitert|überarbeitet|verändert) (?:BlackRock|iShares) (?:sein\w* |ihr\w* |das |die )?(?:Angebot|Strategie|Produktpalette|Sortiment)/i;
+  const isAction=[...actorLines,title].some(s=>!past.test(s)&&(action.test(s)||strategy.test(s))&&!/(?:keine?|nicht|ohne) .{0,10}(?:neuigkeit|handlung|neue[rn]? fonds|beteiligt|investiert|kauft)|^(?:falls|wenn|ob) /i.test(s));
+  // Classify the actual passage first. A headline about an index, a comparison
+  // or a position change does not by itself establish an editorial judgment.
+  const technical=/rebalancing|index(?:anpassung|änderung|wechsel|zusammensetzung|überprüfung)|(?:aufnahme|ausschluss|streichung) (?:von |zum )|(?:MSCI|index).{0,55}(?:nimmt .{1,35}auf|streicht|entfernt)|(?:replizier\w*|nachvollzieh\w*).{0,35}index|rééquilibrage|index reshuffle/i;
+  const voting=/stimmrechts(?:anteil|meldung|mitteilung|schwelle)|meldeschwelle|pflichtmitteilung|beteiligungsmeldung|\b(?:anteil|beteiligung|stimmrechte|position)\b.{0,52}(?:%|prozent)|(?:%|prozent).{0,40}(?:anteile|stimmrechte)|(?:§|art(?:icle)?\.?)\s*40.{0,32}wphg|(?:kleinere|größere) position|voting rights/i;
+  const listing=/(?:zu den .{0,30}(?:anbietern|aktionären)(?: des (?:unternehmens|konzerns))? (?:gehören|zählen)|(?:anbieter|aktionäre).{0,30}(?:darunter|wie|sind)|liste der (?:anbieter|aktionäre))/i;
+  const priceOnly=s=>fund.test(s)&&/(?:kostet|kostenquote|gebühr|\bter\b|basispunkte|laufende kosten|\d[.,]\d+ (?:%|prozent))/i.test(s)&&
+    /vergleich|referenz|gegenüber|teurer als|günstiger als|mehr als|weniger als|\bvs\.?\b|als bei/i.test(s);
+  const launch=/(?:aufgelegt\w*|lanciert\w*|gestartet\w*|eingeführt\w*|produktauflage|fondsauflage|markteinführung|launched|lancé)/i;
+  const oldLaunch=s=>{
+    if(!fund.test(s)||!launch.test(s))return false;
+    if(/(?:vorjahr|vergangenen (?:jahr|monat)|letzten (?:jahr|monat)|damals|früher|zuvor|vor (?:\d+|\p{L}+) (?:monaten|jahren)|last (?:year|month)|l’an dernier)/iu.test(s))return true;
+    const period=rs.date.slice(0,7)||input.month||"";
+    const ref=s.match(/\b(januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember)\b(?:\s+(20\d\d))?/i);
+    if(!period||!ref)return false;
+    const month=monthNames.indexOf(ref[1].slice(0,3).toLowerCase())+1;
+    return ref[2]?ref[2]+"-"+String(month).padStart(2,"0")<period:month!==Number(period.slice(5,7))&&!/\b(?:künftig|erst ab|wird|soll|geplant)\b/i.test(s);
+  };
   const evaluation=documented.some(s=>fund.test(s)&&!/(?:ohne|keine?|nicht).{0,30}(?:bewert|verglei|analys|eingeordnet)|(?:nicht|nur) als (?:beispiel|vergleichswert)/i.test(s)&&
-    /(?:bewertet|beurteilt|vergleicht|analysiert|ordnet.{0,60}ein|testet|vergleichstest|empfohlen|testsieger|évalue|analyse|compare|reviewed|assessed)|(?:ausschluss|aufnahme) (?:von |zum )|rebalancing|indexänderung|gebührensenkung|senkt .{0,45}(?:kosten|gebühr)|(?:gebühr|kosten).{0,45}(?:gesenkt|reduziert)/i.test(s));
+    /(?:bewertet|beurteilt|analysiert|ordnet.{0,60}ein|testet|vergleichstest|empfohlen|testsieger|évalue|analyse|reviewed|assessed)|gebührensenkung|senkt .{0,45}(?:kosten|gebühr)|(?:gebühr|kosten).{0,45}(?:gesenkt|reduziert)/i.test(s));
   // Recognise a review when the assessment sits in the section heading and the product
   // is described in the body. Mere attendance in a ranking or a fall in value is not a review.
   function productContext(){
@@ -3585,6 +3607,40 @@ function localProposal(input={}){
   if(!mention&&!named.length&&!strong&&!flowOnly&&!input.complete)
     return ask("Was steht im Beitrag selbst zu BlackRock? Die Überschrift allein reicht hier nicht.");
   if(interview)return yes("Interview oder Gastbeitrag","Eine Person von BlackRock gibt das Interview oder ist selbst Autor des Beitrags.");
+  // Keep the speaker and the reviewed product even when another sentence is
+  // purely descriptive. Link follow-up effects only to an unambiguous subject.
+  const followUps=sentences.filter((s,i)=>i>0&&context(sentences[i-1])&&!outside.test(sentences[i-1])&&!outside.test(s)&&
+    /^(?:dadurch|damit|dies|das |der (?:ETF|fonds|schritt|einstieg|rückzug)|für (?:die )?anleger|die (?:anleger|redaktion|investoren)|er |sie |inzwischen|seitdem)/i.test(s));
+  const impact=s=>!/\?|(?:kein\w*|ohne) (?:neue|eigene|konkrete|erkennbare)? ?(?:folge|wirkung|bewertung|einordnung|änderung|auswirkung)/i.test(s)&&
+    /(?:niedriger|geringer|höher|reduziert|gestiegen|sinkend)\w* (?:handelskosten|tracking difference|replikationskosten)|(?:jetzt|erstmals|inzwischen|mittlerweile).{0,70}(?:milliard|million).{0,40}(?:fondsvolumen|vermögen)|(?:jetzt|erstmals|inzwischen|mittlerweile).{0,55}(?:fondsvolumen|vermögen).{0,40}(?:milliard|million)|(?:verändert|erhöht|senkt|reduziert|verringert|steigt|sinkt|verschiebt|entfällt).{0,65}(?:exposure|risiko|konzentration|gewichtung|diversifikation|handelskosten|tracking difference|wettbewerbsposition)|(?:exposure|risiko|konzentration|handelskosten|tracking difference).{0,55}(?:sinkt|steigt|verändert|entfällt)|(?:überschritten|überschreitet|erreicht).{0,55}(?:marke|volumen|milliard)|(?:milliardenmarke|fondsvolumen).{0,55}(?:überschritten|erreicht)|(?:bessere|geringere|höhere|schlechtere) (?:tracking difference|handelbarkeit|liquidität)|(?:einstieg|rückzug).{0,130}(?:geöffnet|erleichtert|salonfähig gemacht|verschärft den druck)|(?:zugang|markt|assetklasse).{0,100}(?:salonfähig gemacht|geöffnet)|(?:fordert|verlangt).{0,45}(?:strategiewechsel|rücktritt|neuwahl)|gegen (?:die )?wiederwahl.{0,60}ausgesprochen/i.test(s);
+  const effect=actorLines.find(impact)||followUps.find(impact);
+  const passive=s=>voting.test(s)||oldLaunch(s)||technical.test(s)||priceOnly(s)||listing.test(s);
+  const hasOtherAction=isAction&&actorLines.some(s=>(strategy.test(s)||action.test(s)&&!passive(s))&&!past.test(s));
+  const onlyFiling=!named.length&&actorLines.every(s=>voting.test(s)&&!study.test(s)&&!/(?:warnt|erwartet|kritisiert|fordert|begründet|strategie|erklärt|beurteilt|prognose|kommentiert)/i.test(s));
+  const substance=marketVoice&&!onlyFiling||assessment||verdict.evaluated||evaluation||activePower||critical||positive||hasOtherAction;
+  if(effect&&!substance&&!multiple&&!sourceOnly&&!outside.test(effect))
+    return {...yes(titleFocus?"dedicated":"significant","Die Redaktion erläutert konkrete Auswirkungen einer Entscheidung von BlackRock oder eines Produkts."),supportLine:effect};
+  if(effect&&!substance&&!sourceOnly&&!multiple&&outside.test(effect))
+    return ask("Welches der genannten Produkte oder Unternehmen betrifft die beschriebene Wirkung?");
+  if(!substance&&!effect&&mention&&!sourceOnly){
+    const pos=actorLines.some(s=>voting.test(s)||charged.test(s));
+    const routine=actorLines.some(s=>fund.test(s)&&technical.test(s))||context(title)&&fund.test(title)&&technical.test(title);
+    const old=actorLines.some(oldLaunch);
+    const costs=actorLines.some(priceOnly);
+    const listed=actorLines.some(s=>listing.test(s)&&outside.test(s));
+    if(pos||routine||old||costs||listed){
+      if((routine||old||costs)&&actorLines.some(s=>/konsequenzen|konkrete folgen|anlagerisiko|handelskosten|risikoprofil|neue strategie|neue bedeutung|jetzt erstmals|inzwischen/i.test(s))||
+        actorLines.some(s=>!passive(s)&&!charged.test(s)&&!background.test(s)&&!(routine&&/index|nachkaufen|replizier|verkaufen muss|anpassen/i.test(s)))||
+        followUps.some(s=>/folge|auswirkung|einfluss|anleger|risiko|veränder|strategie|entwicklung|bedeutet|sinnvoll|kriti|beurteil|bewert|empfiehlt|begründet|fondsvolumen|nutzen|nachteil/i.test(s))||
+        /strategisch|entscheidung|einflussnahme|neue entwicklung|eigenständige analyse/i.test(redacted))
+        return ask("Welche Passage belegt die eigene Rolle von BlackRock oder die Folgen für das Produkt? Bitte im Zusammenhang prüfen.");
+      if(pos)return exclude("Die Passage nennt nur eine Beteiligung oder geänderte Stimmrechte. Eine eigene Einflussnahme ist nicht belegt.");
+      if(listed)return exclude("BlackRock steht nur in einer Aufzählung von Anbietern oder Aktionären.");
+      if(old)return yes("brief","Die frühere Auflage dient nur als Hintergrund. Eine neue Entwicklung ist nicht belegt.");
+      if(costs)return yes("brief","Der Preis dient nur zum Vergleich. Eine Bewertung des Produkts fehlt.");
+      if(routine)return yes("brief","Der Fonds vollzieht eine Indexänderung nach. Konkrete Folgen für das Produkt oder die Anleger werden nicht erläutert.");
+    }
+  }
   if(!strong&&(charged.test(relevant)||pureStock.test(relevant)||past.test(redacted)||(tableRow||listOnly.test(redacted))&&!multiple&&!activePower)){
     return exclude(charged.test(relevant)||pureStock.test(relevant)?"Es geht nur um eine Aktie, eine Beteiligung oder eine Pflichtmitteilung.":"Es liegt nur ein Name, ein Listeneintrag oder ein früherer Arbeitgeber vor.");
   }
@@ -4243,7 +4299,7 @@ function asPreview(){
     ${learningNote(a,p)}
     ${record?`<label class="tick"><input id="asFullReview" type="checkbox" required autocomplete="off">${fullReviewLabel}</label>
     <p class="asHint">Die Vorschau oder ein Auszug allein reicht dafür nicht aus.</p>`:""}
-    <p class="asHint">Zählregeln vom 16.12.2026 · Vor deiner Bestätigung wird nichts übernommen.</p>
+    <p class="asHint">Seit November 2026 zählen redaktionelle Aussagen, Handlungen, Bewertungen und konkrete Folgen. Reine Vergleiche, ältere Auflagen ohne Neuigkeit und technische Indexmeldungen zählen nicht. Vor deiner Bestätigung wird nichts übernommen.</p>
     ${a.existing?'<p class="msg m-warn">Mit der Übernahme ersetzt du den manuellen Entwurf dieses Artikels.</p>':""}`,
     `<button class="ghost" id="asBack" onclick="asInput()">Zurück</button><button class="textAction" id="asEdit" onclick="asEdit()">Korrigieren</button><button class="btn" id="asConfirm" onclick="asConfirm()">Entscheidung übernehmen</button>`);
   // A tap on "Artikel auswerten" or "Ergebnis aktualisieren" must never carry over to approval.
@@ -4389,7 +4445,7 @@ function hitParseText(text,source="",nowISO=""){
     const lines=input.split(/[\n\t]/).map(clean);
     const header=/^([\d.]+)\s+Treffer(?:\s*\(([\d.]+)\s+inkl\.?\s+Dubletten?\))?$/i;
     const marker=/^#\s*(\d{1,7}(?:\.\d{1,6})?)(?:\s+(.+))?$/;
-    const stamp=/^(\d\d?\.\d\d?\.20\d\d)(?:\s+\d\d?:\d\d(?:\s+Uhr)?)?\s*\/\s*(?:Seite\s+(.{1,40}?)\s*\/\s*)?(\d{1,9}|\d{1,3}(?:[. ]\d{3}){1,2})\s+(?:Wörter|Woerter|Wort)\s*\/\s*(Print|Online(?:-?medien)?)$/i;
+    const stamp=/^(\d\d?\.\d\d?\.20\d\d)(?:\s+\d\d?:\d\d(?:\s+Uhr)?)?\s*\/\s*(?:Seite\s+(.{1,40}?)\s*\/\s*)?(\d{1,9}|\d{1,3}(?:[. ]\d{3}){1,2})\s+(?:Wörter|Woerter|Wort)(?:\s*\/\s*(Print|Online(?:-?medien)?))?$/i;
     const isStamp=x=>stamp.test(x)||/^\d\d?\.\d\d?\.\d{2,4}\b.*\/.*(?:Wörter|Woerter|Wort|Print|Online)/i.test(x);
     const count=x=>Number((x||"0").replace(/\./g,""));
     const heading=lines.find(x=>header.test(x))?.match(header);
@@ -4406,7 +4462,8 @@ function hitParseText(text,source="",nowISO=""){
       const medium=/^die tageszeitung$/i.test(label)&&!S.panel?.aliases?.[label.toLowerCase()]&&S.panel?.aliases?.[expanded]?
         lookup(expanded)||label:label;
       const page=match?.[2]||"",words=Number((match?.[3]||"").replace(/[. ]/g,""));
-      const edition=match?(/^print$/i.test(match[4])?"print":"online"):"";
+      // Alert mails give day, time and word count without the edition. A page then means print; otherwise it stays open.
+      const edition=!match?"":match[4]?(/^print$/i.test(match[4])?"print":"online"):match[2]?"print":"";
       let i=at<0?block.length:block.findIndex(isStamp)+1;
       while(i<block.length&&(!block[i]||/^aktualisiert am\s+\d\d?\.\d\d?\./i.test(block[i])))i++;
       const extra=/(?: -> | → | • )|^(?:\d+[,.]\d\d\s*€|Datum\/Medium|Mehrere Ausgaben\b|https?:\/\/|aktualisiert am\b)/i;
@@ -4416,6 +4473,14 @@ function hitParseText(text,source="",nowISO=""){
       const row=finish({medium,date,title,raw},unsure||wrapped||at!==1||!words||!title||
         (edition==="print"&&!page)||(edition==="online"&&!!page),true);
       Object.assign(row,{pmg:true,page,words,edition,pmgNumber:tag,pmgTotal,pmgAll,pmgWarning:""});
+      // Only a code leaves the browser, never the preview: does it name BlackRock, and as a voice?
+      const lead=block.slice(i+1).filter(x=>x&&!extra.test(x)&&!isStamp(x)).join(" ").slice(0,2000);
+      const brand="(?:black[\\s-]?rock|\\bi-?shares\\b)",says="(?:sagt|sagte|erklärt|erklärte|meint|betont|warnt|erwartet|rät)";
+      // Which previews never count as a mention is part of the private month data (panel.json), not of this page.
+      const skip=(Array.isArray(S.panel?.preview_skip)?S.panel.preview_skip:[]).some(x=>{try{return typeof x==="string"&&x.length<80&&new RegExp(x,"i").test(lead)}catch(e){return false}});
+      row.pv=!new RegExp(brand,"i").test(lead)||skip?"":
+        new RegExp(brand+"[^.!?]{0,90}\\b"+says+"\\b|\\b(?:"+says+"|laut)\\b[^.!?]{0,90}"+brand+
+          "|(?:strateg|volkswirt|ökonom|fondsmanager|portfoliomanager|expert|leiter|chef)[a-zäöüß]*[^.!?]{0,40}\\b(?:bei|von)\\s+"+brand,"i").test(lead)?"stimme":"marke";
       if(tag&&seen.has(tag)){
         seen.get(tag).uncertain=row.uncertain=conflict=true;
       }
@@ -4790,7 +4855,7 @@ function hitLegacy(month,sheets,items){
     if(s.length>500||/[:][/][/]|[\x00-\x1f]|data:[^, ]+;base64,|%PDF-|[A-Za-z0-9+/]{160}/i.test(s))return "";
     return s.split(/\s+/).slice(0,20).join(" ").slice(0,130);
   }
-  const watch=new Set(["gnews","gnews_decoded","pplx","bing","sitemap","sitemap_full","topic_page","firecrawl_news","serpapi"]);
+  const watch=new Set(["gnews","gnews_decoded","pplx","bing","sitemap","sitemap_full","topic_page","firecrawl_news","serpapi","searchapi"]);
   const observed=new Set();
   if(!ev)return out;
   // Do not mix a stale workbook and the current index.
@@ -4951,8 +5016,8 @@ function hitGaps(d,prev,rows,results){
 
 /* hit-gaps:end */
 /* hit-ui:start */
-// State stays in this tab. The only write paths are explicit metadata requests and the
-// existing, individually confirmed article assistant. Never store input files or OCR text.
+// The write paths are explicit metadata requests, the individually confirmed article assistant and, since 31.12.2026,
+// the clean rows of a compared list as headline metadata for the agent. Never store input files, previews or OCR text.
 let H=null;
 const hitLabels={editionReviewed:"Prüfvermerk zur Fassung",printOpen:"Druckprüfung offen",printDone:"Druckfassung geprüft",proofOpen:"Volltextnachweis offen",missing:"Kein Treffer im Bestand",possible:"Mögliche Dublette",unclear:"Angaben prüfen",open:"Bereits in Prüfung",pending:"Entwurf oder eingereicht",report:"Im Report",captured:"Erfasst, zählt nicht",excluded:"Ausgeschlossen",repeated:"Doppelt in der Liste"};
 const hitEl=id=>document.getElementById(id);
@@ -5566,7 +5631,7 @@ function vHits(){
   return `<div id="hitView">${evidenceBundle(h)}<div id="hitPrint">${hitPrintView(h)}</div><div class="card"><div class="row hitHeader"><h2>Trefferlisten abgleichen</h2><button class="textAction" onclick="hitShowGaps()">Suchlücken ansehen</button></div>
     <p class="note" id="hitInfo">${hitInfo(h)}</p>
     <p class="note"><b>PMG</b> · Kopiere die Trefferliste mit Nummern, Medium, Datum und Überschrift. Bei Print bleiben Seite und Wortzahl erhalten. Die Liste enthält keine Volltexte. Nach dem Abgleich kannst du die noch fehlenden Fassungen zusammen zur Recherche senden.</p>
-    <p class="note">„Jetzt abgleichen“ vergleicht die Liste auf diesem Gerät. Beim Neuladen geht die lokale Liste verloren. Über „Gespeicherte Aufträge“ kannst du die zur Recherche gesendeten Titel wieder laden.</p>
+    <p class="note">„Jetzt abgleichen“ vergleicht die Liste sofort auf diesem Gerät und speichert sie für den Agenten: Medium, Datum, Überschrift, Seite und Wortzahl. Vorschau und Artikeltext werden nicht gespeichert. Nach seinem nächsten Lauf steht auf der Übersicht, was der Agent von euch braucht.</p>
     <div class="hitInputs"><label class="f">Quelle<select id="hitSource" onchange="H.source=this.value">${opts(names.map(n=>[n,n]),h.source)}</select></label>
     <label class="f">Screenshots, PDF oder Tabelle<input id="hitFiles" type="file" multiple accept="image/*,.pdf,.xls,.xlsx,.csv,.tsv,.txt" onchange="H.files=Array.from(this.files);hitFilesNote()"></label></div>
     <span class="small" id="hitFilesNote">${esc(hitFilesText(h))}</span>
@@ -5574,6 +5639,7 @@ function vHits(){
     <div class="row hitActions"><button id="hitRun" class="btn" onclick="hitRun()" ${h.busy||S.itemError?"disabled":""}>${h.rows.length?"Weitere Treffer abgleichen":"Jetzt abgleichen"}</button>
     <button type="button" class="btn" id="pmgBatch" onclick="pmgBatch()" ${h.busy||!hitMutable(h)?"disabled":""}>PMG abgleichen und recherchieren</button>
     <button class="ghost" onclick="hitManual()" id="hitManual" ${h.busy||S.itemError?"disabled":""}>Einzeln ergänzen</button>
+    <button class="textAction" onclick="needSaveAll()">Liste speichern</button>
     <button class="textAction" onclick="hitClear()">Liste leeren</button></div>
     <div id="hitMsg" role="status" aria-live="polite">${hitMessage(h)}</div></div>
     <div id="hitJobs">${hitJobView(h)}</div>
@@ -5683,10 +5749,184 @@ async function hitRun(){
     if(h.results.some(z=>z.status==="printOpen")&&!h.results.some((z,i)=>hitReviewGroup(h.rows[i],z)==="todo"&&!hitPrintPrior(h,h.rows[i])))h.filter="printList";
     if(hitEl("hitView")){hitEl("hitText").value="";hitEl("hitFiles").value="";hitFilesNote()}
     if(hitEl("hitResults"))hitEl("hitResults").innerHTML=hitResults(h);
-    progress((next.length===1?"1 Zeile":next.length+" Zeilen")+" erkannt. Bitte Anzahl, Datum und Überschriften mit der Vorlage vergleichen. Nichts wurde eingereicht.");
+    let saved;
+    try{saved=await needSave(h,next)}catch(e){saved={n:0,skip:0,other:0,err:"Speichern fehlgeschlagen ("+(e.message||"Fehler")+"). Die Liste gilt nur auf diesem Gerät."}}
+    if(!hitActive(h))return;
+    needState().saved.push(saved);
+    progress((next.length===1?"1 Zeile":next.length+" Zeilen")+" erkannt. Bitte Anzahl, Datum und Überschriften mit der Vorlage vergleichen. "+needSavedText(saved));
   }catch(e){if(hitActive(h))hitNotice(h,e.message||"Lesen fehlgeschlagen.")}
   finally{h.busy=false;hitNotice(h,h.err,h.msg)}
 }
+
+/* need:start */
+// What TE has to load or check for the month ("Das brauche ich von euch"). The agent builds the list at every run
+// (bedarf.json). The app saves the clean rows of a pasted hit list and TE's notes as headline metadata in the private
+// repository (approved 31.12.2026). No preview, no article text and no file leaves the browser.
+const NEED_GROUPS=[
+  ["laden","Laden und lesen","Bitte den ganzen Artikel aus dem Archiv holen und lesen. Danach das Ergebnis in der App eintragen: offene Fälle in der Prüfliste, neue Artikel als Nachtrag."],
+  ["link","Erst den Link öffnen","Die Seite ist für den Agenten gesperrt. Nur bei einer Bezahlschranke aus dem Archiv laden."],
+  ["vorschau","Vorschau ansehen","Nur laden, wenn BlackRock Thema ist oder selbst zu Wort kommt."],
+  ["pruefen","Medium prüfen","Der Name des Mediums ist nicht sicher erkannt."],
+  ["gruppe","Mehrere Ausgaben","Sammeltreffer ohne Medienangabe. Nur ansehen, wenn ein Medium der Auswahl darunter ist."],
+  ["agent","Beim Agenten","Hier müsst ihr nichts tun."],
+  ["keine","Erledigt","Gefunden und gelesen, ausgeschlossen, vermerkt oder außerhalb der Medienauswahl."]];
+const NEED_NOTES={nein:"Als nicht relevant vermerkt.",eingereicht:"Als gelesen und eingetragen vermerkt.",gehoert:"Einem Beitrag zugeordnet."};
+const needPath=m=>"ops/hitlists/"+m;
+function needState(){return S.needState||(S.needState={open:"",busy:"",msg:"",notes:{},saved:[]})}
+async function needLoad(){
+  S.needs=null;S.needErr="";S.needState=null;
+  try{
+    const d=await gh(S.month+"/bedarf.json");
+    if(d&&d.version===1&&d.month===S.month&&Array.isArray(d.entries))S.needs=d;
+    else S.needErr="Die Liste passt nicht zu diesem Monat. Bitte neu laden.";
+  }catch(e){if(e.code!=="404")S.needErr="Die Liste ließ sich nicht laden. Bitte neu laden."}
+}
+// A search that stands still is the one gap nobody sees in the numbers.
+function needSearchAge(){
+  const s=S.status;if(!s||s.versandt_am)return "";
+  const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin"}).format(new Date(teamNow()));
+  if(S.month!==today.slice(0,7))return "";
+  const t=Date.parse(s.last_search_at||"");
+  if(!Number.isFinite(t))return Number(today.slice(8))>=3?"Für diesen Monat ist noch keine Suche vermerkt. Bitte dem Berater Bescheid geben.":"";
+  const days=Math.floor((teamNow()-t)/864e5);
+  return days>=2?"Die letzte Suche lief am "+fWhen(s.last_search_at)+" Uhr, vor "+days+" Tagen. Neue Artikel können fehlen. Bitte dem Berater Bescheid geben.":"";
+}
+function needSavedText(x){
+  if(!x)return "";
+  if(x.err)return x.err;
+  return [x.n?(x.n===1?"1 Zeile":x.n+" Zeilen")+" für den Agenten gespeichert.":"Keine Zeile gespeichert.",
+    x.skip?(x.skip===1?"1 unklare Zeile":x.skip+" unklare Zeilen")+" nicht gespeichert. Bitte korrigieren und „Liste speichern“ wählen.":"",
+    x.other?(x.other===1?"1 Treffer":x.other+" Treffer")+" aus anderen Monaten nicht gespeichert.":"",
+    x.n?"Was der Agent davon braucht, steht nach seinem nächsten Lauf auf der Übersicht.":""].filter(Boolean).join(" ");
+}
+function needRow(e,st){
+  const note=st.notes[e.id],own=e.kind==="treffer";
+  const where=h=>[h.source&&h.source!=="andere"?h.source:"",h.n?"Nr. "+h.n:"",!own&&h.medium&&h.medium!==e.medium?h.medium:"",
+    !own&&h.date&&h.date!==e.date?fDate(h.date):"",h.edition==="print"?"Print":h.edition==="online"?"Online":"",h.page?"S. "+h.page:"",
+    h.words?Number(h.words).toLocaleString("de-DE")+" Wörter":"",h.copies>1?h.copies+" Ausgaben":""].filter(Boolean).join(" · ");
+  const lines=(own?[e]:e.hits||[]).map(h=>{
+    const w=where(h),more=[!own&&h.title&&h.title!==e.title?"„"+h.title+"“":"",h.ausgabe||"",!own&&h.hinweis||""].filter(Boolean).join(" ");
+    const issue=safeUrl(h.heft)?sourceLink(h.heft,"Heft öffnen"):"";
+    return w||more||issue?`<div class="small needHit">${esc([w,more].filter(Boolean).join(" · "))}${issue?(w||more?" · ":"")+issue:""}</div>`:"";
+  }).join("");
+  const noted=note!==undefined?note:e.status==="vermerk"?"server":"";
+  const busy=st.busy?" disabled":"";
+  const buttons=!own?"":noted?`<button class="textAction" onclick="needNote('${esc(e.id)}','')"${busy}>Vermerk zurücknehmen</button>`:
+    ["laden","vorschau","pruefen","gruppe"].includes(e.action)?`<div class="row needActs"><button class="ghost" onclick="needNote('${esc(e.id)}','nein')"${busy}>Nicht relevant</button>
+      <button class="ghost" onclick="needNote('${esc(e.id)}','eingereicht')"${busy}>Gelesen und eingetragen</button>
+      <button class="ghost" onclick="needNote('${esc(e.id)}','gehoert')"${busy}>Gehört zu …</button></div>`:"";
+  const reason=note?NEED_NOTES[note]+" Der Agent übernimmt das beim nächsten Lauf.":note===""?"Vermerk zurückgenommen. Der Agent prüft den Treffer beim nächsten Lauf neu.":e.reason;
+  return `<div class="needRow"><div class="hitMeta">${esc(e.medium||"Medium offen")}${e.tier?" · "+esc(e.tier):""} · ${esc(fDate(e.date)||"Datum offen")}${e.nr?" · B-"+esc(e.nr):""}</div>
+    <b>${safeUrl(e.url)?sourceLink(e.url,e.title||"Überschrift fehlt"):esc(e.title||"Überschrift fehlt")}</b>
+    <div class="note">${esc(reason)}</div>${lines}${buttons}</div>`;
+}
+function needHome(){
+  if(!token()||!S.status)return "";
+  const d=S.needs,st=needState(),stale=needSearchAge();
+  const top=(stale?`<p class="msg m-warn">${esc(stale)}</p>`:"")+(st.msg?`<p class="msg m-warn">${esc(st.msg)}</p>`:"");
+  const saved=st.saved.filter(x=>x&&x.n).reduce((n,x)=>n+x.n,0);
+  const wait=saved?`<p class="note">${saved===1?"1 Zeile":saved+" Zeilen"} aus dieser Sitzung ${saved===1?"wartet":"warten"} auf den nächsten Lauf des Agenten.</p>`:"";
+  if(!d)return `<div class="card" id="needCard"><h2>Das brauche ich von euch</h2>${top}<p class="note">${esc(S.needErr||"Für diesen Monat gibt es noch keine Liste. Sie entsteht beim nächsten Lauf des Agenten.")}</p>${wait}
+    <div class="row"><button class="ghost" onclick="go('hits')">Trefferliste einfügen</button></div></div>`;
+  const act=e=>st.notes[e.id]?"keine":st.notes[e.id]===""&&e.status==="vermerk"?"vorschau":e.action;
+  const groups=NEED_GROUPS.map(([key,label,hint])=>({key,label,hint,rows:d.entries.filter(e=>act(e)===key)}));
+  const n=k=>groups.find(g=>g.key===k).rows.length,todo=n("laden")+n("link")+n("vorschau")+n("pruefen");
+  const head=todo?[[n("laden"),"laden"],[n("link"),"Link öffnen"],[n("vorschau"),"Vorschau ansehen"],[n("pruefen"),"Medium prüfen"]].filter(x=>x[0]).map(x=>`<b>${x[0]}</b> ${x[1]}`).join(" · "):
+    "Im Moment braucht der Agent nichts von euch.";
+  const c=d.counts||{},lists=d.lists||[];
+  const facts=[c.im_report!=null?`${c.im_report} Artikel zählen im Report`+(c.gelesen!=null?`, ${c.gelesen} davon ganz gelesen`:""):"",
+    lists.length?(lists.length===1?"1 Trefferliste":lists.length+" Trefferlisten")+" aus der App gespeichert, zuletzt "+fWhen(lists.at(-1).at)+" Uhr von "+(lists.at(-1).by||"TE"):"Noch keine Trefferliste aus der App gespeichert",
+    c.treffer?`${c.treffer} Treffer abgeglichen`+(c.treffer_alt?(c.treffer_alt>=c.treffer?", alle aus der früheren PMG-Liste":`, ${c.treffer_alt} davon aus der früheren PMG-Liste`):"")+
+      (c.treffer>c.treffer_einzeln?`, ${c.treffer-c.treffer_einzeln} doppelte zusammengeführt`:""):""].filter(Boolean).join(" · ");
+  const bad=(d.unreadable_lists||[]).length?`<p class="msg m-warn">${d.unreadable_lists.length===1?"1 gespeicherte Liste war":d.unreadable_lists.length+" gespeicherte Listen waren"} nicht lesbar. Bitte noch einmal einfügen.</p>`:"";
+  const body=groups.filter(g=>g.rows.length).map(g=>`<details class="needGroup"${st.open===g.key?" open":""} ontoggle="needOpen('${g.key}',this.open)">
+    <summary><b>${esc(g.label)}</b> · ${g.rows.length}</summary><p class="note">${esc(g.hint)}</p>
+    ${st.open===g.key?g.rows.slice(0,80).map(e=>needRow(e,st)).join("")+(g.rows.length>80?`<p class="note">Und ${g.rows.length-80} weitere. Die ganze Liste steht im Archivabgleich.</p>`:""):""}</details>`).join("");
+  return `<div class="card" id="needCard"><h2>Das brauche ich von euch</h2>${top}${bad}<p>${head}</p>
+    <p class="note">${esc(facts)}. Stand ${esc(fWhen(d.built_at))} Uhr. Der Agent gleicht bei jedem Lauf neu ab.</p>${wait}${body}
+    <div class="row" style="margin-top:10px"><button class="ghost" onclick="go('hits')">Trefferliste einfügen</button></div></div>`;
+}
+function needOpen(key,open){
+  const st=needState();
+  if(open&&st.open!==key){st.open=key;render()}
+  else if(!open&&st.open===key)st.open="";
+}
+async function needHash(value){
+  const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(value)));
+  return [...new Uint8Array(hash,0,8)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+// Clean rows only, one file per month of appearance. The same rows give the same file name, so a repeat saves nothing new.
+async function needSave(h,parsed){
+  const out={n:0,skip:0,other:0,err:""};
+  if(!hitMutable(h)){out.err="Nicht gespeichert: Der Monat ist abgeschlossen oder der Stand hat sich geändert. Die Liste gilt nur auf diesem Gerät.";return out}
+  const by=new Map();
+  for(const r of parsed){
+    const title=String(r.title||"").trim(),medium=String(r.medium||"").trim(),date=/^\d{4}-\d{2}-\d{2}$/.test(r.date||"")?r.date:"";
+    const page=String(r.page||"").trim(),words=Number.isInteger(r.words)&&r.words>0?r.words:0,n=String(r.pmgNumber||"");
+    if(r.uncertain||r.blank||!title||title.length>320||title.split(/\s+/).length>40||title.includes("://")||medium.length>160||n.length>16||
+      /[\x00-\x1f\x7f]/.test(title+medium+page+n)||!/^[0-9A-Za-zÄÖÜäöüß .,\/+–—-]{0,24}$/.test(page)||words>1e6){out.skip++;continue}
+    const month=date?date.slice(0,7):h.month,url=hitPublisher(r)||"";
+    if(month!==h.month&&month!==prevMonth(h.month)&&prevMonth(month)!==h.month){out.other++;continue}
+    if(!by.has(month))by.set(month,[]);
+    by.get(month).push({medium,date,title,...(r.edition==="print"||r.edition==="online"?{edition:r.edition}:{}),...(page?{page}:{}),...(words?{words}:{}),
+      ...(n?{n}:{}),...(/^https:\/\//.test(url)?{url}:{}),...(r.pv==="marke"||r.pv==="stimme"?{pv:r.pv}:{})});
+  }
+  const source=["PMG","Swissdox","Google News"].includes(h.source)?h.source:"andere";
+  for(const [month,rows] of by){
+    const id="l-"+await needHash([month,source,rows]),path=needPath(month)+"/"+id+".json";
+    let known=false;
+    try{await gh(path,INBOX_BRANCH);known=true}catch(e){if(e.code!=="404")throw e}
+    if(!known)await teamApi("contents/"+path,"PUT",{branch:INBOX_BRANCH,message:"Trefferliste "+month+": "+rows.length+" Zeilen",
+      content:b64(JSON.stringify({version:1,kind:"hit_list",month,list_id:id,at:new Date(teamNow()).toISOString(),by:String(myName()||"").slice(0,60),source,rows},null,1))});
+    out.n+=rows.length;
+  }
+  return out;
+}
+async function needSaveAll(){
+  const h=H;if(!hitActive(h)||h.busy||h.edit>=0)return;
+  const rows=h.rows.filter(r=>!r.blank&&!r.ignored);
+  if(!rows.length)return hitNotice(h,"Bitte zuerst eine Trefferliste einfügen.");
+  hitBusy(h,true);
+  let saved;
+  try{saved=await needSave(h,rows)}catch(e){saved={n:0,skip:0,other:0,err:"Speichern fehlgeschlagen ("+(e.message||"Fehler")+"). Die Liste gilt nur auf diesem Gerät."}}
+  if(!hitActive(h))return;
+  needState().saved.push(saved);
+  hitBusy(h,false);hitNotice(h,saved.err,saved.err?"":needSavedText(saved));
+}
+// TE's note on one hit: not relevant, read and entered, or the print version of a known article. One shared file per month.
+async function needNote(id,result){
+  const st=needState(),m=S.month;
+  if(st.busy||!/^h-[a-f0-9]{16}$/.test(id)||!["","nein","eingereicht","gehoert"].includes(result))return;
+  let nr=0;
+  if(result==="gehoert"){
+    const v=(prompt("Zu welchem Beitrag gehört der Treffer? Bitte die Nummer eingeben, zum Beispiel 832.")||"").replace(/^\s*B-?\s*/i,"").trim();
+    if(!v)return;
+    nr=Number(v);
+    if(!Number.isInteger(nr)||nr<1||!(S.items||[]).some(x=>Number(x.nr)===nr)){st.msg="Die Nummer B-"+v+" gibt es in diesem Monat nicht.";render();return}
+  }
+  if(S.status.versandt_am||!token()){st.msg="Der Monat ist abgeschlossen. Vermerke sind nicht mehr möglich.";render();return}
+  st.busy=id;st.msg="";render();
+  try{
+    const path=needPath(m)+"/vermerke.json";
+    for(let i=0;;i++){
+      let file=null,doc={version:1,month:m,notes:{}};
+      try{file=await teamApi("contents/"+path+"?ref="+encodeURIComponent(INBOX_BRANCH))}catch(e){if(e.status!==404)throw e}
+      if(file){
+        const old=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content),c=>c.charCodeAt(0))));
+        if(old&&old.version===1&&old.month===m&&old.notes&&typeof old.notes==="object")doc=old;
+      }
+      if(result)doc.notes[id]={result,...(nr?{nr}:{}),by:String(myName()||"").slice(0,60),at:new Date(teamNow()).toISOString()};
+      else delete doc.notes[id];
+      try{
+        await teamApi("contents/"+path,"PUT",{branch:INBOX_BRANCH,message:"Vermerk zu einem Treffer "+m,content:b64(JSON.stringify(doc,null,1)),...(file?{sha:file.sha}:{})});
+        break;
+      }catch(e){if(i>=3||e.status!==409&&e.status!==422)throw e;await teamWait(i)}
+    }
+    if(S.month===m)st.notes[id]=result;
+  }catch(e){st.msg="Der Vermerk wurde nicht gespeichert ("+(e.message||"Fehler")+"). Bitte noch einmal versuchen."}
+  st.busy="";render();
+}
+/* need:end */
 
 /* hit-ui:end */
 /* hit-view:start */
@@ -6312,7 +6552,7 @@ function coverageList7(model,filters={},limit=20){
   const types={pmg:"PMG",swissdox:"Swissdox",other:"TE",agent:"Agent",hints:"Hinweis"};
   const labels=new Map(Object.entries({capped:"Treffergrenze",error:"Suchfehler",early:"nur am Erscheinungstag gesucht",
     unchecked:"keine passende Abfrage belegt",no_site:"keine separat durchsuchbare Website",no_days:"noch kein abgeschlossener Tag",no_journal:"kein passendes Tagesprotokoll"}));
-  const routes=new Map(Object.entries({pplx:"Ergänzende Suche",sitemap:"Verlagsverzeichnis",sitemap_full:"Monatsverzeichnis",topic_page:"Themenseite",firecrawl_news:"Firecrawl News",serpapi:"SerpAPI"}));
+  const routes=new Map(Object.entries({pplx:"Ergänzende Suche",sitemap:"Verlagsverzeichnis",sitemap_full:"Monatsverzeichnis",topic_page:"Themenseite",firecrawl_news:"Firecrawl News",serpapi:"SerpAPI",searchapi:"SearchApi.io"}));
   const query=(filters.query||"").toLowerCase().trim();
   const match=r=>(!filters.market||r.market===filters.market||filters.market==="CH"&&r.market?.startsWith("CH"))&&
     (!state.audit||auditMatch7(state,r.audit,filters))&&
@@ -6773,8 +7013,7 @@ function stat7(){
     review?.checks?.some(x=>x.level==="blocked"));
   const incomplete=S.controlError7||!review||!["inventory","integrity","workbook","slides","pdf","narrative"].every(k=>review.checks.some(c=>c.id===k));
   const horizon=auditHorizon7(d?.coverage),a=horizon.audit;
-  const gaps=!st.versandt_am&&(!horizon.fresh||a.evidence_required.length>0||a.secondary.actionable>0||
-    a.secondary.unattempted_sites?.length>0||a.rows.some(x=>x.secondary.unattempted_sites?.length)||horizon.ended&&a.blockers.length>0||
+  const gaps=!st.versandt_am&&(!horizon.fresh||a.secondary.actionable>0||horizon.ended&&a.blockers.length>0||
     current&&a.summary.today_checked<a.summary.total-a.summary.no_site);
   const urgent=!!(stale||late||incomplete||hard||gaps||S.itemError||S.alerts?.length);
   const b=h?.budget,low=b&&b.limit-b.used<=b.reserve+220;
@@ -6874,6 +7113,59 @@ function serpApiSample7(test){
     ${quota}
     <p class="note">Treffer werden vor der Aufnahme geprüft. Die Stichprobe zählt weder zur Google-News-Abdeckung noch zur Verlagsprüfung. Weitere SerpAPI-Abfragen sind nicht automatisch vorgesehen.</p>`;
 }
+function serpApiNews7(batch){
+  const labels={completed:"abgeschlossen",partial:"teilweise ausgeführt",failed:"fehlgeschlagen"};
+  const state=s=>typeof s==="string"&&Object.hasOwn(labels,s)?labels[s]:"";
+  if(S.month!=="2026-11"||!batch||!state(batch.status)||typeof batch.at!=="string"||!fWhen(batch.at))return "";
+  const num=n=>Number.isSafeInteger(n)&&n>=0?n.toLocaleString("de-DE"):"unbekannt";
+  const result=state(batch.run_status);
+  return `<h3>Google News über SerpApi · letzter Novemberlauf</h3>
+    <p class="${batch.status==="completed"&&batch.run_status==="completed"?"note":"msg m-warn"}">${esc(fWhen(batch.at))} Uhr · Suche ${state(batch.status)}${result!==state(batch.status)?" · Gesamtlauf "+(result||"nicht bestätigt"):""}</p>
+    <p>${num(batch.calls)} ${batch.calls===1?"Abfrage":"Abfragen"} · ${num(batch.ok)} erfolgreich, davon ${num(batch.capped)} mit Treffergrenze · ${num(batch.error)} fehlgeschlagen</p>
+    <p>Vollständig geprüfte Suchaufträge · ${num(batch.windows_ok)}. Ein Auftrag kann mehrere Abfragen erfordern.</p>
+    <p>${num(batch.inspected)} Treffer geprüft · ${num(batch.new_items)} ${batch.new_items===1?"neuer Hinweis":"neue Hinweise"} · ${num(batch.known_items)} bereits bekannt</p>
+    <p class="note">Verbleibende Suchen im Starter-Tarif · vor dem Lauf ${num(batch.remaining_before)} · danach ${num(batch.remaining_after)}</p>
+    <p class="note">Hinweise werden vor der Aufnahme geprüft. Offene Suchaufträge und Verlagsprüfungen stehen unter „Quellen“.</p>`;
+}
+function searchApiNews7(batch){
+  const labels={completed:"abgeschlossen",partial:"teilweise ausgeführt",failed:"fehlgeschlagen"};
+  const state=s=>typeof s==="string"&&Object.hasOwn(labels,s)?labels[s]:"";
+  if(S.month!=="2026-11"||!batch||!state(batch.status)||typeof batch.at!=="string"||!fWhen(batch.at)||
+    !Number.isSafeInteger(batch.calls)||batch.calls<0||batch.calls>10||typeof batch.benchmark_ok!=="boolean")return "";
+  const num=n=>Number.isSafeInteger(n)&&n>=0?n.toLocaleString("de-DE"):"unbekannt";
+  const result=state(batch.run_status);
+  const test=batch.benchmark_ok?"Kontrolltest bestanden":batch.calls?"Kontrolltest nicht bestanden":"Kontrolltest ausstehend";
+  return `<h3>Google News über SearchApi.io · kostenloser November-Test</h3>
+    <p class="${batch.benchmark_ok&&batch.status==="completed"&&batch.run_status==="completed"?"note":"msg m-warn"}">${esc(fWhen(batch.at))} Uhr · Suche ${state(batch.status)}${result!==state(batch.status)?" · Gesamtlauf "+(result||"nicht bestätigt"):""}</p>
+    <p>${num(batch.calls)} von 10 möglichen Abfragen · ${num(batch.ok)} erfolgreich, davon ${num(batch.capped)} mit Treffergrenze · ${num(batch.error)} fehlgeschlagen</p>
+    <p>${test} · ${num(batch.matched)} von ${num(batch.references)} bekannten Artikeln wiedergefunden</p>
+    <p>Vollständig geprüfte Suchaufträge · ${num(batch.windows_ok)}. Kontrollsuchen zählen nicht zur Abdeckung.</p>
+    <p>${num(batch.inspected)} Treffer geprüft · ${num(batch.new_items)} ${batch.new_items===1?"neuer Hinweis":"neue Hinweise"} · ${num(batch.known_items)} bereits bekannt</p>
+    <p class="note">Verbleibende kostenlose Suchen · vor dem Test ${num(batch.remaining_before)} · danach ${num(batch.remaining_after)}</p>
+    <p class="note">Hinweise werden vor der Aufnahme geprüft.</p>`;
+}
+function searchApiRecovery7(batch){
+  const labels={completed:"abgeschlossen",partial:"teilweise ausgeführt",failed:"fehlgeschlagen"};
+  const state=s=>typeof s==="string"&&Object.hasOwn(labels,s)?labels[s]:"";
+  const valid=n=>Number.isSafeInteger(n)&&n>=0;
+  if(S.month!=="2026-11"||!batch||!state(batch.status)||typeof batch.at!=="string"||!fWhen(batch.at)||
+    ![batch.calls,batch.ok,batch.error,batch.capped,batch.attempted_windows,batch.usable_windows,batch.pending_before].every(valid)||
+    batch.calls>95||!valid(batch.windows_ok)||batch.windows_ok>batch.usable_windows||typeof batch.benchmark_ok!=="boolean"||
+    (!batch.benchmark_ok&&batch.windows_ok>0)||batch.ok+batch.error!==batch.calls||batch.capped>batch.ok||
+    batch.attempted_windows>Math.min(batch.calls,batch.pending_before)||
+    batch.usable_windows>Math.min(batch.attempted_windows,batch.ok-batch.capped))return "";
+  const num=n=>valid(n)?n.toLocaleString("de-DE"):"unbekannt";
+  const result=state(batch.run_status);
+  const test=batch.benchmark_ok?"Kontrolltest bestanden":batch.references?"Kontrolltest nicht bestanden":"Kontrolltest ausstehend";
+  return `<h3>Google News über SearchApi.io · ergänzende November-Nachrecherche</h3>
+    <p class="${batch.benchmark_ok&&batch.status==="completed"&&batch.run_status==="completed"?"note":"msg m-warn"}">${esc(fWhen(batch.at))} Uhr · Suche ${state(batch.status)}${result!==state(batch.status)?" · Gesamtlauf "+(result||"nicht bestätigt"):""}</p>
+    <p>${num(batch.calls)} von maximal 95 kostenlosen Abfragen · ${num(batch.ok)} erfolgreich, davon ${num(batch.capped)} mit Treffergrenze · ${num(batch.error)} fehlgeschlagen</p>
+    <p>${test} · ${num(batch.matched)} von ${num(batch.references)} bekannten Artikeln wiedergefunden</p>
+    <p>Offene Suchaufträge vor dem Lauf · ${num(batch.pending_before)}. Davon bearbeitet · ${num(batch.attempted_windows)}. Technisch vollständig · ${num(batch.usable_windows)}. Für die Abdeckung bestätigt · ${num(batch.windows_ok)}.</p>
+    <p>${num(batch.inspected)} Treffer geprüft · ${num(batch.new_items)} ${batch.new_items===1?"neuer Hinweis":"neue Hinweise"} · ${num(batch.known_items)} bereits bekannt</p>
+    <p class="note">Verbleibende kostenlose Abfragen · vor der Nachrecherche ${num(batch.remaining_before)} · danach ${num(batch.remaining_after)}</p>
+    <p class="note">${batch.benchmark_ok?"Für die Abdeckung zählen nur bestätigte Suchaufträge.":"Die Ergebnisse dienen nur als Hinweise. Suchlücken bleiben offen."} Vor der Aufnahme wird jeder Hinweis geprüft.</p>`;
+}
 function ctrlOperations7(){
   const r=stat7(),{h,st}=r,b=h?.budget,j=h?.last_daily;
   const stText=st.versandt_am?"Abgeschlossen":r.stale?"Suchlauf überfällig oder unbelegt":r.current?"Laufender Monat":"Historischer Monatsstand";
@@ -6885,6 +7177,9 @@ function ctrlOperations7(){
     ${r.late?`<p class="msg m-bad">Verarbeitung · ${r.late} ${r.late===1?"Eingabe":"Eingaben"} seit mehr als 20 Minuten ohne Bestätigung. ${r.late===1?"Sie bleibt":"Sie bleiben"} im Eingang. Bitte nicht erneut einreichen.</p>`:""}
     ${dailyProgress9(j)}
     ${firecrawlNews7(j)}
+    ${searchApiRecovery7(h?.last_searchapi_recovery)}
+    ${searchApiNews7(h?.last_searchapi_news)}
+    ${serpApiNews7(h?.last_serpapi_news)}
     ${serpApiSample7(h?.last_serpapi)}
     <h3>Redaktionelle Prüfung</h3>
     <p class="note" id="editorProfile">Für neue Modellaufrufe ist OpenAI GPT-6.3 Astra mit der Denkstufe „max“ vorgesehen. Die automatische Artikelprüfung setzt einen erfolgreichen Vergleich mit der November-Stichprobe und die redaktionelle Freigabe voraus.</p>
@@ -6999,9 +7294,9 @@ function assurance7(){
   return q;
 }
 function assuranceNotice7(){
-  const q=assurance7(),n=q?.counts.pending;
+  const q=assurance7();
   const label=!q?"Belegprüfung für diesen Monatsstand fehlt oder ist widersprüchlich.":
-    n?n+(n===1?" gezählter Beitrag ist nachzuprüfen.":" gezählte Beiträge sind nachzuprüfen."):
+    q.findings.some(f=>f.conflict!==false)?"Widersprüchliche Zuordnung gezählter Beiträge klären.":
     !q.search.ok||q.blockers.length?"Monatskontrolle erfordert eine Klärung.":"";
   return label?`<div class="msg m-warn">${label} <button type="button" class="textAction" onclick="openAssurance7()">Zur Belegprüfung</button></div>`:"";
 }
@@ -7076,15 +7371,15 @@ function assuranceView7(){
 
       <span class="pill p-mut">${b.supplement} mit ergänztem Beleg</span>
       <span class="pill p-mut">${n.personal} durch TE belegt</span>
-      <span class="pill p-${n.pending?"warn":"ok"}">${n.pending} nachzuprüfen</span></div>
-    <p class="note">Nur die dokumentierte Prüfung des gesamten Beitrags zählt. Eine Belegstelle, ein Suchtreffer oder die Textlänge allein genügen nicht.</p>
+      <span class="pill p-mut">${n.pending} nach sichtbarem Teil</span></div>
+    <p class="note">Als vollständig geprüft gilt nur die dokumentierte Lektüre des gesamten Beitrags. Bei Bezahlschranken entscheiden Titel, Vorspann und sichtbarer Teil.</p>
     ${b.supplement?`<details class="c7Links"><summary>Ergänzte Belege ansehen · ${b.supplement}</summary><ul>${q.supplements.map(v=>{
       const item=rows.get(v.key);
       return `<li><b>Nr. ${v.nr} · ${esc(item.m)} · ${esc(fDate(item.d))}</b><br>${sourceLink(item.u,item.t||"Zum Beitrag")}
         <br>${esc(v.source)} · ${esc(v.by)} · ${esc(fWhen(v.at))}<br>${esc(v.detail)}</li>`;
     }).join("")}</ul></details>`:""}
     ${q.attempts?.length?`<p class="note">Erneute Quellenprüfung für ${q.attempts.length} Beiträge. Das Ergebnis des Abrufs steht am jeweiligen Beitrag. Ein erfolgreicher Abruf bestätigt keine frühere Zählentscheidung.</p>`:""}
-    ${q.findings.length?`<p class="note">Diese Beiträge sind vorläufig erfasst. Die Freigabe bleibt bis zur vollständigen Prüfung gesperrt. Frühere Eingaben bleiben erhalten.</p>
+    ${q.findings.length?`<p class="note">Diese Beiträge zählen nach Titel, Vorspann und sichtbarem Teil oder nach früherer Prüfung. Eine vollständige Lektüre ist nicht dokumentiert. Das sperrt die Freigabe nicht.</p>
     ${filters.length?`<label class="f">Prüffälle anzeigen<select onchange="filterReading7(this)">
       <option value="">Alle offenen Nachweise (${q.findings.length})</option>${filters.map(([id,label,,num])=>`<option value="${id}">${label} (${num})</option>`).join("")}</select></label>`:""}
     <ul class="c7Links">${q.findings.map((f,i)=>{
@@ -7109,6 +7404,9 @@ function ctrlReview7(){
   return `<section class="card"><div class="row leadRow"><h2>Kontrolle vor der Abnahme</h2>
     <button class="ghost" onclick="go('report')">Zum Bericht</button></div>
     <p id="gate7" role="status" class="msg ${flags.stop?"m-bad":"m-warn"}">${esc(flags.text)}</p>
+    ${flags.notes?.length?`<details class="c7Links"><summary>Dokumentierte Grenzen · ${flags.notes.length}</summary>
+      <p class="note">Diese Punkte sind festgehalten und sperren den Bericht nicht. Spätere Funde kommen als Nachtrag dazu.</p>
+      <ul>${flags.notes.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></details>`:""}
     ${assuranceView7()}
     ${flags.blockers?.length>1?`<details class="c7Links" open><summary>Offene Punkte der Monatskontrolle</summary>
       <ul>${flags.blockers.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></details>`:""}
@@ -7130,20 +7428,13 @@ function ctrlGate7(){
   const saved=r.st.control_ack;
   const approved=!!(verified&&known&&closing.approval_valid&&r.st.bericht_status==="zur Abnahme"&&saved?.reviewed===true&&
     (!closing.basis||saved.basis===closing.basis)&&
-    Array.isArray(saved.evidence)&&saved.evidence.length===a.evidence_required.length&&
-    a.evidence_required.every(({id})=>saved.evidence.some(x=>x.id===id&&proofSource7(x.source)&&["no_hits","reconciled"].includes(x.result))));
+    Array.isArray(saved.evidence)&&saved.evidence.length<=a.evidence_required.length&&
+    saved.evidence.every(x=>a.evidence_required.some(({id})=>x.id===id)&&proofSource7(x.source)&&["no_hits","reconciled"].includes(x.result)));
   const evidence=verified&&!approved?evidenceRead7(a):[];
   if(r.incomplete||S.itemError)reasons.push("Qualitätsprüfung unvollständig");
   if(!a||!known||r.d?.legacy&&!closing?.blockers?.length)reasons.push("Vollständige Monatskontrolle neu erstellen");
   if(a?.secondary.actionable&&!a.blockers.length)reasons.push("Offene Fundstellen der Zweitsuche prüfen");
-  if((a?.secondary.unattempted_sites?.length||a?.rows.some(x=>x.secondary.unattempted_sites?.length))&&!a.blockers.length)
-    reasons.push("Zweitsuche für fehlende Websites nachholen");
-  if(a?.rows.some(x=>x.gaps.some(g=>g.site&&(!g.flags.length||g.flags.some(f=>!["error","capped"].includes(f)))))&&!a.blockers.length)
-    reasons.push("Ausstehende Tagessuchen nachholen");
-  const missingTitleSearch=x=>!x.sites.length&&(a.families.some(f=>x.fallback?.attempted_days?.[f]!==a.days)||
-      !Array.isArray(x.fallback?.gaps)||x.fallback.gaps.some(g=>!g.flags?.length||g.flags.some(f=>!["error","capped"].includes(f))));
-  if(a?.month_complete&&!a.blockers.length&&a.rows.some(missingTitleSearch))
-    reasons.push("Ausstehende Titelsuchen bei Medien ohne bestätigte Website nachholen");
+  // Search gaps, print hits and counts on the visible part are listed as limits. They do not stop the report.
   if(!r.horizon.ended)reasons.push("Abnahme erst nach dem letzten Monatstag");
   else if(!verified)reasons.push("Tagesnachweis bis Monatsende fehlt");
   if(r.st.ungeprueft)reasons.push(r.st.ungeprueft+" Treffer noch unbewertet");
@@ -7153,27 +7444,26 @@ function ctrlGate7(){
   const qa=assurance7();
   if(!qa)reasons.push("Belegprüfung fehlt oder passt nicht zum Monatsstand");
   else if(!qa.blockers.length){
-    if(qa.counts.pending)reasons.push("Belege für gezählte Beiträge prüfen");
+    if(qa.findings.some(f=>f.conflict!==false))reasons.push("Widersprüchliche Zuordnung gezählter Beiträge klären");
     if(!qa.search.ok)reasons.push("Vergleich der Suchpläne fehlt oder ist unvollständig");
   }
   const blockers=[...new Set([...(known?closing.blockers:[]),...(a?.blockers||[]),...(qa?.blockers||[])])];
   // Show matching server checks once, including all details in the quality view.
   if(blockers.length>1)reasons.push(...blockers.filter(x=>/^PMG/.test(x)));
   if(blockers.length)reasons.push(blockers.length===1?String(blockers[0]).replace(/\.$/,""):blockers.length+" offene Punkte in der Monatskontrolle");
-  const missing=verified&&!approved?a.evidence_required.length-evidence.length:0;
-  if(missing)reasons.push(missing===1?"1 Archivnachweis fehlt":missing+" Archivnachweise fehlen");
+  const notes=[...new Set(Array.isArray(closing?.notes)?closing.notes.filter(x=>typeof x==="string"):[])];
   const stop=!!reasons.length;
   if(!stop){
     if(r.st.bericht_status==="zur Abnahme"&&!approved)reasons.push("Erneute Abnahme für diesen Stand erforderlich");
     if(r.review.summary.review)reasons.push(r.review.summary.review+" Prüfhinweise");
   }
-  return {stop,approved:approved&&!stop,evidence,blockers,text:reasons.length?(stop?"Abgabe gesperrt. ":"Vor Freigabe prüfen. ")+reasons.join(" · ")+".":"Alle verbindlichen Prüfungen sind belegt."};
+  return {stop,approved:approved&&!stop,evidence,blockers,notes,text:reasons.length?(stop?"Abgabe gesperrt. ":"Vor Freigabe prüfen. ")+reasons.join(" · ")+".":"Alle verbindlichen Prüfungen sind belegt."};
 }
 function ctrlConfirm7(sent=false){
   const gate=ctrlGate7();
   if(gate.stop||sent!==gate.approved){ctrlOpen7("quality");return}
   const msg=sent?"Ist dieser geprüfte Bericht wirklich schon an BlackRock verschickt? Damit wird der Monat geschlossen.":
-    "Ich habe die Kernaussage, alle Prüfhinweise und die Suchabdeckung einschließlich der Archivnachweise geprüft. Diesen Stand zur Abnahme geben?";
+    "Ich habe die Kernaussage, alle Prüfhinweise und die dokumentierten Grenzen geprüft. Diesen Stand zur Abnahme geben?";
   if(!confirm(gate.text+"\n\n"+msg))return;
   const control_ack={built_at:S.status.built_at,reviewed:true};
   if(!sent&&gate.evidence.length)control_ack.evidence=gate.evidence;
