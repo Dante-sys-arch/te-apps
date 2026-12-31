@@ -319,6 +319,7 @@ body:has(#assistDialog[open]){overflow:hidden}
 .hitRow{padding:16px 0 14px;border-top:1px solid var(--line);scroll-margin-top:125px}
 .hitRow:last-child{padding-bottom:0}
 .hitRow .hitMeta{font-size:13px;color:#425875;margin:6px 0 2px}
+.critNew{display:inline-block;background:#b91c1c;color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:1px 7px;margin-left:6px;vertical-align:middle}
 .needGroup{border-top:1px solid #e2e8f0;padding:6px 0}.needGroup summary{cursor:pointer;padding:8px 0;font-size:15px}
 .needRow{border-top:1px solid #eef2f7;padding:10px 0}.needRow .hitMeta{font-size:13px;color:#425875;margin:0 0 2px}
 .needHit{color:#425875;margin-top:3px}.needActs{margin-top:8px;gap:8px;flex-wrap:wrap}.needActs .ghost{padding:7px 10px;font-size:13px}
@@ -1406,6 +1407,7 @@ async function loadMonth(){
   S.printHints=cs.print_hints||[];S.searchHits=cs.search_hits;
   await loadControl7(st);
   await needLoad();
+  await critLoad();
 }
 async function pickMonth(m){if(S.saving||S.loading)return;
   if(window.location?.search?.includes("monat=")){
@@ -2016,7 +2018,7 @@ function vHome(){
   else if(gate.stop)next="Unter „Kontrolle“ die offenen Punkte für die Abnahme prüfen.";
   else if(!approved)next="Bericht lesen, Takeaway bei Bedarf anpassen und zur Abnahme geben.";
   else next="Der Bericht liegt beim Berater zur Abnahme.";
-  return `${vAlerts()}${monthHeading9(s)}${articlePanel()}
+  return `${vAlerts()}${monthHeading9(s)}${critHome()}${articlePanel()}
   ${controlHome7()}${needHome()}${hitHome()}
   ${teamPending().length||teamRows().length?'<div class="card">'+teamMessages()+'</div>':""}
   <div class="card"><h2>Nächster Schritt</h2><p>${esc(next)}</p>${s.versandt_am?"":assuranceNotice7()}</div>
@@ -5927,6 +5929,66 @@ async function needNote(id,result){
   st.busy="";render();
 }
 /* need:end */
+
+/* crit:start */
+// Critical coverage found so far ("Kritische Berichterstattung", kritik.json). The agent builds the list at every run:
+// reviewed articles with a critical tone and unread hits whose headline names BlackRock with a word of criticism.
+// A hint is no decision. Which entries a person has already seen is kept on this device only.
+const CRIT_GROUPS=[
+  ["offen","Noch nicht gelesen",["ungelesen","treffer"],"Die Überschrift nennt ein Kritikwort. Bitte lesen und in der Prüfliste entscheiden."],
+  ["gezaehlt","Kritische Beiträge im Report",["gezaehlt"],"Geprüft, Ton kritisch. Diese Beiträge zählen im Report."],
+  ["nebenbei","Kritische Nebenerwähnungen",["nebenbei"],"Geprüft, Ton kritisch. Sie zählen nicht, der Report nennt sie auf Seite 3."],
+  ["ausserhalb","Außerhalb der Medienauswahl",["ausserhalb"],"Geprüft, Ton kritisch. Das Medium gehört nicht zur Auswahl. Der Beitrag zählt nicht."]];
+const critKey=m=>"temon-crit-"+m;
+function critSeen(m){try{const v=JSON.parse(localStorage.getItem(critKey(m))||"[]");return new Set(Array.isArray(v)?v.filter(x=>typeof x==="string"):[])}catch(e){return new Set()}}
+async function critLoad(){
+  S.crit=null;S.critErr="";S.critOpen="";
+  try{
+    const d=await gh(S.month+"/kritik.json");
+    if(d&&d.version===1&&d.month===S.month&&Array.isArray(d.entries))S.crit=d;
+    else S.critErr="Die Liste passt nicht zu diesem Monat. Bitte neu laden.";
+  }catch(e){if(e.code!=="404")S.critErr="Die Liste ließ sich nicht laden. Bitte neu laden."}
+  S.critSeen=critSeen(S.month);
+}
+function critMark(){
+  const d=S.crit;if(!d)return;
+  S.critSeen=new Set(d.entries.map(e=>e.id));
+  try{localStorage.setItem(critKey(S.month),JSON.stringify([...S.critSeen].slice(0,400)))}catch(e){}
+  render();
+}
+function critToggle(key,open){
+  if(open&&S.critOpen!==key){S.critOpen=key;render()}
+  else if(!open&&S.critOpen===key)S.critOpen="";
+}
+function critRow(e,seen){
+  const why=e.kind==="treffer"?"Aus einer Trefferliste von TE."+(e.signal?" Kritikwort in der Überschrift: „"+e.signal+"“.":"")+" Bitte im Archiv ansehen.":
+    e.kind==="ungelesen"?(e.signal?"Kritikwort in der Überschrift: „"+e.signal+"“. ":"")+"Noch nicht gelesen.":"";
+  return `<div class="needRow"><div class="hitMeta">${esc(e.medium||"Medium offen")}${e.tier?" · "+esc(e.tier):""} · ${esc(fDate(e.date)||"Datum offen")}${e.nr?" · B-"+esc(e.nr):""}${seen.has(e.id)?"":'<span class="critNew">neu</span>'}</div>
+    <b>${safeUrl(e.url)?sourceLink(e.url,e.title||"Überschrift fehlt"):esc(e.title||"Überschrift fehlt")}</b>${why?`<div class="note">${esc(why)}</div>`:""}</div>`;
+}
+function critHome(){
+  const s=S.status;if(!token()||!s)return "";
+  const d=S.crit;
+  if(!d){
+    if(s.versandt_am&&!S.critErr)return "";
+    return `<div class="card" id="critCard"><h2>Kritische Berichterstattung</h2><p class="note">${esc(S.critErr||"Für diesen Monat gibt es die Liste noch nicht. Sie entsteht beim nächsten Lauf des Agenten.")}</p></div>`;
+  }
+  const seen=S.critSeen||new Set(),fresh=d.entries.filter(e=>!seen.has(e.id)).length;
+  const groups=CRIT_GROUPS.map(([key,label,kinds,hint])=>({key,label,hint,rows:d.entries.filter(e=>kinds.includes(e.kind))})).filter(g=>g.rows.length);
+  const n=k=>(groups.find(g=>g.key===k)||{rows:[]}).rows.length;
+  const head=d.entries.length?[[n("offen"),n("offen")===1?"möglicher kritischer Artikel, noch nicht gelesen":"mögliche kritische Artikel, noch nicht gelesen"],
+    [n("gezaehlt"),n("gezaehlt")===1?"kritischer Beitrag im Report":"kritische Beiträge im Report"],
+    [n("nebenbei"),n("nebenbei")===1?"kritische Nebenerwähnung":"kritische Nebenerwähnungen"],
+    [n("ausserhalb"),"außerhalb der Medienauswahl"]].filter(x=>x[0]).map(x=>`<b>${x[0]}</b> ${x[1]}`).join(" · "):"Bisher ist kein kritischer Beitrag gefunden.";
+  const body=groups.map(g=>`<details class="needGroup"${S.critOpen===g.key?" open":""} ontoggle="critToggle('${g.key}',this.open)">
+    <summary><b>${esc(g.label)}</b> · ${g.rows.length}${g.rows.some(e=>!seen.has(e.id))?'<span class="critNew">neu</span>':""}</summary><p class="note">${esc(g.hint)}</p>
+    ${S.critOpen===g.key?g.rows.slice(0,60).map(e=>critRow(e,seen)).join("")+(g.rows.length>60?`<p class="note">Und ${g.rows.length-60} weitere.</p>`:""):""}</details>`).join("");
+  const alarm=n("offen")||fresh;
+  return `<div class="card" id="critCard"${alarm?' style="border:2px solid #b91c1c"':""}><h2>Kritische Berichterstattung</h2><p>${head}</p>
+    <p class="note">Stand ${esc(fWhen(d.built_at))} Uhr. Ungelesene Artikel erkennt der Agent nur, wenn BlackRock und ein Kritikwort in der Überschrift stehen. Alles andere zeigt erst die Prüfung.</p>${body}
+    ${fresh?`<div class="row" style="margin-top:10px"><button class="ghost" onclick="critMark()">${fresh===1?"1 neuen Eintrag":fresh+" neue Einträge"} als gesehen markieren</button></div>`:""}</div>`;
+}
+/* crit:end */
 
 /* hit-ui:end */
 /* hit-view:start */
