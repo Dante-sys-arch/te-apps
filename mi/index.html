@@ -544,6 +544,11 @@ main{padding:30px 0 calc(120px + var(--dock9));overflow-wrap:anywhere}
 .headline9 .icon9{width:15px;height:15px;color:#678398}
 .when9{font-size:12px;color:var(--mut);font-weight:400;margin-top:4px}
 .when9.delay9{color:#8a4b05}
+.te9{display:flex;align-items:center;gap:7px;width:fit-content;margin-top:7px;padding:5px 10px;border-radius:6px;background:#edf1f4;color:#516477;font-size:12px;font-weight:600;line-height:1.35;cursor:pointer}
+.te9.on{background:var(--okbg);color:#00604f}
+.te9 input{width:16px;height:16px;margin:0;accent-color:#00604f}
+.te9 small{font-weight:400;color:var(--mut)}
+div.te9{cursor:default}
 .activity9{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:12px var(--space9);border-bottom:1px solid var(--line);font-size:13px}
 .activity9>span{font-weight:600;margin-right:5px}
 .activity9 button{padding:7px 10px;min-height:44px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:white;cursor:pointer;font:inherit;font-weight:500;line-height:1.3}
@@ -1845,12 +1850,12 @@ function eventTitle9(r){
   return r.s==="offen"?"Noch offen":r.e===ARTICLE_CORE?"Im Report":r.e||"Ohne Einordnung";
 }
 function articleState(data){
-  if(S.articles?.month!==S.month)S.articles={month:S.month,view:data.recent.length&&!data.stale?"recent":"month",q:"",market:"",kind:"",delay:"",limit:8};
+  if(S.articles?.month!==S.month)S.articles={month:S.month,view:data.recent.length&&!data.stale?"recent":"month",q:"",market:"",kind:"",delay:"",te:"",limit:8};
   if(!data.timeline&&["found","reviewed","delayed"].includes(S.articles.view))S.articles.view="month";
   return S.articles;
 }
 function articleChoose(view){
-  Object.assign(S.articles,{view,q:"",kind:"",market:"",delay:"",limit:8});
+  Object.assign(S.articles,{view,q:"",kind:"",market:"",delay:"",te:"",limit:8});
   document.getElementById("articlePanel").outerHTML=articlePanel();
   document.querySelector('#articlePanel .activity9 [aria-pressed="true"],#articlePanel .metrics9 [aria-pressed="true"]')?.focus({preventScroll:true});
 }
@@ -1873,13 +1878,13 @@ function articleRows(data){
   const terms=f.q.trim().toLocaleLowerCase("de").split(/\s+/).filter(Boolean);
   const rows=list.filter(r=>{
     if(f.market&&medInfo(r.m)?.mk!==f.market||f.kind&&eventTitle9(r)!==f.kind||
-      f.view==="delayed"&&!delayMatch9(r,f.delay))return false;
+      f.view==="delayed"&&!delayMatch9(r,f.delay)||f.view==="report"&&f.te&&(f.te==="ja")!==teValue9(r).now)return false;
     const match=[r.m,r.t,r.d,fDate(r.d),"#"+r.nr].join(" ").toLocaleLowerCase("de");
     return terms.every(t=>match.includes(t));
   }).sort((a,b)=>order(b)-order(a)||
     String(b.d||"").localeCompare(a.d||"")||String(a.m||"").localeCompare(b.m||"","de"));
-  const shown=rows.slice(0,f.limit),filtered=terms.length||f.kind||f.market||f.view==="delayed"&&f.delay;
-  const activeFilters=[f.market,f.kind,f.view==="delayed"&&delayTypes9[f.delay]].filter(Boolean).join(" · ");
+  const shown=rows.slice(0,f.limit),filtered=terms.length||f.kind||f.market||f.view==="delayed"&&f.delay||f.view==="report"&&f.te;
+  const activeFilters=[f.market,f.kind,f.view==="delayed"&&delayTypes9[f.delay],f.view==="report"&&teFilter9[f.te]].filter(Boolean).join(" · ");
   const head=filtered?`<div class="articleMeta"><span class="note" role="status">${rows.length} von ${list.length}${activeFilters?" · "+esc(activeFilters):""}</span>
       <button class="textAction" onclick="articleChoose(S.articles.view)">Filter löschen</button></div>`:"";
   if(!rows.length)return head+'<p class="note empty9">'+(filtered?"Keine passenden Beiträge.":event?
@@ -1896,13 +1901,53 @@ function articleRows(data){
       <div class="medium9">${esc(r.m||"Medium fehlt")}${market?"<small>"+esc(market)+"</small>":""}</div>
       <div class="headline9">${url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`:esc(title)}
         ${when?`<div class="when9 ${event?"fresh":""}">${label} am ${when}</div>`:""}
-        ${data.timeline&&r.late_reason?`<div class="when9 delay9">${esc(f.view==="delayed"?r.late_reason:delayTypes9[r.late_kind]||"Verzögerung")}</div>`:""}</div>
+        ${data.timeline&&r.late_reason?`<div class="when9 delay9">${esc(f.view==="delayed"?r.late_reason:delayTypes9[r.late_kind]||"Verzögerung")}</div>`:""}
+        ${teBox9(r)}</div>
       <span class="tag9 ${r.e===ARTICLE_CORE?"yes9":""}">${r.e===ARTICLE_CORE?icon9("check"):""}${esc(type)}</span>
       <button class="openArticle9" data-article="${esc(r.k)}" onclick="openArticle9(this)" aria-label="Details zu ${esc(title)}">${icon9("right")}</button>
       </article>`;
   }).join("")+(rows.length>shown.length?`<div class="articlePage"><span class="note">${shown.length} von ${rows.length}</span>
     ${rows.length-shown.length>25?'<button class="ghost" onclick="articleMore(false)">Weitere 25</button>':""}
     <button class="ghost" onclick="articleMore(true)">Alle ${rows.length} anzeigen</button></div>`:"");
+}
+// ---------- Durch TE (01.01.2027): eine Person markiert gezählte Artikel, die auf Medienarbeit von TE zurückgehen.
+// Der Agent setzt die Angabe nie. Sie ändert nicht, ob ein Artikel zählt.
+const teFilter9={ja:"Durch TE",nein:"Ohne Angabe"};
+const TE_WAIT9=30*60*1000;
+function teState9(){
+  if(S.te?.month!==S.month)S.te={month:S.month,d:{},sent:{}};
+  return S.te;
+}
+function teValue9(r){
+  const t=teState9(),sent=t.sent[r.k];
+  // Eine eingereichte Angabe gilt, bis der Monat danach neu erstellt wurde, längstens 30 Minuten.
+  const pending=!!sent&&!(articleTime(S.status?.built_at)>sent.at)&&Date.now()-sent.at<TE_WAIT9;
+  const base=pending?sent.v:!!r.te;
+  return {base,now:r.k in t.d?t.d[r.k]:base,draft:r.k in t.d,pending};
+}
+function teBox9(r){
+  if(r.s!=="ja"||r.e!==ARTICLE_CORE||!S.status)return "";
+  if(S.status.versandt_am)return r.te?'<div class="te9 on">Durch TE</div>':"";
+  const v=teValue9(r);
+  return `<label class="te9${v.now?" on":""}"><input type="checkbox" data-te="${esc(r.k)}" ${v.now?"checked":""} onchange="teToggle9(this)">Durch TE${v.pending&&!v.draft?" <small>eingereicht</small>":""}</label>`;
+}
+function teToggle9(box){
+  const r=(S.items||[]).find(x=>x.k===box.dataset.te);
+  if(!r||r.s!=="ja"||r.e!==ARTICLE_CORE||!S.status||S.status.versandt_am||S.saving){box.checked=!box.checked;return;}
+  const t=teState9(),v=teValue9(r);
+  if(box.checked===v.base)delete t.d[r.k];else t.d[r.k]=box.checked;
+  box.parentElement.classList.toggle("on",box.checked);
+  renderBar();
+}
+async function saveTe9(){
+  const t=teState9(),rows=Object.entries(t.d).map(([item_key,durch_te])=>({item_key,durch_te}));
+  if(!rows.length||S.saving)return;
+  if(await send("bericht",null,{te_activity:rows})){
+    const at=Date.now();
+    for(const r of rows)t.sent[r.item_key]={v:r.durch_te,at};
+    t.d={};
+    S.flash=`${rows.length===1?"Eine Angabe":rows.length+" Angaben"} „Durch TE“ eingereicht. Der Bericht wird neu erstellt. Die Bestätigung findest du unter „Übersicht“.`;render();
+  }
 }
 function reviewOnlyNotice9(){
   return '<p class="msg m-warn" role="status"><b>Arbeitsstand ohne Monatsbericht.</b> Die Zahlen sind vorläufig. Zuerst die offenen Fälle klären und den Bericht neu erstellen. Die Abnahme ist gesperrt.</p>';
@@ -1924,7 +1969,8 @@ function articlePanel(){
     found:"Erstmals in der Suche gefunden. Offene und später ausgeschlossene Beiträge können dazugehören.",
     reviewed:"Zeitpunkt der letzten belegten Bewertung. Bei einer Teamentscheidung gilt die Einreichung, auch wenn sie später verarbeitet wurde.",
     recent:"Erstmals in die Monatsliste übernommen. Ein Artikel kann schon früher gefunden und bewertet worden sein.",
-    delayed:"Fund und Aufnahme gelten jeweils ab dem zweiten Kalendertag nach Erscheinen als spät. Die Verarbeitung gilt ab mehr als 20 Minuten als verspätet. Ein Beitrag kann in mehreren Gruppen erscheinen."
+    delayed:"Fund und Aufnahme gelten jeweils ab dem zweiten Kalendertag nach Erscheinen als spät. Die Verarbeitung gilt ab mehr als 20 Minuten als verspätet. Ein Beitrag kann in mehreren Gruppen erscheinen.",
+    report:closed?"":"„Durch TE“ ankreuzen, wenn der Beitrag auf Medienarbeit von TE zurückgeht: Aussendung, vermitteltes Interview, Gastbeitrag, Pitch oder beantwortete Anfrage. Danach unten speichern."
   })[f.view]||"";
   const note=!d.timeline?"Zeitpunkte für Fund, Bewertung und Verzögerungen fehlen in diesem Monatsstand.":
     ["found","delayed"].includes(f.view)&&!d.journal?"Das Suchprotokoll fehlt. Die Fundzeiten sind unvollständig.":f.view==="recent"&&d.uncertain?
@@ -1952,7 +1998,7 @@ function articlePanel(){
       ${event&&d.stale?"":`<div class="articleTools">
       <label>${icon9("search")}<input type="search" id="articleSearch" aria-label="Artikel suchen" placeholder="Suche" title="Nach Titel, Medium oder Datum suchen" value="${esc(f.q)}" oninput="articleFilter('q',this.value)"></label>
       <select aria-label="Markt" onchange="articleFilter('market',this.value)">${opts(markets.map(x=>[x,x]),f.market,"Land")}</select>
-      ${f.view==="report"?"":`<select aria-label="Einordnung" onchange="articleFilter('kind',this.value)">${opts(kinds.map(x=>[x,x]),f.kind,"Kategorie")}</select>`}</div>`}</div>
+      ${f.view==="report"?`<select aria-label="Durch TE" onchange="articleFilter('te',this.value)">${opts(Object.entries(teFilter9),f.te,"Durch TE: alle")}</select>`:`<select aria-label="Einordnung" onchange="articleFilter('kind',this.value)">${opts(kinds.map(x=>[x,x]),f.kind,"Kategorie")}</select>`}</div>`}</div>
       ${f.view==="delayed"?`<label class="delayTools9">Verzögerung<select onchange="articleFilter('delay',this.value)">${opts(Object.entries(delayTypes9).map(([k,v])=>[k,v+" · "+d.delayed.filter(r=>delayMatch9(r,k)).length]),f.delay,"Alle Verzögerungen")}</select></label>`:""}
       ${hint||note?`<div class="articleHint ${event&&(d.stale||!d.timeline||f.view==="recent"&&d.uncertain||f.view==="found"&&(!d.journal||!d.currentSearch))?"warn":""}">${esc([hint,note,searchNote].filter(Boolean).join(" "))}</div>`:""}
       <div id="articleRows">${articleRows(d)}</div>
@@ -1977,7 +2023,8 @@ function openArticle9(button){
     ...(stamp("processed_at")?[["Verarbeitet",stamp("processed_at")]]:[]),
     ["Aufgenommen",r.s==="ja"?detail("added_at","known_by"):r.s==="offen"?"Noch offen":"Nicht in der Monatsliste"],
     ["Einordnung",eventTitle9(r)],
-    ["Zählt zur KPI",r.s==="offen"?"Noch offen":r.e===ARTICLE_CORE?"Ja":"Nein"]
+    ["Zählt zur KPI",r.s==="offen"?"Noch offen":r.e===ARTICLE_CORE?"Ja":"Nein"],
+    ...(r.te?[["Durch TE",[typeof r.te_by==="string"?r.te_by:"",stamp("te_at")].filter(Boolean).join(" · ")||"Ja"]]:[])
   ];
   const url=safeUrl(r.u);
   dialog.innerHTML=`<div class="detailHeading9"><span>Artikel · ${esc(S.status.month_de||S.month)}</span><button aria-label="Schließen" onclick="this.closest('dialog').close()">${icon9("x")}</button></div>
@@ -2669,6 +2716,8 @@ function renderBar(){
     h=`<div class="row"><button class="textAction" onclick="showDrafts()">${n} ${n===1?"Entwurf":"Entwürfe"}${hidden?" · "+hidden+" ausgeblendet":""}</button><button class="btn" ${S.saving?"disabled":""} onclick="saveDecisions()">${S.saving?"Speichere …":n===1?"Entwurf speichern":"Alle "+n+" speichern"}</button></div>`;}
   else if(S.tab==="add"&&S.draft.a.length){const n=S.draft.a.length;
     h=`<div class="row"><span>${n} Nachtr${n>1?"äge":"ag"} noch nicht gespeichert</span><button class="btn" ${S.saving?"disabled":""} onclick="saveAdditions()">${S.saving?"Speichere …":"Speichern"}</button></div>`;}
+  else if(S.tab==="home"&&Object.keys(teState9().d).length){const n=Object.keys(teState9().d).length;
+    h=`<div class="row"><span>${n} ${n===1?"Angabe":"Angaben"} „Durch TE“ noch nicht gespeichert</span><button class="btn" ${S.saving?"disabled":""} onclick="saveTe9()">${S.saving?"Speichere …":"Speichern"}</button></div>`;}
   b.innerHTML=h;b.classList.toggle("hide",!h);
 }
 
