@@ -2019,7 +2019,7 @@ function vHome(){
   else if(!approved)next="Bericht lesen, Takeaway bei Bedarf anpassen und zur Abnahme geben.";
   else next="Der Bericht liegt beim Berater zur Abnahme.";
   return `${vAlerts()}${monthHeading9(s)}${critHome()}${articlePanel()}
-  ${controlHome7()}${needHome()}${hitHome()}
+  ${controlHome7()}${stepsHome()}${needHome()}${hitHome()}
   ${teamPending().length||teamRows().length?'<div class="card">'+teamMessages()+'</div>':""}
   <div class="card"><h2>Nächster Schritt</h2><p>${esc(next)}</p>${s.versandt_am?"":assuranceNotice7()}</div>
   <div class="card"><h2>Stand ${esc(s.month_de)}</h2>
@@ -5788,10 +5788,35 @@ function needSearchAge(){
   const s=S.status;if(!s||s.versandt_am)return "";
   const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin"}).format(new Date(teamNow()));
   if(S.month!==today.slice(0,7))return "";
-  const t=Date.parse(s.last_search_at||"");
-  if(!Number.isFinite(t))return Number(today.slice(8))>=3?"Für diesen Monat ist noch keine Suche vermerkt. Bitte dem Berater Bescheid geben.":"";
-  const days=Math.floor((teamNow()-t)/864e5);
-  return days>=2?"Die letzte Suche lief am "+fWhen(s.last_search_at)+" Uhr, vor "+days+" Tagen. Neue Artikel können fehlen. Bitte dem Berater Bescheid geben.":"";
+  const t=Date.parse(s.last_search_at||""),ran=Date.parse(s.last_run_at||"");
+  // last_search_at: last search with at least one answer. last_run_at: last search that ran at all (since 01.01.2027).
+  const empty=Number.isFinite(ran)&&(!Number.isFinite(t)||ran-t>36e5)&&teamNow()-ran<36*36e5;
+  if(!Number.isFinite(t))return empty?"Die Suche läuft, bekommt in diesem Monat aber noch keine Antwort, zuletzt am "+fWhen(s.last_run_at)+" Uhr. Neue Artikel können fehlen. Bitte dem Berater Bescheid geben.":
+    Number(today.slice(8))>=3?"Für diesen Monat ist noch keine Suche vermerkt. Bitte dem Berater Bescheid geben.":"";
+  const hours=Math.floor((teamNow()-t)/36e5),days=Math.floor(hours/24);
+  if(hours<36)return "";
+  const ago=days>=2?"vor "+days+" Tagen":"vor "+hours+" Stunden";
+  return empty?"Die Suche läuft, bekommt aber keine Antwort: zuletzt gelaufen am "+fWhen(s.last_run_at)+" Uhr, letzte Antwort am "+fWhen(s.last_search_at)+" Uhr, "+ago+". Neue Artikel können fehlen. Bitte dem Berater Bescheid geben.":
+    "Die letzte Suche lief am "+fWhen(s.last_search_at)+" Uhr, "+ago+". Seitdem ist kein Lauf gestartet. Neue Artikel können fehlen. Bitte dem Berater Bescheid geben.";
+}
+// Steps after the end of the month (control.json "steps", since 01.01.2027): publisher pages, Perplexity and the second
+// Google search have to run before a month can be released. The list shows what ran. It is no decision of the team.
+function stepsHome(){
+  const s=S.status;if(!token()||!s||s.versandt_am)return "";
+  const d=validControl7()?.steps;
+  if(!d||d.version!==1||d.month!==S.month||!Array.isArray(d.steps)||!d.steps.length)return "";
+  const sym={erledigt:["ok","✓"],teilweise:["wait","…"],offen:["wait","…"],"später":["wait","…"]};
+  const rows=d.steps.map(x=>{const m=x.blocks?["warn","!"]:sym[x.state]||sym.offen;
+    return `<div class="step"><div class="dot ${m[0]}">${m[1]}</div><div style="flex:1"><b>${esc(x.label)}</b><span class="note"> ${esc(x.detail)}${x.blocks?" Die Freigabe ist bis dahin gesperrt.":""}</span></div></div>`}).join("");
+  const hold=d.steps.filter(x=>x.blocks).length;
+  // The month-end run is planned for the 2nd. From the 3rd on, an open step means that it did not run or did not finish.
+  const [y,m]=S.month.split("-").map(Number),due=Date.UTC(m===12?y+1:y,m%12,3);
+  const late=hold&&teamNow()>=due;
+  const head=hold?(late?"Der Monatsabschluss ist nicht gelaufen oder nicht fertig geworden. Bitte dem Berater Bescheid geben.":"Der Monatsabschluss läuft am 2. des Folgemonats. Bis dahin sind die Zahlen vorläufig."):
+    d.steps.some(x=>x.state==="später")?"Diese Schritte laufen nach dem Monatsende, am 2. des Folgemonats. Bis dahin sind die Zahlen vorläufig.":
+    "Die Suche nach Monatsende ist gelaufen.";
+  return `<div class="card" id="stepsCard"${late?' style="border:2px solid #b91c1c"':""}><h2>Suche nach Monatsende</h2><p${hold?' class="msg m-warn"':""}>${esc(head)}</p>${rows}
+    <p class="note">Solange ein Schritt offen ist, zeigt der Bericht keinen Vergleich mit dem Vormonat.</p></div>`;
 }
 function needSavedText(x){
   if(!x)return "";
