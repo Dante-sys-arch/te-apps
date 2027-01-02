@@ -852,7 +852,10 @@ div.te9{cursor:default}
 const OWNER="Dante-sys-arch", REPO="blackrock-monitoring", APP_BRANCH="mi-app", INBOX_BRANCH="monthly-mi/agent-v4";
 const API=`https://api.github.com/repos/${OWNER}/${REPO}`;
 const LS={token:"temon-token",name:"temon-name",month:"temon-month",draft:m=>"temon-draft-"+m,sent:m=>"temon-sent-"+m};
-const ART=[["brief","Nebenerwähnung (brief): zählt nicht"],["significant","inhaltliche Rolle, Bewertung oder Aussage (significant): zählt"],["dedicated","Hauptthema (dedicated): zählt"],["Interview oder Gastbeitrag","Interview mit oder Gastbeitrag von BlackRock: zählt"]];
+// 02.01.2027 (Samir Djikic, 13:44): "Hauptthema" and "inhaltliche Rolle" are one choice. The report never made a figure
+// of the difference. Both values stay valid for stored entries; the forms offer one of them.
+const ART=[["brief","Zählt nicht: Nebenerwähnung"],["significant","Zählt: BlackRock ist Thema oder kommt zu Wort"],["dedicated","Zählt: BlackRock ist Thema oder kommt zu Wort"],["Interview oder Gastbeitrag","Zählt: Interview mit oder Gastbeitrag von BlackRock"]];
+const ART_PICK=ART.filter(([v])=>v!=="dedicated"),artPick=v=>v==="dedicated"?"significant":v;
 const TOPIC=[["Local presence and capital markets","Lokale Präsenz und Kapitalmarkt"],["Retirement and pensions","Altersvorsorge und Pensionen"],
  ["Sustainability and stewardship","Nachhaltigkeit und Stewardship"],["ETFs, digital wealth, investor education","ETFs, digitales Vermögen, Anlegerbildung"],
  ["Private markets and infrastructure","Private Markets und Infrastruktur"],["Portfolio solutions: active, systematic, income","Portfoliolösungen: aktiv, systematisch, Income"],
@@ -1814,7 +1817,7 @@ function articleData(){
   const rows=(S.items||[]).filter(r=>r.s==="ja");
   const report=rows.filter(r=>r.e===ARTICLE_CORE);
   // 02.01.2027 (Samir Djikic, 12:29): an article counts or it does not; the former figure "erfasst" is not shown any more
-  const out=rows.filter(r=>r.e!==ARTICLE_CORE);
+  const out=rows.filter(r=>r.e!==ARTICLE_CORE&&r.e!=="Tier 3");   // Tier 3: not searched since 31.12.2026, not shown
   const timeline=s.timeline_version===1;
   const search=articleTime(s.last_search_at);
   const currentSearch=search>=cut&&search<=built&&search<=now;
@@ -2115,7 +2118,7 @@ function readingBox(d,expr){
 function decisionForm(c,d){
   const k=c.item_key,p=c.proposal||{},yes=d.z==="ja",dub=d.z==="Dublette";
   const det=yes?`<div class="two">
-     <label class="f">Art des Beitrags *<select name="art" required onchange="setD('${k}','art',this.value)">${opts(ART,d.art??p.Art??"","Bitte wählen")}</select></label>
+     <label class="f">Art des Beitrags *<select name="art" required onchange="setD('${k}','art',this.value)">${opts(ART_PICK,artPick(d.art??p.Art??""),"Bitte wählen")}</select></label>
      <label class="f">Thema *<select name="thema" required onchange="setD('${k}','thema',this.value)">${opts(TOPIC,d.thema??(p.Thema||manualTopic(c)),"Bitte wählen")}</select></label>
      <label class="f">Datum *<input name="date" type="date" required value="${esc(d.date??c.date??"")}" oninput="setD('${k}','date',this.value)"></label>
      <label class="f">Medium *<input name="medium" required list="media" value="${esc(d.medium??c.medium??"")}" oninput="setD('${k}','medium',this.value)"></label>
@@ -2456,7 +2459,7 @@ function addCard(x,i){
    <div class="seg"><button class="ja${x.z==="ja"?" on":""}" onclick="setA(${i},'z','ja',1)">Erfassen</button><button class="nein${x.z==="nein"?" on":""}" onclick="setA(${i},'z','nein',1)">Nicht erfassen</button>${x.z==="Dublette"?`<button class="dub on" onclick="setA(${i},'z','Dublette',1)">Dublette</button>`:""}</div>
    ${x.z==="Dublette"?`<div class="chk chk-info">Dublette von ${esc(x.dubTxt||x.dub||"")}. Wird nicht neu gezählt.</div>`:""}
    ${chkBox(ws,`addSame(${i})`,`addOther(${i})`,`addNear(${i},`)}
-   ${yes?`<div class="two"><label class="f">Art<select onchange="setA(${i},'art',this.value)">${opts(ART,x.art||"","bitte wählen")}</select></label>
+   ${yes?`<div class="two"><label class="f">Art<select onchange="setA(${i},'art',this.value)">${opts(ART_PICK,artPick(x.art||""),"bitte wählen")}</select></label>
    <label class="f">Thema<select onchange="setA(${i},'thema',this.value)">${opts(TOPIC,x.thema||"","bitte wählen")}</select></label>
    <label class="f">Ton<select onchange="setA(${i},'ton',this.value)">${opts(TONE,x.ton||"neutral")}</select></label>
    <label class="f">Sprecher (falls zitiert)<input value="${esc(x.sp||"")}" onchange="setA(${i},'sp',this.value)"></label></div>
@@ -2606,6 +2609,7 @@ function report9(){
   const n=d.report.length,parts=new Map();
   const regions={DE:0,AT:0,CH:0,other:0};
   for(const r of d.rows){
+    if(r.e==="Tier 3")continue;
     if(r.e!==ARTICLE_CORE){const k=r.e||"Ohne Einordnung";parts.set(k,(parts.get(k)||0)+1);continue;}
     const m=medInfo(r.m)?.mk||"";
     regions[m==="AT"||m==="DE"?m:m==="CH"||m.startsWith("CH-")?"CH":"other"]++;
@@ -4267,7 +4271,7 @@ function asEdit(help=""){
     ${help?`<p class="msg m-warn">${esc(help)}</p>`:""}
     <label class="f">Einordnung<select id="asGroup" onchange="asFields(true)">${opts(asGroups.map(x=>[x,x]),p.group,"Bitte wählen")}</select></label>
     <div id="asCoverage">
-      <label id="asArtBox" class="f">Art des Beitrags<select id="asArt">${opts(ART.filter(([v])=>v!=="brief"),p.art)}</select></label>
+      <label id="asArtBox" class="f">Art des Beitrags<select id="asArt">${opts(ART_PICK.filter(([v])=>v!=="brief"),artPick(p.art))}</select></label>
       <label class="f">Thema<select id="asTopic">${opts(TOPIC,p.thema,"Bitte wählen")}</select></label>
       <div class="two"><label class="f">Ton<select id="asTone">${opts(TONE,p.ton)}</select></label>
       <label class="f" id="asSpBox">BlackRock-Sprecher <small> · Namen mit Semikolon trennen</small><input type="text" id="asSpeaker" maxlength="400" value="${esc(p.sp)}"></label></div>
@@ -4333,7 +4337,7 @@ function asPreview(){
   if(p.toneConflict&&p.z==="ja")return asResolveTone();
   const issue=asIssues(p,true);if(issue)return asEdit(issue[0]);
   const m=medInfo(p.medium),count=p.group===asGroups[0],record=p.z==="ja";
-  const articleKind=p.art==="Anzeige"?"Anzeige":p.art==="significant"&&p.evidenceLine&&!a.edited?"Redaktionelle Produktbewertung (significant)":asLabel(ART,p.art);
+  const articleKind=p.art==="Anzeige"?"Anzeige":p.art==="significant"&&p.evidenceLine&&!a.edited?"Zählt: redaktionelle Produktbewertung":asLabel(ART,p.art);
   const rows=[["Medium",p.medium+" · Tier "+m.t],["Erschienen am",fDate(p.date)],["Beleg",a.source]];
   if(record)rows.push(["Art",articleKind],["Thema",asLabel(TOPIC,p.thema)],["Ton",p.ton],["BlackRock-Sprecher",p.sp||"Keine"],["Marke in Titel oder Vorspann",p.prom?"Ja":p.promKnown?"Nein":"Nein vorgeschlagen · bitte prüfen"]);
   rows.push(["Dublettenprüfung",p.z==="Dublette"?"Derselbe Beitrag im selben Medium":a.other?"Als eigenständig geprüft":a.foreignLink?
@@ -6874,7 +6878,7 @@ function learningView(payload){
   const via={local:"Artikelprüfung",original:"Originalrecherche",case:"Prüfliste"};
   const value=(field,v)=>{
     if(field==="Thema")return TOPIC.find(([code])=>code===v)?.[1]||v;
-    if(field==="Art")return ({brief:"Nebenerwähnung",significant:"Eigener Abschnitt oder Aussage",dedicated:"Hauptthema"})[v]||v;
+    if(field==="Art")return ({brief:"Nebenerwähnung",significant:"Thema oder Stimme",dedicated:"Thema oder Stimme"})[v]||v;
     if(field==="speakers")return ({none:"keine",present:"genannt",changed:"Zuordnung geändert"})[v]||v;
     return v;
   };
