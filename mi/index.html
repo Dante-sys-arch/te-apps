@@ -852,7 +852,7 @@ div.te9{cursor:default}
 const OWNER="Dante-sys-arch", REPO="blackrock-monitoring", APP_BRANCH="mi-app", INBOX_BRANCH="monthly-mi/agent-v4";
 const API=`https://api.github.com/repos/${OWNER}/${REPO}`;
 const LS={token:"temon-token",name:"temon-name",month:"temon-month",draft:m=>"temon-draft-"+m,sent:m=>"temon-sent-"+m};
-const ART=[["brief","Nebenerwähnung (brief) · keine KPI"],["significant","inhaltliche Rolle, Bewertung oder Aussage (significant): zählt"],["dedicated","Hauptthema (dedicated): zählt"],["Interview oder Gastbeitrag","Interview mit oder Gastbeitrag von BlackRock: zählt"]];
+const ART=[["brief","Nebenerwähnung (brief): zählt nicht"],["significant","inhaltliche Rolle, Bewertung oder Aussage (significant): zählt"],["dedicated","Hauptthema (dedicated): zählt"],["Interview oder Gastbeitrag","Interview mit oder Gastbeitrag von BlackRock: zählt"]];
 const TOPIC=[["Local presence and capital markets","Lokale Präsenz und Kapitalmarkt"],["Retirement and pensions","Altersvorsorge und Pensionen"],
  ["Sustainability and stewardship","Nachhaltigkeit und Stewardship"],["ETFs, digital wealth, investor education","ETFs, digitales Vermögen, Anlegerbildung"],
  ["Private markets and infrastructure","Private Markets und Infrastruktur"],["Portfolio solutions: active, systematic, income","Portfoliolösungen: aktiv, systematisch, Income"],
@@ -1813,6 +1813,8 @@ function articleData(){
   const s=S.status,now=teamNow(),built=articleTime(s.built_at),cut=now-ARTICLE_DAY;
   const rows=(S.items||[]).filter(r=>r.s==="ja");
   const report=rows.filter(r=>r.e===ARTICLE_CORE);
+  // 02.01.2027 (Samir Djikic, 12:29): an article counts or it does not; the former figure "erfasst" is not shown any more
+  const out=rows.filter(r=>r.e!==ARTICLE_CORE);
   const timeline=s.timeline_version===1;
   const search=articleTime(s.last_search_at);
   const currentSearch=search>=cut&&search<=built&&search<=now;
@@ -1833,7 +1835,7 @@ function articleData(){
   });
   const invalid=!S.items||rows.length!==s.gezaehlt||report.length!==s.kernbeitraege||new Set(rows.map(r=>r.k)).size!==rows.length;
   const stale=!(built>=cut&&built<=now);
-  return {built,rows,report,recent,stale,uncertain,invalid,timeline,journal,currentSearch,tracked,found,reviewed,delayed};
+  return {built,rows,report,out,recent,stale,uncertain,invalid,timeline,journal,currentSearch,tracked,found,reviewed,delayed};
 }
 const articleEvents9={found:["found_at","Gefunden"],reviewed:["reviewed_at","Bewertet"],recent:["added_at","Aufgenommen"]};
 const delayTypes9={discovery:"Später Fund",admission:"Späte Aufnahme",processing:"Späte Verarbeitung",review:"Späte Bewertung",manual:"Manueller Nachtrag",unclear:"Ursache offen"};
@@ -1850,8 +1852,8 @@ function eventTitle9(r){
   return r.s==="offen"?"Noch offen":r.e===ARTICLE_CORE?"Im Report":r.e||"Ohne Einordnung";
 }
 function articleState(data){
-  if(S.articles?.month!==S.month)S.articles={month:S.month,view:data.recent.length&&!data.stale?"recent":"month",q:"",market:"",kind:"",delay:"",te:"",limit:8};
-  if(!data.timeline&&["found","reviewed","delayed"].includes(S.articles.view))S.articles.view="month";
+  if(S.articles?.month!==S.month)S.articles={month:S.month,view:data.recent.length&&!data.stale?"recent":"report",q:"",market:"",kind:"",delay:"",te:"",limit:8};
+  if(!data.timeline&&["found","reviewed","delayed"].includes(S.articles.view))S.articles.view="report";
   return S.articles;
 }
 function articleChoose(view){
@@ -1871,7 +1873,7 @@ function articleMore(all){
 function articleRows(data){
   const f=articleState(data);
   const event=articleEvents9[f.view];
-  if(event&&data.stale)return '<p class="note">Für diesen Zeitraum liegt kein aktueller Stand vor. <button class="textAction" onclick="articleChoose(\'month\')">Monat anzeigen</button></p>';
+  if(event&&data.stale)return '<p class="note">Für diesen Zeitraum liegt kein aktueller Stand vor. <button class="textAction" onclick="articleChoose(\'report\')">Report anzeigen</button></p>';
   const list=data[f.view]||data.rows;
   const order=r=>event?articleTime(r[event[0]]):f.view==="delayed"?
     Math.max(...["added_at","processed_at","reviewed_at","found_at"].map(field=>articleTime(r[field])||0)):articleTime(r.added_at)||0;
@@ -1977,14 +1979,14 @@ function articlePanel(){
     "Einige Aufnahmezeiten fehlen.":event?"Es zählen nur belegte Zeitpunkte. Die Ansichten können sich überschneiden.":"";
   const markets=[...new Set(list.map(r=>medInfo(r.m)?.mk).filter(Boolean))].sort();
   const kinds=[...new Set(list.map(eventTitle9))].sort();
-  const title=event?event[1]+" in 24 Std.":{month:"Monatsübersicht",delayed:"Verzögerungen im Monat",report:"Im Report"}[f.view];
+  const title=event?event[1]+" in 24 Std.":{month:"Monatsübersicht",delayed:"Verzögerungen im Monat",report:"Zählt im Report",out:"Zählt nicht"}[f.view];
   const count=event?eventCount(f.view):list.length;
   const activity=(v,label,n,disabled=false)=>`<button data-activity="${v}" aria-pressed="${v===f.view}" aria-controls="articleRows" onclick="articleChoose('${v}')" ${disabled?"disabled":""}>${label} <b>${n}</b></button>`;
   const held=te.filter(c=>teamLock(c.item_key)).length;
   return section+`<div class="metrics9" role="group" aria-label="Artikelansicht und Aufgaben">
     ${tab("recent",recent,"Aufgenommen","clock",d.stale?"Stand veraltet":d.uncertain?"In 24 Std. · Zeitangaben fehlen":"In den letzten 24 Std.")}
-    ${tab("month",d.rows.length,"Im Monat erfasst","article","Alle Beiträge")}
-    ${tab("report",d.report.length,S.status.review_only===true?"Bisher gezählt":"Davon im Report","bars",d.rows.length?Math.round(100*d.report.length/d.rows.length)+" % aller Beiträge":"Noch keine Beiträge")}
+    ${tab("report",d.report.length,S.status.review_only===true?"Bisher gezählt":"Zählt im Report","bars","BlackRock ist Thema oder Stimme")}
+    ${tab("out",d.out.length,"Zählt nicht","article","Nachweis mit Grund")}
     ${closed?`<button class="cta9" onclick="go('report')"><span>Abgeschlossen ${icon9("check")}</span><b>Versandt</b><small>Zum Bericht ${icon9("arrow")}</small></button>`:
     `<button class="cta9" onclick="teamGo('te')"><span>Offen für TE ${icon9("todo")}</span><strong id="teamTE">${te.length}</strong><small>${held?held+" in Bearbeitung":te.length?"Jetzt prüfen":"Keine Entscheidung offen"} ${icon9("arrow")}</small></button>`}</div>
     ${tasks}
@@ -2399,7 +2401,7 @@ function checks(e){
   let path="";try{path=new URL(/^[a-z]+:\/\//i.test(e.link||"")?e.link:"https://"+(e.link||"x")).pathname;}catch(err){}
   if(WIRE_RX.test(path)||WIRE_TITLE_RX.test(e.title||""))out.push({lvl:"warn",text:"Sieht aus wie eine Pressemitteilung über einen Verteildienst (ots, EQS, Business Wire): zählt nicht."});
   if(PAID_RX.test(e.title||""))out.push({lvl:"warn",text:"Sieht aus wie eine Anzeige: zählt nicht."});
-  if(e.z==="ja"&&e.art==="brief"&&!e.sp)out.push({lvl:"info",text:"Nebenerwähnungen zählen nicht zur KPI. Tier 1 und kritische Erwähnungen beider Stufen erscheinen separat im Bericht."});
+  if(e.z==="ja"&&e.art==="brief"&&!e.sp)out.push({lvl:"info",text:"Nebenerwähnungen zählen nicht. Nur kritische nennt der Bericht, auf Seite 3."});
   if(e.z==="ja"&&e.art==="brief"&&e.sp)out.push({lvl:"info",text:"Ein Sprecher von BlackRock ist eingetragen: Eine Aussage von BlackRock gilt als „eigener Abschnitt oder Aussage“ und zählt. Steht nur der Name im Text, den Sprecher bitte löschen."});
   if(mi&&!hit&&e.z!=="nein"&&e.z!=="Dublette"&&!out.some(w=>w.lvl==="stop")){
     const near=all.filter(r=>r.s==="ja"&&sameOutlet(mi,r.m,r.g)&&r.k!==e.key&&r.t&&(!e.date||!r.d||days(e.date,r.d)<=3)&&!foreignPublisher(mi,r.u));
@@ -2601,7 +2603,7 @@ function reportList9(){
 function report9(){
   const d=articleData();
   if(d.invalid)return '<div class="msg m-warn">Die Artikelzahlen konnten nicht abgeglichen werden. Bitte den Monatsstand erneut laden.</div>';
-  const total=d.rows.length,n=d.report.length,parts=new Map();
+  const n=d.report.length,parts=new Map();
   const regions={DE:0,AT:0,CH:0,other:0};
   for(const r of d.rows){
     if(r.e!==ARTICLE_CORE){const k=r.e||"Ohne Einordnung";parts.set(k,(parts.get(k)||0)+1);continue;}
@@ -2611,8 +2613,8 @@ function report9(){
   const countries=[["Deutschland","DE"],["Österreich","AT"],["Schweiz","CH"],["Ohne Zuordnung","other"]].filter(([,k])=>k!=="other"||regions[k]);
   return `<section class="report9" aria-label="Berichtsstand">
    <div class="card"><h2>Im Report · ${esc(S.status.month_de||S.month)}</h2>
-   <strong>${n} von ${total}</strong><div class="track9"><i style="width:${total?n*100/total:0}%"></i></div>
-   <p class="note">${parts.size?"Weitere Beiträge · ":""}${Array.from(parts,([k,v])=>esc(k)+" ("+v+")").join(" · ")}</p>
+   <strong>${n} ${n===1?"zählt":"zählen"}</strong>
+   <p class="note">${parts.size?"Zählt nicht · ":""}${Array.from(parts,([k,v])=>esc(k)+" ("+v+")").join(" · ")}</p>
    <button class="textAction" onclick="reportList9()">Beiträge anzeigen ${icon9("right")}</button></div>
    <div class="card"><h2>Beiträge je Land</h2>
    ${countries.map(([label,k])=>`<div class="region9"><span>${label}</span><span class="track9"><i style="width:${n?regions[k]*100/n:0}%"></i></span><b>${regions[k]}</b></div>`).join("")}
@@ -4337,9 +4339,9 @@ function asPreview(){
   rows.push(["Dublettenprüfung",p.z==="Dublette"?"Derselbe Beitrag im selben Medium":a.other?"Als eigenständig geprüft":a.foreignLink?
     "Der Link ist auch bei "+a.foreignLink+" hinterlegt. Die Veröffentlichungen werden getrennt geprüft.":"Keine Dublette im selben Medium gefunden"]);
   const target=p.dub?asDupOptions(p).find(x=>(x.u||x.k)===p.dub):null;
-  const aside=p.group==="Nebenerwähnung"?(m.t==="1"?"Wird separat als Tier-1-Nebenerwähnung ausgewiesen. ":"")+(p.ton==="kritisch"?"Wird bei den kritischen Nebenerwähnungen ausgewiesen.":""):"";
+  const aside=p.group==="Nebenerwähnung"&&p.ton==="kritisch"?"Wird bei den kritischen Nebenerwähnungen ausgewiesen.":"";
   asScreen("preview",a.edited?"Korrigierte Einordnung":p.tentative?"Vorläufige Einordnung":"Ergebnis der Auswertung",`<h3>${p.url?sourceLink(p.url,p.title):esc(p.title)}</h3>
-    <div class="asVerdict ${count?"yes":""}"><b>${esc(p.group)}</b><span><strong>In der Datenbank erfassen · ${record?"Ja":p.z==="Dublette"?"Als Dublette":"Nein"}</strong><strong>Im Monatsbericht · ${count?"Ja":record&&p.group==="Nebenerwähnung"&&(m.t==="1"||p.ton==="kritisch")?"Separat":"Nein"}</strong><strong>Zählt zur KPI · ${count?"Ja":"Nein"}</strong></span></div>
+    <div class="asVerdict ${count?"yes":""}"><b>${esc(p.group)}</b><span><strong>In der Datenbank erfassen · ${record?"Ja":p.z==="Dublette"?"Als Dublette":"Nein"}</strong><strong>Im Monatsbericht · ${count?"Ja":record&&p.group==="Nebenerwähnung"&&p.ton==="kritisch"?"Separat":"Nein"}</strong><strong>Zählt zur KPI · ${count?"Ja":"Nein"}</strong></span></div>
     <p class="asWhy">${esc(p.reason)}${aside?" "+esc(aside):""}</p>
     ${record&&p.toneReason?`<p class="asToneWhy" data-tone-value="${esc(p.ton)}"><strong>Ton · ${esc(p.ton)}</strong> ${esc(p.toneReason)}</p>`:""}
     ${record&&(p.evidenceLine||p.supportLine)&&!a.edited?asExcerpt(a,p):""}
@@ -7095,7 +7097,7 @@ function managementView(now,previous){
   if(s.gegenprobe?.fehler>0)warnings.push("Die Gegenprüfung des Berichts meldet Abweichungen.");
   return `<div class="mg7"><section class="card"><div class="row leadRow"><h2>${esc(name(now.month))} · DACH</h2>
     <span class="pill ${s.versandt_am?"p-ok":"p-mut"}">${s.versandt_am?"Versandt":esc(s.bericht_status||"Arbeitsstand")}</span></div>
-    <p class="note">Datenstand ${esc(articleStamp(Date.parse(s.built_at)))} Uhr · ${now.rows.length} erfasst · ${now.rows.length-cur.n} außerhalb des Reports</p>
+    <p class="note">Datenstand ${esc(articleStamp(Date.parse(s.built_at)))} Uhr · ${cur.n} zählen · ${now.rows.length-cur.n} zählen nicht</p>
     <div class="mgKeys">${key("Im Report",cur.n,"Thema oder Stimme")}${key("Tier 1",rate(cur.pct),cur.n?cur.t1+" von "+cur.n+(cur.n===1?" Beitrag":" Beiträgen"):"Keine Berichtsartikel")}
     ${key("Mit Sprecher",cur.voiced,"Beiträge mit Stimme")}${key("Kritisch",cur.critical,"im Report")}</div>
     ${warnings.length?`<p class="articleHint warn">${esc(warnings.join(" "))}</p>`:""}
